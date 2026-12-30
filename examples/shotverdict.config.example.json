@@ -31,5 +31,7 @@
     }
   ],
   "expandPercent": 40,
-  "failOn": "error"
+  "failOn": "error",
+  "baseline": "shotverdict-baseline.json",
+  "sarif": "shotverdict.sarif"
 }
