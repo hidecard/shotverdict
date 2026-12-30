@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broken: clipped text</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; background: #fff; color: #111827; }
+  @media (prefers-color-scheme: dark) { body { background: #0f172a; color: #f1f5f9; } }
+  .clip { height: 24px; overflow: hidden; max-width: 320px; line-height: 1.5; font-size: 16px; }
+</style></head>
+<body>
+<h1>Clipped text</h1>
+<p class="clip" id="clipped">This paragraph keeps going with several lines of important text, but the fixed-height container with overflow hidden cuts most of it off so nobody can read the rest of the message at all.</p>
+</body>
+</html>

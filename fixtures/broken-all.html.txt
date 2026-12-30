@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broken: everything at once (demo page)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; background: #fff; color: #111827; }
+  @media (prefers-color-scheme: dark) { body { background: #0f172a; color: #f1f5f9; } }
+  .wide { width: 140vw; height: 56px; background: #dbeafe; color: #1e3a8a; padding: 12px; box-sizing: border-box; }
+  .clip { height: 24px; overflow: hidden; max-width: 320px; line-height: 1.5; }
+  .cramped { width: 110px; height: 48px; white-space: nowrap; overflow: hidden; background: #1d4ed8; color: #fff; border: 0; border-radius: 8px; font-size: 16px; }
+  .low { color: #b6b6b6; }
+  @media (prefers-color-scheme: dark) { .low { color: #334155; } }
+  .tiny { width: 28px; height: 28px; padding: 0; background: #1d4ed8; color: #fff; border: 0; border-radius: 6px; }
+  .stage { position: relative; height: 110px; margin-top: 16px; }
+  .stage button { position: absolute; width: 160px; height: 48px; border: 0; border-radius: 8px; font-size: 16px; color: #fff; }
+  #first { left: 0; top: 0; background: #1d4ed8; }
+  #second { left: 80px; top: 12px; background: #b91c1c; }
+  img { display: block; margin: 16px 0; }
+</style></head>
+<body>
+<h1>Everything broken at once</h1>
+<div class="wide" id="culprit">I am 140vw wide.</div>
+<p class="clip" id="clipped">This paragraph has several lines of important text but the fixed-height container cuts nearly all of it off, hiding the message from every reader who visits this page.</p>
+<button class="cramped" id="cramped" type="button">Download the full annual report now</button>
+<p class="low" id="low-contrast">This faint text fails WCAG AA contrast.</p>
+<button class="tiny" id="tiny-button" type="button" aria-label="Close">X</button>
+<div class="stage">
+  <button id="first" type="button">Save changes</button>
+  <button id="second" type="button">Delete item</button>
+</div>
+<img id="missing" src="no-such-image-12345.png" width="200" height="120" alt="Missing image">
+<img id="stretched" src="test-image.png" width="200" height="200" alt="Stretched image">
+<script>console.error('Demo boom: startup failed');</script>
+</body>
+</html>

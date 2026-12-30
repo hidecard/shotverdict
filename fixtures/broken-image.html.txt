@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broken: images</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; background: #fff; color: #111827; }
+  @media (prefers-color-scheme: dark) { body { background: #0f172a; color: #f1f5f9; } }
+  img { display: block; margin-bottom: 20px; }
+</style></head>
+<body>
+<h1>Broken and stretched images</h1>
+<img id="missing" src="no-such-image-12345.png" width="200" height="120" alt="This image does not exist">
+<img id="stretched" src="test-image.png" width="200" height="200" alt="A 200x100 image forced into a square">
+</body>
+</html>

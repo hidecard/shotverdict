@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean fixture: landing page</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; background: #ffffff; color: #111827; line-height: 1.6; }
+  a { color: #1d4ed8; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 20px; border-bottom: 1px solid #cbd5e1; }
+  header .brand { font-weight: 700; font-size: 20px; margin-right: auto; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; text-decoration: none; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 20px 48px; }
+  .muted { color: #475569; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; border-radius: 10px; border: 2px solid #1d4ed8; background: #1d4ed8; color: #ffffff; font-size: 16px; text-decoration: none; cursor: pointer; }
+  .btn.secondary { background: #ffffff; color: #1d4ed8; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px; margin: 24px 0; }
+  .card { border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; }
+  .card h3 { margin-top: 0; }
+  .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
+  .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  pre { overflow: auto; background: #f1f5f9; color: #111827; padding: 14px; border-radius: 10px; }
+  img.hero { display: block; width: 200px; max-width: 100%; height: auto; border-radius: 10px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  footer { padding: 20px; border-top: 1px solid #cbd5e1; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f172a; color: #f1f5f9; }
+    a { color: #93c5fd; }
+    header, footer, .card { border-color: #334155; }
+    .muted { color: #cbd5e1; }
+    .btn { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+    .btn.secondary { background: #0f172a; color: #93c5fd; border-color: #93c5fd; }
+    pre { background: #1e293b; color: #f1f5f9; }
+  }
+</style></head>
+<body>
+<header>
+  <span class="brand">Acme</span>
+  <nav>
+    <a href="#features">Features</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#docs">Docs</a>
+  </nav>
+</header>
+<main>
+  <h1>Build something people can actually read</h1>
+  <p class="muted">A clean page: readable contrast in both themes, targets big enough to tap, and text that fits its boxes on phone and desktop.</p>
+  <p>Read the <a href="#guide">getting started guide</a> for a walkthrough, then come back here when you are ready to ship your first version to real users.</p>
+  <div class="actions">
+    <a class="btn" href="#start">Get started</a>
+    <button class="btn secondary" type="button">View live demo</button>
+  </div>
+  <img class="hero" src="test-image.png" width="200" height="100" alt="Blue placeholder artwork">
+  <section class="grid" id="features">
+    <article class="card">
+      <h3>Fast by default</h3>
+      <p>Pages load quickly and stay responsive, even on modest phones and slow connections.</p>
+    </article>
+    <article class="card">
+      <h3>Readable everywhere</h3>
+      <p class="clamp">Long summaries can clamp to two lines on purpose. This extra sentence exists only to prove that intentional line-clamping is not reported as clipped text by the checker.</p>
+    </article>
+    <article class="card">
+      <h3>Honest labels</h3>
+      <p class="ellipsis" title="A very long file name that truncates on purpose.pdf">A very long file name that truncates on purpose.pdf</p>
+      <p>Truncation with an ellipsis is a design choice, not a bug.</p>
+    </article>
+  </section>
+  <h2>Example</h2>
+  <pre><code>const result = await check({ url: "http://localhost:3000", viewports: ["phone", "desktop"], themes: ["light", "dark"] });</code></pre>
+  <span class="sr-only">Screen-reader-only text that is visually hidden on purpose.</span>
+</main>
+<footer>
+  <p class="muted">Acme fixture page. Nothing here should be flagged.</p>
+</footer>
+</body>
+</html>

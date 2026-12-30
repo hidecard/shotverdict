@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broken: contrast</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; background: #ffffff; color: #111827; }
+  .low { color: #b6b6b6; }
+  .dark-only { color: #111827; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #111111; color: #eeeeee; }
+    .dark-only { color: #2a2a2a; }
+  }
+</style></head>
+<body>
+<h1>Contrast failures</h1>
+<p class="low" id="low-light">This light grey text fails WCAG AA on white in light mode.</p>
+<p class="dark-only" id="low-dark">This text passes in light mode but is nearly invisible in dark mode.</p>
+<p>This paragraph has proper contrast in both themes.</p>
+</body>
+</html>

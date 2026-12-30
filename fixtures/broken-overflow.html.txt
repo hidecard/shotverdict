@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broken: horizontal overflow</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; background: #fff; color: #111827; }
+  @media (prefers-color-scheme: dark) { body { background: #0f172a; color: #f1f5f9; } }
+  .wide { width: 140vw; height: 64px; background: #dbeafe; color: #1e3a8a; padding: 12px; box-sizing: border-box; }
+</style></head>
+<body>
+<h1>Horizontal overflow</h1>
+<p>This page has one element wider than the viewport.</p>
+<div class="wide" id="culprit">I am 140vw wide and push the page sideways.</div>
+</body>
+</html>

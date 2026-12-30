@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean fixture: form and table</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; background: #ffffff; color: #111827; line-height: 1.6; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 48px; }
+  a { color: #1d4ed8; }
+  label.field { display: block; margin-bottom: 16px; font-weight: 600; }
+  input[type="text"], input[type="email"], select, textarea {
+    display: block; width: 100%; max-width: 440px; min-height: 48px; margin-top: 6px;
+    padding: 10px 12px; font-size: 16px; border: 1px solid #64748b; border-radius: 8px;
+    background: #ffffff; color: #111827;
+  }
+  label.check { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-bottom: 16px; }
+  label.check input { width: 20px; height: 20px; flex: none; }
+  button { min-height: 48px; padding: 10px 24px; border: 0; border-radius: 10px; background: #1d4ed8; color: #ffffff; font-size: 16px; cursor: pointer; }
+  .table-wrap { overflow-x: auto; margin: 24px 0; border: 1px solid #cbd5e1; border-radius: 10px; }
+  table { border-collapse: collapse; width: 720px; }
+  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid #e2e8f0; }
+  th { background: #f1f5f9; color: #111827; }
+  details { border: 1px solid #cbd5e1; border-radius: 10px; padding: 4px 16px; margin-top: 24px; }
+  summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f172a; color: #f1f5f9; }
+    a { color: #93c5fd; }
+    input[type="text"], input[type="email"], select, textarea { background: #1e293b; color: #f1f5f9; border-color: #94a3b8; }
+    button { background: #2563eb; }
+    .table-wrap, details { border-color: #334155; }
+    th { background: #1e293b; color: #f1f5f9; }
+    th, td { border-bottom-color: #334155; }
+  }
+</style></head>
+<body>
+<main>
+  <h1>Create your account</h1>
+  <p>Fill in the form below. Every control is at least 44px tall, and the wide table scrolls inside its own box instead of pushing the page sideways.</p>
+  <form>
+    <label class="field">Full name
+      <input type="text" name="name" autocomplete="name">
+    </label>
+    <label class="field">Email address
+      <input type="email" name="email" autocomplete="email">
+    </label>
+    <label class="field">Country
+      <select name="country">
+        <option>Myanmar</option>
+        <option>Thailand</option>
+        <option>Japan</option>
+      </select>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="updates">
+      Email me product updates
+    </label>
+    <button type="submit">Create account</button>
+  </form>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Plan</th><th>Price</th><th>Projects</th><th>Support</th><th>Seats</th></tr></thead>
+      <tbody>
+        <tr><td>Starter</td><td>Free</td><td>3</td><td>Community</td><td>1</td></tr>
+        <tr><td>Team</td><td>$12 / month</td><td>Unlimited</td><td>Email</td><td>10</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <details>
+    <summary>What happens after I sign up?</summary>
+    <p>You get a confirmation email and can start your first project right away. No card required.</p>
+  </details>
+</main>
+</body>
+</html>
