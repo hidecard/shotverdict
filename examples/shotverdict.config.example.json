@@ -1,0 +1,1 @@
+{"baseUrl":"http://localhost:3000","ignoreSelectors":[".marquee","#cookie-banner"],"outputDir":"shotverdict-report","routes":["/","/pricing","/docs"],"severityOverrides":{"console-error":"off","tap-target":"error"},"themes":["light","dark"],"viewports":[{"height":844,"name":"phone","width":390},{"height":800,"name":"desktop","width":1280}]}
