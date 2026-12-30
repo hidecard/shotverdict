@@ -1,0 +1,76 @@
+---
+name: shotverdict
+description: Visual QA gate for web UI work. Run ShotVerdict before claiming any page, component, or layout change is done; fix every error-severity finding and re-run until clean. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, console errors.
+---
+
+# ShotVerdict: prove the UI, don't eyeball it
+
+A screenshot at one size in one theme proves almost nothing. UI breaks on
+phones, in dark mode, and with real text lengths. ShotVerdict renders each
+route at phone (390x844) and desktop (1280x800), light and dark, and reports
+deterministic layout defects with selectors, measured values, and annotated
+screenshot crops.
+
+## The rule
+
+**Before you say UI work is done, run ShotVerdict, fix every error, and
+re-run until it exits 0.** Do not claim "looks good" from a single screenshot
+while ShotVerdict reports errors. Warnings should be fixed or explicitly
+reported to the user with a reason.
+
+## How to run
+
+```bash
+# If the project does not have it yet:
+npm install -D shotverdict
+npx playwright install chromium
+
+# Start the app first (dev server / preview / static server), then:
+npx shotverdict check http://localhost:3000
+```
+
+- Multiple routes: create `shotverdict.config.json` with `baseUrl` and
+  `routes`, then run `npx shotverdict check` with no URL.
+- Exit codes: `0` clean, `1` error findings present, `2` page/config problem
+  (check the server is actually running before debugging anything else).
+
+## The fix loop
+
+1. Run ShotVerdict against the running app.
+2. Read `shotverdict-report/evidence.json` — it is structured for you:
+   each finding has `check`, `severity`, `route`, `viewport`, `theme`,
+   `selector`, `measured` values, `fixHint`, and `screenshot` (annotated crop).
+3. Fix errors in the source. Use the measured values: e.g. an element
+   overflowing by 172px, text needing 267px in a 110px button, contrast
+   2:1 where 4.5:1 is required. Fix the cause, not the symptom.
+4. Re-run. Repeat until exit 0. A fix at phone width can break desktop and
+   vice versa; the 4-render matrix catches that — trust it over spot checks.
+5. Report the final result honestly: routes checked, renders, error/warning
+   counts before and after. If warnings remain, name them.
+
+## What it checks
+
+`horizontal-overflow` (with the culprit element), `text-clipped`,
+`text-overflow` (button/card), `contrast` (WCAG AA, per theme),
+`tap-target` (<44x44 on phone), `overlap` (interactive elements),
+`broken-image`, `stretched-image`, `console-error`.
+
+## Intentional design vs real bugs
+
+Some findings are deliberate design: a marquee, clipped hero art, a floating
+action button over content, a badge on an avatar. Do not "fix" those by
+breaking the design, and do not silently ignore them either. Add the element
+to `ignoreSelectors` in `shotverdict.config.json`, or adjust
+`severityOverrides`, and tell the user what you excluded and why.
+
+Never edit the report or evidence files to make a run look clean. Never
+delete a check, loosen a threshold, or add a blanket ignore to pass the gate.
+
+## Limits to keep in mind
+
+- Load-time state only: open menus/modals and hover states are not exercised.
+  If your change is inside an interaction, still run ShotVerdict for the base
+  page, and verify the interaction separately.
+- Contrast over images/gradients is skipped, not passed. Check hero text
+  over photos yourself.
+- Canvas/WebGL content has no DOM geometry; a clean report there is not proof.
