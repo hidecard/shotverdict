@@ -10,7 +10,25 @@ export interface ResolvedOptions {
   themes: Theme[];
   ignoreSelectors: string[];
   severityOverrides: NonNullable<ShotVerdictConfig['severityOverrides']>;
+  /** 0 = no expansion renders. */
+  expandPercent: number;
+  failOn: 'error' | 'warn' | 'never';
   outputDir: string;
+}
+
+export function parseExpandPercent(value: unknown, source: string): number {
+  const n = typeof value === 'string' ? Number(value) : value;
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 200) {
+    throw new Error(
+      `Invalid ${source} "${String(value)}": expected a percent between 0 and 200 (e.g. 40).`
+    );
+  }
+  return Math.round(n);
+}
+
+export function parseFailOn(value: unknown, source: string): 'error' | 'warn' | 'never' {
+  if (value === 'error' || value === 'warn' || value === 'never') return value;
+  throw new Error(`Invalid ${source} "${String(value)}": expected "error", "warn" or "never".`);
 }
 
 export function loadConfigFile(explicitPath?: string, cwd: string = process.cwd()): ShotVerdictConfig {
@@ -93,6 +111,18 @@ export function resolveOptions(
     themes,
     ignoreSelectors: [...(config.ignoreSelectors || []), ...(cliOverrides.ignoreSelectors || [])],
     severityOverrides: config.severityOverrides || {},
+    expandPercent:
+      cliOverrides.expandPercent !== undefined
+        ? parseExpandPercent(cliOverrides.expandPercent, '--expand')
+        : config.expandPercent !== undefined
+          ? parseExpandPercent(config.expandPercent, '"expandPercent" in config')
+          : 0,
+    failOn:
+      cliOverrides.failOn !== undefined
+        ? parseFailOn(cliOverrides.failOn, '--fail-on')
+        : config.failOn !== undefined
+          ? parseFailOn(config.failOn, '"failOn" in config')
+          : 'error',
     outputDir: cliOverrides.outputDir || config.outputDir || DEFAULT_REPORT_DIR,
   };
 }

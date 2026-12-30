@@ -15,9 +15,12 @@ function escapeHtml(value: string): string {
 export function terminalSummary(result: RunResult, reportDir?: string): string {
   const lines: string[] = [];
   const { summary } = result;
+  const expansion = result.renders.find((r) => r.expansionPercent)?.expansionPercent;
   lines.push(
     `${PRODUCT_NAME} checked ${summary.routes} route(s) x ${summary.renders} render(s) ` +
-      `(phone/desktop x light/dark by default).`
+      `(phone/desktop x light/dark by default` +
+      (expansion ? `, plus +${expansion}% text-expansion renders` : '') +
+      `).`
   );
   for (const render of result.renders) {
     if (render.loadError) {
@@ -39,7 +42,8 @@ export function terminalSummary(result: RunResult, reportDir?: string): string {
     const shown = result.findings.slice(0, 20);
     for (const f of shown) {
       lines.push(
-        `  [${f.severity}] ${f.check} ${f.route} (${f.viewport.name} ${f.viewport.width}x${f.viewport.height}, ${f.theme}) ${f.selector}`
+        `  [${f.severity}] ${f.check} ${f.route} (${f.viewport.name} ${f.viewport.width}x${f.viewport.height}, ${f.theme}` +
+          `${f.expansionPercent ? `, +${f.expansionPercent}% text expansion` : ''}) ${f.selector}`
       );
       lines.push(`      ${f.message}`);
     }
@@ -75,7 +79,7 @@ function findingCard(f: Finding): string {
       <code>${escapeHtml(f.check)}</code>
     </header>
     <p class="where">${escapeHtml(f.route)} &middot; ${escapeHtml(f.viewport.name)}
-      ${f.viewport.width}x${f.viewport.height} &middot; ${escapeHtml(f.theme)} theme</p>
+      ${f.viewport.width}x${f.viewport.height} &middot; ${escapeHtml(f.theme)} theme${f.expansionPercent ? ` &middot; +${f.expansionPercent}% text expansion` : ''}</p>
     <p><code class="selector">${escapeHtml(f.selector)}</code></p>
     <p>${escapeHtml(f.message)}</p>
     ${shot}
@@ -88,7 +92,9 @@ export function htmlReport(result: RunResult): string {
   const { summary } = result;
   const sections: string[] = [];
   for (const render of result.renders) {
-    const title = `${render.route} — ${render.viewport.name} ${render.viewport.width}x${render.viewport.height}, ${render.theme}`;
+    const title =
+      `${render.route} — ${render.viewport.name} ${render.viewport.width}x${render.viewport.height}, ${render.theme}` +
+      (render.expansionPercent ? `, +${render.expansionPercent}% text expansion` : '');
     if (render.loadError) {
       sections.push(
         `<section><h2>${escapeHtml(title)}</h2><p class="load-error">Page failed to load: ${escapeHtml(render.loadError)}</p></section>`
@@ -170,6 +176,7 @@ export function writeReport(result: RunResult, outputDir: string): { htmlPath: s
       route: r.route,
       viewport: r.viewport,
       theme: r.theme,
+      expansionPercent: r.expansionPercent || null,
       findingCount: r.findings.length,
       loadError: r.loadError || null,
     })),

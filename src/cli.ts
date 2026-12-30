@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import * as path from 'path';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
-import { loadConfigFile, parseViewportFlag, resolveOptions } from './config';
+import { loadConfigFile, parseExpandPercent, parseFailOn, parseViewportFlag, resolveOptions } from './config';
 import { runChecks } from './runner';
 import { terminalSummary, writeReport } from './report';
 import type { Theme, Viewport } from './types';
@@ -20,18 +20,25 @@ Options:
   --viewport <spec>   Viewport WxH or name:WxH, repeatable (replaces defaults)
   --theme <theme>     light or dark, repeatable (replaces defaults)
   --ignore <selector> CSS selector subtree to exclude, repeatable
+  --expand <percent>  Also render with visible text lengthened by this
+                      percent (e.g. --expand 40 simulates longer
+                      translations); findings are tagged as expansion
+  --fail-on <level>   Exit 1 on findings at or above: error (default),
+                      warn, or never
   --no-screenshots    Skip annotated screenshot crops (faster)
   --help              Show this help
   --version           Show version
 
 Checks: horizontal overflow, clipped text, text overflowing button/card,
 WCAG AA contrast per theme, tap targets <44x44 on phone, overlapping
-interactive elements, broken/stretched images, console errors.
+interactive elements, broken/stretched images, tofu/missing glyphs and
+line-height clipping for complex scripts (Myanmar, Thai, Khmer, Lao,
+Arabic, Devanagari, Ethiopic), console errors.
 
 Outputs: terminal summary, <out>/report.html, <out>/evidence.json,
 <out>/screenshots/*.png (annotated crops).
 
-Exit codes: 0 = no error-severity findings, 1 = errors found,
+Exit codes: 0 = no findings at/above --fail-on level, 1 = findings found,
 2 = usage or runtime error.
 
 Config (${CONFIG_FILE}):
@@ -42,6 +49,8 @@ Config (${CONFIG_FILE}):
     "themes": ["light", "dark"],
     "ignoreSelectors": [".marquee"],
     "severityOverrides": { "tap-target": "error", "console-error": "off" },
+    "expandPercent": 40,
+    "failOn": "error",
     "outputDir": "shotverdict-report"
   }
 `;
@@ -54,6 +63,8 @@ interface CliArgs {
   viewports: Viewport[];
   themes: Theme[];
   ignoreSelectors: string[];
+  expandPercent?: number;
+  failOn?: 'error' | 'warn' | 'never';
   screenshots: boolean;
 }
 
@@ -84,6 +95,12 @@ function parseArgs(argv: string[]): CliArgs {
       }
       case '--ignore':
         args.ignoreSelectors.push(next());
+        break;
+      case '--expand':
+        args.expandPercent = parseExpandPercent(next(), '--expand');
+        break;
+      case '--fail-on':
+        args.failOn = parseFailOn(next(), '--fail-on');
         break;
       case '--no-screenshots':
         args.screenshots = false;
@@ -126,6 +143,8 @@ async function main(argv: string[]): Promise<number> {
     viewports: args.viewports,
     themes: args.themes,
     ignoreSelectors: args.ignoreSelectors,
+    expandPercent: args.expandPercent,
+    failOn: args.failOn,
     outputDir: args.out,
   });
   const outputDir = path.resolve(options.outputDir);
@@ -136,6 +155,7 @@ async function main(argv: string[]): Promise<number> {
     themes: options.themes,
     ignoreSelectors: options.ignoreSelectors,
     severityOverrides: options.severityOverrides,
+    expandPercent: options.expandPercent,
     screenshotDir: args.screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
 
@@ -147,7 +167,10 @@ async function main(argv: string[]): Promise<number> {
     console.error('Every render failed to load. Is the server running and the URL reachable?');
     return 2;
   }
-  return result.summary.errors > 0 ? 1 : 0;
+  if (options.failOn === 'never') return 0;
+  if (result.summary.errors > 0) return 1;
+  if (options.failOn === 'warn' && result.summary.warnings > 0) return 1;
+  return 0;
 }
 
 main(process.argv.slice(2))

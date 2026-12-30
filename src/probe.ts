@@ -9,9 +9,10 @@ export interface ProbeOptions {
  * inside the page, so it must be fully self-contained: no references to
  * anything outside its own body.
  *
- * Checks implemented here (plan rows 1-7): horizontal overflow, text
+ * Checks implemented here (plan rows 1-9): horizontal overflow, text
  * clipped, text overflowing button/card, WCAG AA contrast, tap targets,
- * overlapping interactive elements, broken/stretched images.
+ * overlapping interactive elements, broken/stretched images, tofu /
+ * missing glyphs, and line-height clipping of stacked marks.
  * Console errors (row 12) are collected by the runner, not the probe.
  */
 export function probe(options: ProbeOptions): RawFinding[] {
@@ -131,6 +132,106 @@ export function probe(options: ProbeOptions): RawFinding[] {
     }
   }
   const visible = all.filter((el) => isVisible(el) && !isScreenReaderOnly(el));
+
+  // ------------------------------------------------------------------
+  // Complex-script helpers (checks 8 + 9)
+  // ------------------------------------------------------------------
+  // Scripts whose glyphs commonly go missing (tofu) or stack marks above
+  // and below the baseline (line-height clipping). Latin, digits and
+  // emoji are deliberately not tested: they are covered by every font
+  // stack, and flagging them would be noise.
+  const SCRIPT_RANGES: Array<{ name: string; ranges: Array<[number, number]> }> = [
+    { name: 'Myanmar', ranges: [[0x1000, 0x109f], [0xa9e0, 0xa9ff], [0xaa60, 0xaa7f]] },
+    { name: 'Thai', ranges: [[0x0e00, 0x0e7f]] },
+    { name: 'Khmer', ranges: [[0x1780, 0x17ff]] },
+    { name: 'Lao', ranges: [[0x0e80, 0x0eff]] },
+    {
+      name: 'Arabic',
+      ranges: [[0x0600, 0x06ff], [0x0750, 0x077f], [0x08a0, 0x08ff], [0xfb50, 0xfdff], [0xfe70, 0xfeff]],
+    },
+    { name: 'Devanagari', ranges: [[0x0900, 0x097f], [0xa8e0, 0xa8ff]] },
+    {
+      name: 'Ethiopic',
+      ranges: [[0x1200, 0x137f], [0x1380, 0x139f], [0x2d80, 0x2ddf], [0xab00, 0xab2f]],
+    },
+  ];
+  function scriptOf(cp: number): string | null {
+    for (const script of SCRIPT_RANGES) {
+      for (const [lo, hi] of script.ranges) {
+        if (cp >= lo && cp <= hi) return script.name;
+      }
+    }
+    return null;
+  }
+  const MARK_RE = /\p{M}/u;
+  const FORMAT_RE = /[\p{C}\s]/u;
+  /** Distinct complex-script base characters in text (marks/format excluded). */
+  function scriptBaseChars(text: string): Array<{ ch: string; cp: number; script: string }> {
+    const seen = new Set<number>();
+    const out: Array<{ ch: string; cp: number; script: string }> = [];
+    for (const ch of text) {
+      const cp = ch.codePointAt(0) || 0;
+      if (seen.has(cp)) continue;
+      seen.add(cp);
+      const script = scriptOf(cp);
+      if (!script) continue;
+      // Combining marks render on a dotted circle when drawn alone, so
+      // they cannot be glyph-tested directly; their base char can.
+      if (MARK_RE.test(ch) || FORMAT_RE.test(ch)) continue;
+      out.push({ ch, cp, script });
+    }
+    return out;
+  }
+  function hasStackedMarks(text: string): boolean {
+    // A combining mark on a complex-script base: kinzi, Thai tone marks,
+    // Khmer subscripts, Devanagari matras, Arabic harakat...
+    let hasMark = false;
+    let hasScript = false;
+    for (const ch of text) {
+      if (MARK_RE.test(ch)) hasMark = true;
+      if (scriptOf(ch.codePointAt(0) || 0)) hasScript = true;
+      if (hasMark && hasScript) return true;
+    }
+    return false;
+  }
+
+  const measureCanvas = document.createElement('canvas');
+  const measureCtx = measureCanvas.getContext('2d');
+
+  interface LineClipInfo {
+    lineHeightPx: number;
+    inkHeightPx: number;
+    excessPx: number;
+  }
+  // Precomputed before the clipped-text check so tight leading with
+  // stacked marks is reported once, as line-clipping (the precise
+  // diagnosis), instead of also as generic text-clipped.
+  const lineClipByElement = new Map<HTMLElement, LineClipInfo>();
+  if (measureCtx) {
+    for (const el of visible) {
+      const text = directText(el);
+      if (!text || !hasStackedMarks(text)) continue;
+      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') continue;
+      const style = getComputedStyle(el);
+      const fontSize = parseFloat(style.fontSize) || 16;
+      let lineHeightPx = parseFloat(style.lineHeight);
+      if (!Number.isFinite(lineHeightPx) || lineHeightPx <= 0) {
+        // line-height: normal — the browser picked it from the font;
+        // only a fixed-height/overflow case can clip, which the
+        // text-clipped check already covers.
+        continue;
+      }
+      measureCtx.font =
+        style.fontStyle + ' ' + style.fontWeight + ' ' + fontSize + 'px ' + style.fontFamily;
+      const metrics = measureCtx.measureText(text.slice(0, 200));
+      const inkHeightPx =
+        (metrics.actualBoundingBoxAscent || 0) + (metrics.actualBoundingBoxDescent || 0);
+      const excessPx = inkHeightPx - lineHeightPx;
+      if (excessPx >= 3 && inkHeightPx > lineHeightPx * 1.08) {
+        lineClipByElement.set(el, { lineHeightPx, inkHeightPx, excessPx });
+      }
+    }
+  }
 
   // ------------------------------------------------------------------
   // Check 1: horizontal page overflow + culprit element
@@ -289,7 +390,13 @@ export function probe(options: ProbeOptions): RawFinding[] {
     } else if (
       !buttonOrCard &&
       (style.overflowY === 'hidden' || style.overflowY === 'clip') &&
-      vOverflow > 3
+      vOverflow > 3 &&
+      // Tight line-height clipping stacked marks is reported as
+      // line-clipping instead, when it fully explains the overflow.
+      !(
+        lineClipByElement.has(el) &&
+        vOverflow <= (lineClipByElement.get(el) as LineClipInfo).excessPx + 4
+      )
     ) {
       push({
         check: 'text-clipped',
@@ -571,6 +678,161 @@ export function probe(options: ProbeOptions): RawFinding[] {
         bbox: bboxOf(img),
       });
     }
+  }
+
+  // ------------------------------------------------------------------
+  // Check 8: tofu / missing glyphs (canvas glyph comparison)
+  //
+  // For each distinct complex-script base character, render it on a
+  // canvas in the element's font stack and compare the pixels with
+  // U+FFFF (a noncharacter no font has a glyph for, so it renders as
+  // the .notdef box). If a real character renders pixel-identical to
+  // .notdef — or completely blank — no font in the fallback chain has
+  // that glyph and users see a tofu box. If any fallback font supplies
+  // the glyph, the pixels differ and the character is fine, exactly as
+  // it renders on the page.
+  // ------------------------------------------------------------------
+  if (measureCtx) {
+    const GLYPH_SIZE = 40;
+    const glyphCanvas = document.createElement('canvas');
+    glyphCanvas.width = 120;
+    glyphCanvas.height = 120;
+    const glyphCtx = glyphCanvas.getContext('2d');
+    if (glyphCtx) {
+      interface GlyphRender {
+        ink: number;
+        alpha: Uint8ClampedArray;
+      }
+      function renderGlyph(font: string, ch: string): GlyphRender {
+        glyphCtx!.clearRect(0, 0, glyphCanvas.width, glyphCanvas.height);
+        glyphCtx!.font = font;
+        glyphCtx!.textBaseline = 'alphabetic';
+        glyphCtx!.fillStyle = '#000';
+        glyphCtx!.fillText(ch, 24, 80);
+        const data = glyphCtx!.getImageData(0, 0, glyphCanvas.width, glyphCanvas.height).data;
+        const alpha = new Uint8ClampedArray(glyphCanvas.width * glyphCanvas.height);
+        let ink = 0;
+        for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+          alpha[p] = data[i + 3];
+          if (data[i + 3] > 0) ink++;
+        }
+        return { ink, alpha };
+      }
+      function pixelDiff(a: GlyphRender, b: GlyphRender): number {
+        let diff = 0;
+        for (let p = 0; p < a.alpha.length; p++) {
+          if (Math.abs(a.alpha[p] - b.alpha[p]) > 32) diff++;
+        }
+        return diff;
+      }
+      const notdefCache = new Map<string, GlyphRender>();
+      const glyphVerdictCache = new Map<string, boolean>(); // font|cp -> missing?
+      let glyphTests = 0;
+      const MAX_GLYPH_TESTS = 300;
+
+      for (const el of visible) {
+        const text = directText(el);
+        if (!text) continue;
+        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.tagName === 'OPTION') continue;
+        if (el.closest('[aria-hidden="true"]')) continue;
+        const chars = scriptBaseChars(text);
+        if (chars.length === 0) continue;
+        const style = getComputedStyle(el);
+        const font =
+          style.fontStyle + ' ' + style.fontWeight + ' ' + GLYPH_SIZE + 'px ' + style.fontFamily;
+        let notdef = notdefCache.get(font);
+        if (!notdef) {
+          notdef = renderGlyph(font, '\uFFFF');
+          notdefCache.set(font, notdef);
+        }
+        // If .notdef itself renders blank/invisible in this stack we
+        // cannot judge missing glyphs by comparison; stay silent
+        // rather than guess.
+        if (notdef.ink === 0) continue;
+        const missing: Array<{ ch: string; cp: number; script: string }> = [];
+        for (const { ch, cp, script } of chars) {
+          const key = font + '|' + cp;
+          let isMissing = glyphVerdictCache.get(key);
+          if (isMissing === undefined) {
+            if (glyphTests >= MAX_GLYPH_TESTS) break;
+            glyphTests++;
+            const rendered = renderGlyph(font, ch);
+            const tolerance = Math.max(4, Math.round(Math.max(rendered.ink, notdef.ink) * 0.01));
+            isMissing =
+              rendered.ink === 0 || pixelDiff(rendered, notdef) <= tolerance;
+            glyphVerdictCache.set(key, isMissing);
+          }
+          if (isMissing) missing.push({ ch, cp, script });
+        }
+        if (missing.length === 0) continue;
+        const scripts = Array.from(new Set(missing.map((m) => m.script))).join(', ');
+        const shown = missing
+          .slice(0, 8)
+          .map((m) => m.ch + ' (U+' + m.cp.toString(16).toUpperCase().padStart(4, '0') + ')')
+          .join(', ');
+        push({
+          check: 'tofu-glyph',
+          severity: 'error',
+          selector: selectorFor(el),
+          message:
+            missing.length + ' ' + scripts + ' character(s) render as tofu boxes (missing glyphs) ' +
+            'in this font stack: ' + shown + (missing.length > 8 ? ', ...' : '') +
+            '. Text: "' + text.slice(0, 60) + '"',
+          measured: {
+            missingCount: missing.length,
+            missingChars: missing
+              .slice(0, 16)
+              .map((m) => 'U+' + m.cp.toString(16).toUpperCase().padStart(4, '0'))
+              .join(' '),
+            scripts,
+            fontFamily: style.fontFamily.slice(0, 120),
+            text: text.slice(0, 80),
+          },
+          fixHint:
+            'Add a font that covers ' + scripts + ' to the stack (e.g. a webfont such as Noto Sans ' +
+            scripts.split(',')[0] + ' / Padauk for Myanmar) and make sure it actually loads; ' +
+            'system fallback alone is missing on some devices.',
+          bbox: bboxOf(el),
+        });
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Check 9: line-height clipping of stacked marks
+  //
+  // Myanmar kinzi, Thai vowels/tone marks, Khmer subscripts etc. paint
+  // well above and below the baseline. When the line box is shorter
+  // than the glyph ink (canvas actualBoundingBox ascent+descent),
+  // marks are cut off by overflow or collide with the next line.
+  // ------------------------------------------------------------------
+  for (const [el, info] of lineClipByElement) {
+    const text = directText(el);
+    const style = getComputedStyle(el);
+    push({
+      check: 'line-clipping',
+      severity: 'warn',
+      selector: selectorFor(el),
+      message:
+        'Stacked-mark text "' + text.slice(0, 60) + '" needs ' + round(info.inkHeightPx) +
+        'px of vertical room but line-height is ' + round(info.lineHeightPx) + 'px (' +
+        Math.round((info.lineHeightPx / (parseFloat(style.fontSize) || 16)) * 100) / 100 +
+        'x font-size); marks above/below the baseline will be clipped or collide with adjacent lines.',
+      measured: {
+        fontSizePx: round(parseFloat(style.fontSize) || 16),
+        lineHeightPx: round(info.lineHeightPx),
+        inkHeightPx: round(info.inkHeightPx),
+        excessPx: round(info.excessPx),
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+        overflowY: style.overflowY,
+        text: text.slice(0, 80),
+      },
+      fixHint:
+        'Raise line-height for complex-script text (1.6-1.8 is a safe range for Myanmar/Thai), ' +
+        'and avoid overflow: hidden on the text container.',
+      bbox: bboxOf(el),
+    });
   }
 
   return findings;

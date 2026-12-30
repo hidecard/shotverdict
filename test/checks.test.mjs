@@ -26,6 +26,8 @@ test('each broken fixture is caught by its check (phone, light)', async () => {
     ['broken-image.html', 'broken-image'],
     ['broken-image.html', 'stretched-image'],
     ['broken-console.html', 'console-error'],
+    ['broken-tofu.html', 'tofu-glyph'],
+    ['broken-line-clipping.html', 'line-clipping'],
   ];
   const targets = [...new Set(cases.map(([file]) => `${server.baseUrl}/${file}`))];
   const result = await runChecks({ targets, viewports: [PHONE], themes: ['light'] });
@@ -70,11 +72,15 @@ test('tap-target check only applies at phone width', async () => {
 
 test('clean fixtures stay silent across the full 4-render matrix', async () => {
   const result = await runChecks({
-    targets: [`${server.baseUrl}/clean.html`, `${server.baseUrl}/clean-2.html`],
+    targets: [
+      `${server.baseUrl}/clean.html`,
+      `${server.baseUrl}/clean-2.html`,
+      `${server.baseUrl}/clean-myanmar.html`,
+    ],
     viewports: [PHONE, DESKTOP],
     themes: ['light', 'dark'],
   });
-  assert.equal(result.renders.length, 8);
+  assert.equal(result.renders.length, 12);
   assert.deepEqual(
     result.findings.map((f) => `${f.route} ${f.viewport.name}/${f.theme} ${f.check} ${f.selector}: ${f.message}`),
     []

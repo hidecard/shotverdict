@@ -10,6 +10,8 @@ export type CheckId =
   | 'overlap'
   | 'broken-image'
   | 'stretched-image'
+  | 'tofu-glyph'
+  | 'line-clipping'
   | 'console-error';
 
 export interface Viewport {
@@ -42,6 +44,8 @@ export interface Finding extends RawFinding {
   route: string;
   viewport: Viewport;
   theme: Theme;
+  /** Set when found in a text-expansion render: the expansion percent (e.g. 40). */
+  expansionPercent?: number;
   /** Path of the annotated screenshot crop, relative to the report dir. */
   screenshot?: string;
 }
@@ -50,6 +54,8 @@ export interface RenderResult {
   route: string;
   viewport: Viewport;
   theme: Theme;
+  /** Set for text-expansion renders: visible text was lengthened by this percent. */
+  expansionPercent?: number;
   findings: Finding[];
   /** Set when the page itself could not be loaded/rendered. */
   loadError?: string;
@@ -81,6 +87,14 @@ export interface ShotVerdictConfig {
   ignoreSelectors?: string[];
   /** Per-check severity override, or "off" to disable a check. */
   severityOverrides?: Partial<Record<CheckId, Severity | 'off'>>;
+  /**
+   * Also render every route with visible text lengthened by this percent
+   * (e.g. 40 simulates longer translations) and run the same checks.
+   * 0 or omitted disables expansion renders.
+   */
+  expandPercent?: number;
+  /** Lowest severity that makes the CLI exit 1. Default "error"; "never" always exits 0. */
+  failOn?: 'error' | 'warn' | 'never';
   /** Where report.html / evidence.json / screenshots are written. */
   outputDir?: string;
 }
@@ -101,5 +115,7 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   overlap: 'Overlapping interactive elements',
   'broken-image': 'Broken image',
   'stretched-image': 'Image stretched out of aspect',
+  'tofu-glyph': 'Missing glyph (tofu box)',
+  'line-clipping': 'Stacked marks clipped by line-height',
   'console-error': 'Console error during load',
 };

@@ -39,3 +39,27 @@ test('parseViewportFlag', () => {
   assert.deepEqual(parseViewportFlag('768x1024'), { name: '768x1024', width: 768, height: 1024 });
   assert.throws(() => parseViewportFlag('big'), /Invalid --viewport/);
 });
+
+test('resolveOptions: expandPercent and failOn from config, CLI wins', () => {
+  const fromConfig = resolveOptions('http://localhost:3000', { expandPercent: 40, failOn: 'warn' });
+  assert.equal(fromConfig.expandPercent, 40);
+  assert.equal(fromConfig.failOn, 'warn');
+
+  const cliWins = resolveOptions(
+    'http://localhost:3000',
+    { expandPercent: 40, failOn: 'warn' },
+    { expandPercent: 0, failOn: 'never' }
+  );
+  assert.equal(cliWins.expandPercent, 0);
+  assert.equal(cliWins.failOn, 'never');
+
+  const defaults = resolveOptions('http://localhost:3000', {});
+  assert.equal(defaults.expandPercent, 0);
+  assert.equal(defaults.failOn, 'error');
+});
+
+test('resolveOptions: invalid expandPercent / failOn are errors', () => {
+  assert.throws(() => resolveOptions('http://localhost:3000', { expandPercent: 500 }), /expandPercent/);
+  assert.throws(() => resolveOptions('http://localhost:3000', { expandPercent: -5 }), /expandPercent/);
+  assert.throws(() => resolveOptions('http://localhost:3000', { failOn: 'sometimes' }), /failOn/);
+});

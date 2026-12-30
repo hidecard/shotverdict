@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { chromium } from 'playwright';
 import type { Browser, Page } from 'playwright';
+import { expandText } from './expand';
 import { probe } from './probe';
 import type {
   CheckId,
@@ -22,6 +23,13 @@ export interface RunOptions {
   themes: Theme[];
   ignoreSelectors?: string[];
   severityOverrides?: Partial<Record<CheckId, Severity | 'off'>>;
+  /**
+   * When > 0, every route/viewport/theme is rendered a second time with
+   * visible text lengthened by this percent (pseudo-localization), and
+   * the same checks run on the expanded render. Findings from those
+   * renders carry `expansionPercent`.
+   */
+  expandPercent?: number;
   /** Directory annotated screenshots are written to. Omit to skip screenshots. */
   screenshotDir?: string;
   /** Navigation timeout per page, ms. Default 30000. */
@@ -114,7 +122,8 @@ async function annotatedScreenshot(
   index: number
 ): Promise<string | undefined> {
   const fileName =
-    slugify(finding.route) + '-' + finding.viewport.name + '-' + finding.theme + '-' +
+    slugify(finding.route) + '-' + finding.viewport.name + '-' + finding.theme +
+    (finding.expansionPercent ? '-expand' + finding.expansionPercent : '') + '-' +
     finding.check + '-' + index + '.png';
   const filePath = path.join(screenshotDir, fileName);
   try {
@@ -183,75 +192,111 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   const browser = await launchBrowser();
   const renders: RenderResult[] = [];
   let findingSeq = 0;
+  const expandPercent =
+    options.expandPercent && options.expandPercent > 0 ? options.expandPercent : undefined;
+  // Normal render first, then (opt-in) the same render with text
+  // lengthened, so findings can be compared side by side.
+  const passes: Array<number | undefined> = expandPercent ? [undefined, expandPercent] : [undefined];
   try {
     for (const target of options.targets) {
       for (const viewport of options.viewports) {
         for (const theme of options.themes) {
-          options.onProgress?.(`Checking ${target} (${viewport.name} ${viewport.width}x${viewport.height}, ${theme})`);
-          const context = await browser.newContext({
-            viewport: { width: viewport.width, height: viewport.height },
-            colorScheme: theme,
-            deviceScaleFactor: viewport.width <= 600 ? 2 : 1,
-          });
-          const page = await context.newPage();
-          const consoleErrors: string[] = [];
-          page.on('console', (msg) => {
-            if (msg.type() === 'error') consoleErrors.push(msg.text());
-          });
-          page.on('pageerror', (err) => {
-            consoleErrors.push(err.message);
-          });
-          const render: RenderResult = { route: target, viewport, theme, findings: [] };
-          try {
-            await page.goto(target, { waitUntil: 'load', timeout: timeoutMs });
-            await page.waitForTimeout(300);
-            await autoScroll(page);
-
-            const raw: RawFinding[] = await page.evaluate(probe, { ignoreSelectors });
-            // Console errors (plan check 12), de-duplicated.
-            const seenConsole = new Set<string>();
-            for (const message of consoleErrors) {
-              const trimmed = message.trim().slice(0, 300);
-              if (!trimmed || seenConsole.has(trimmed)) continue;
-              seenConsole.add(trimmed);
-              if (seenConsole.size > 10) break;
-              raw.push({
-                check: 'console-error',
-                severity: 'warn',
-                selector: 'console',
-                message: 'Console error during load: ' + trimmed,
-                measured: { consoleMessage: trimmed },
-                fixHint: 'Open the browser console on this page and fix the error; it often means a broken script or missing asset.',
-              });
-            }
-
-            for (const rawFinding of raw) {
-              const override = overrides[rawFinding.check];
-              if (override === 'off') continue;
-              const finding: Finding = {
-                ...rawFinding,
-                severity: override || rawFinding.severity,
-                id: 'f' + ++findingSeq,
-                route: target,
-                viewport,
-                theme,
-              };
-              render.findings.push(finding);
-            }
-
-            if (options.screenshotDir) {
-              const toShoot = render.findings.slice(0, MAX_SCREENSHOTS_PER_RENDER);
-              for (let i = 0; i < toShoot.length; i++) {
-                const fileName = await annotatedScreenshot(page, toShoot[i], options.screenshotDir, i + 1);
-                if (fileName) toShoot[i].screenshot = 'screenshots/' + fileName;
+          for (const passExpand of passes) {
+            options.onProgress?.(
+              `Checking ${target} (${viewport.name} ${viewport.width}x${viewport.height}, ${theme}` +
+                (passExpand ? `, +${passExpand}% text expansion` : '') + ')'
+            );
+            const context = await browser.newContext({
+              viewport: { width: viewport.width, height: viewport.height },
+              colorScheme: theme,
+              deviceScaleFactor: viewport.width <= 600 ? 2 : 1,
+            });
+            const page = await context.newPage();
+            const consoleErrors: string[] = [];
+            page.on('console', (msg) => {
+              if (msg.type() === 'error') consoleErrors.push(msg.text());
+            });
+            page.on('pageerror', (err) => {
+              consoleErrors.push(err.message);
+            });
+            const render: RenderResult = {
+              route: target,
+              viewport,
+              theme,
+              expansionPercent: passExpand,
+              findings: [],
+            };
+            try {
+              await page.goto(target, { waitUntil: 'load', timeout: timeoutMs });
+              await page.waitForTimeout(300);
+              // Webfonts change glyph coverage and metrics; wait for
+              // them (bounded) so tofu/line-clipping measure the real
+              // rendered fonts, not a fallback flash.
+              await page
+                .evaluate(async () => {
+                  await Promise.race([
+                    document.fonts.ready,
+                    new Promise((resolve) => setTimeout(resolve, 3000)),
+                  ]);
+                })
+                .catch(() => undefined);
+              if (passExpand) {
+                await page.evaluate(expandText, passExpand);
+                await page.waitForTimeout(100);
               }
+              await autoScroll(page);
+
+              const raw: RawFinding[] = await page.evaluate(probe, { ignoreSelectors });
+              // Console errors (plan check 12), de-duplicated. Only in
+              // the normal render: the expansion render reloads the
+              // same page and would report them twice.
+              if (!passExpand) {
+                const seenConsole = new Set<string>();
+                for (const message of consoleErrors) {
+                  const trimmed = message.trim().slice(0, 300);
+                  if (!trimmed || seenConsole.has(trimmed)) continue;
+                  seenConsole.add(trimmed);
+                  if (seenConsole.size > 10) break;
+                  raw.push({
+                    check: 'console-error',
+                    severity: 'warn',
+                    selector: 'console',
+                    message: 'Console error during load: ' + trimmed,
+                    measured: { consoleMessage: trimmed },
+                    fixHint: 'Open the browser console on this page and fix the error; it often means a broken script or missing asset.',
+                  });
+                }
+              }
+
+              for (const rawFinding of raw) {
+                const override = overrides[rawFinding.check];
+                if (override === 'off') continue;
+                const finding: Finding = {
+                  ...rawFinding,
+                  severity: override || rawFinding.severity,
+                  id: 'f' + ++findingSeq,
+                  route: target,
+                  viewport,
+                  theme,
+                  expansionPercent: passExpand,
+                };
+                render.findings.push(finding);
+              }
+
+              if (options.screenshotDir) {
+                const toShoot = render.findings.slice(0, MAX_SCREENSHOTS_PER_RENDER);
+                for (let i = 0; i < toShoot.length; i++) {
+                  const fileName = await annotatedScreenshot(page, toShoot[i], options.screenshotDir, i + 1);
+                  if (fileName) toShoot[i].screenshot = 'screenshots/' + fileName;
+                }
+              }
+            } catch (err) {
+              render.loadError = (err as Error).message.split('\n')[0];
+            } finally {
+              await context.close().catch(() => undefined);
             }
-          } catch (err) {
-            render.loadError = (err as Error).message.split('\n')[0];
-          } finally {
-            await context.close().catch(() => undefined);
+            renders.push(render);
           }
-          renders.push(render);
         }
       }
     }

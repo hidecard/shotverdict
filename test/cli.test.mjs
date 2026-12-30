@@ -105,3 +105,38 @@ test('CLI --help and usage errors', async () => {
   ]);
   assert.equal(unreachable.code, 2, unreachable.stdout + unreachable.stderr);
 });
+
+test('CLI --expand catches the nav that only breaks with longer text', async () => {
+  const out = path.join(tempDir(), 'report');
+  const { code, stdout } = await runCli([
+    'check', `${server.baseUrl}/expansion-nav.html`,
+    '--expand', '40', '--viewport', 'phone:390x844', '--theme', 'light',
+    '--no-screenshots', '--out', out,
+  ]);
+  assert.equal(code, 1, stdout);
+  assert.match(stdout, /\+40% text expansion/);
+  const evidence = JSON.parse(fs.readFileSync(path.join(out, 'evidence.json'), 'utf8'));
+  assert.equal(evidence.renders.length, 2);
+  assert.ok(evidence.findings.length > 0);
+  assert.ok(evidence.findings.every((f) => f.expansionPercent === 40));
+});
+
+test('CLI --fail-on warn fails on warnings; --fail-on never always passes', async () => {
+  const warnOnly = [
+    'check', `${server.baseUrl}/broken-line-clipping.html`,
+    '--viewport', 'phone:390x844', '--theme', 'light', '--no-screenshots',
+    '--out', path.join(tempDir(), 'r'),
+  ];
+  const byDefault = await runCli(warnOnly);
+  assert.equal(byDefault.code, 0, byDefault.stdout); // warnings only
+  const failOnWarn = await runCli([...warnOnly, '--fail-on', 'warn']);
+  assert.equal(failOnWarn.code, 1, failOnWarn.stdout);
+
+  const never = await runCli([
+    'check', `${server.baseUrl}/broken-tofu.html`,
+    '--viewport', 'phone:390x844', '--theme', 'light', '--no-screenshots',
+    '--fail-on', 'never', '--out', path.join(tempDir(), 'r'),
+  ]);
+  assert.equal(never.code, 0, never.stdout);
+  assert.match(never.stdout, /tofu-glyph/);
+});
