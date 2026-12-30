@@ -1,0 +1,252 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import { PRODUCT_NAME, VERSION } from './branding';
+import type { Finding, RunResult } from './types';
+import { CHECK_LABELS } from './types';
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export interface SummaryOptions {
+  /** Baseline file the run was compared against (only new findings fail). */
+  baselineFile?: string;
+  /** Baseline file just written from this run. */
+  wroteBaselineFile?: string;
+  /** Baseline occurrences no longer produced. */
+  staleBaselineCount?: number;
+  /** SARIF file written for this run. */
+  sarifFile?: string;
+}
+
+export function terminalSummary(result: RunResult, reportDir?: string, options: SummaryOptions = {}): string {
+  const lines: string[] = [];
+  const { summary } = result;
+  const expansion = result.renders.find((r) => r.expansionPercent)?.expansionPercent;
+  lines.push(
+    `${PRODUCT_NAME} checked ${summary.routes} route(s) x ${summary.renders} render(s) ` +
+      `(phone/desktop x light/dark by default` +
+      (expansion ? `, plus +${expansion}% text-expansion renders` : '') +
+      `).`
+  );
+  for (const render of result.renders) {
+    if (render.loadError) {
+      lines.push(`  LOAD ERROR ${render.route} (${render.viewport.name}, ${render.theme}): ${render.loadError}`);
+    }
+  }
+  const loadErrors = result.renders.filter((r) => r.loadError).length;
+  if (result.findings.length === 0 && loadErrors === 0) {
+    lines.push('  No findings. Clean.');
+  } else if (result.findings.length === 0) {
+    lines.push(`  No findings, but ${loadErrors} render(s) failed to load — not checked.`);
+  } else {
+    const byCheck = Object.entries(summary.byCheck)
+      .sort((a, b) => b[1] - a[1])
+      .map(([check, n]) => `${check}: ${n}`)
+      .join(', ');
+    lines.push(`  ${summary.errors} error(s), ${summary.warnings} warning(s), ${summary.infos} info.`);
+    lines.push(`  By check: ${byCheck}`);
+    const ordered = options.baselineFile
+      ? [...result.findings.filter((f) => !f.baselined), ...result.findings.filter((f) => f.baselined)]
+      : result.findings;
+    const shown = ordered.slice(0, 20);
+    for (const f of shown) {
+      lines.push(
+        `  [${f.severity}] ${f.check} ${f.route} (${f.viewport.name} ${f.viewport.width}x${f.viewport.height}, ${f.theme}` +
+          `${f.expansionPercent ? `, +${f.expansionPercent}% text expansion` : ''}) ${f.selector}` +
+          `${f.baselined ? ' (baselined)' : ''}`
+      );
+      lines.push(`      ${f.message}`);
+    }
+    if (result.findings.length > shown.length) {
+      lines.push(`  ... and ${result.findings.length - shown.length} more (see report).`);
+    }
+  }
+  const newFindings = result.findings.filter((f) => !f.baselined);
+  const newErrors = newFindings.filter((f) => f.severity === 'error').length;
+  const newWarnings = newFindings.filter((f) => f.severity === 'warn').length;
+  const baselinedCount = result.findings.length - newFindings.length;
+  if (options.wroteBaselineFile) {
+    lines.push(
+      `Baseline written: ${options.wroteBaselineFile} (${result.findings.length} finding(s) recorded; future runs with --baseline only fail on new findings).`
+    );
+  } else if (options.baselineFile) {
+    lines.push(
+      `Baseline: ${options.baselineFile} — ${baselinedCount} known (baselined), ${newFindings.length} new ` +
+        `(${newErrors} error(s), ${newWarnings} warning(s))` +
+        (options.staleBaselineCount
+          ? `; ${options.staleBaselineCount} baseline entr${options.staleBaselineCount === 1 ? 'y' : 'ies'} no longer occur (fixed — refresh with --write-baseline).`
+          : '.')
+    );
+  }
+  if (reportDir) {
+    lines.push(`Report: ${path.join(reportDir, 'report.html')}`);
+    lines.push(`Evidence: ${path.join(reportDir, 'evidence.json')}`);
+  }
+  if (options.sarifFile) lines.push(`SARIF: ${options.sarifFile}`);
+  const failingErrors = options.baselineFile || options.wroteBaselineFile ? newErrors : summary.errors;
+  lines.push(
+    options.wroteBaselineFile
+      ? 'Result: PASS (baseline recorded; no findings counted against this run)'
+      : failingErrors > 0
+        ? options.baselineFile
+          ? `Result: FAIL (${newErrors} new error-severity finding(s) not in the baseline)`
+          : 'Result: FAIL (error-severity findings present)'
+        : loadErrors > 0
+          ? 'Result: INCOMPLETE (some renders failed to load)'
+          : options.baselineFile && baselinedCount > 0
+            ? `Result: PASS (no new findings; ${baselinedCount} known finding(s) baselined)`
+            : 'Result: PASS'
+  );
+  return lines.join('\n');
+}
+
+function findingCard(f: Finding): string {
+  const measuredRows = Object.entries(f.measured)
+    .map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(String(v))}</td></tr>`)
+    .join('');
+  const shot = f.screenshot
+    ? `<img class="crop" src="${escapeHtml(f.screenshot)}" alt="Annotated screenshot crop for ${escapeHtml(f.check)} at ${escapeHtml(f.selector)}">`
+    : '<p class="noshot">No screenshot crop for this finding.</p>';
+  return `<article class="card sev-${f.severity}">
+    <header>
+      <span class="badge">${escapeHtml(f.severity)}</span>
+      <h3>${escapeHtml(CHECK_LABELS[f.check])}</h3>
+      <code>${escapeHtml(f.check)}</code>
+    </header>
+    <p class="where">${escapeHtml(f.route)} &middot; ${escapeHtml(f.viewport.name)}
+      ${f.viewport.width}x${f.viewport.height} &middot; ${escapeHtml(f.theme)} theme${f.expansionPercent ? ` &middot; +${f.expansionPercent}% text expansion` : ''}</p>
+    <p><code class="selector">${escapeHtml(f.selector)}</code></p>
+    <p>${escapeHtml(f.message)}</p>
+    ${shot}
+    <table>${measuredRows}</table>
+    <p class="fix"><strong>Fix:</strong> ${escapeHtml(f.fixHint)}</p>
+  </article>`;
+}
+
+export function htmlReport(result: RunResult): string {
+  const { summary } = result;
+  const sections: string[] = [];
+  for (const render of result.renders) {
+    const title =
+      `${render.route} — ${render.viewport.name} ${render.viewport.width}x${render.viewport.height}, ${render.theme}` +
+      (render.expansionPercent ? `, +${render.expansionPercent}% text expansion` : '');
+    if (render.loadError) {
+      sections.push(
+        `<section><h2>${escapeHtml(title)}</h2><p class="load-error">Page failed to load: ${escapeHtml(render.loadError)}</p></section>`
+      );
+    } else if (render.findings.length === 0) {
+      sections.push(`<section><h2>${escapeHtml(title)}</h2><p class="clean">No findings in this render.</p></section>`);
+    } else {
+      sections.push(
+        `<section><h2>${escapeHtml(title)} (${render.findings.length})</h2><div class="grid">` +
+          render.findings.map(findingCard).join('\n') +
+          '</div></section>'
+      );
+    }
+  }
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${PRODUCT_NAME} report — ${summary.errors} errors, ${summary.warnings} warnings</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f8fafc; --card:#fff; --text:#0f172a; --muted:#64748b; --border:#e2e8f0; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0b1120; --card:#111827; --text:#e5e7eb; --muted:#94a3b8; --border:#1f2937; } }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; background:var(--bg); color:var(--text); font:15px/1.55 system-ui, sans-serif; }
+  h1 { margin:0 0 4px; font-size:26px; }
+  h2 { margin:32px 0 12px; font-size:18px; word-break:break-all; }
+  .sub { color:var(--muted); margin:0 0 8px; }
+  .counts { display:flex; gap:12px; flex-wrap:wrap; margin:16px 0; }
+  .count { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px 18px; min-width:120px; }
+  .count b { display:block; font-size:24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; overflow:hidden; }
+  .card header { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .card h3 { margin:0; font-size:16px; }
+  .badge { color:#fff; font-size:12px; font-weight:700; text-transform:uppercase; padding:2px 8px; border-radius:999px; background:#2563eb; }
+  .sev-error .badge { background:#e11d48; }
+  .sev-warn .badge { background:#d97706; }
+  .where { color:var(--muted); font-size:13px; word-break:break-all; }
+  code { font:13px ui-monospace, monospace; word-break:break-all; }
+  .selector { background:var(--bg); border:1px solid var(--border); padding:2px 6px; border-radius:6px; }
+  img.crop { width:100%; height:auto; border:1px solid var(--border); border-radius:8px; margin:8px 0; }
+  table { border-collapse:collapse; width:100%; font-size:13px; margin:8px 0; }
+  td { border-top:1px solid var(--border); padding:4px 8px 4px 0; vertical-align:top; word-break:break-word; }
+  td:first-child { color:var(--muted); white-space:nowrap; }
+  .fix { margin-bottom:0; }
+  .clean { color:#16a34a; }
+  .load-error { color:#e11d48; }
+  .noshot { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<h1>${PRODUCT_NAME} report</h1>
+<p class="sub">Target: ${escapeHtml(result.target)} &middot; Generated ${escapeHtml(result.generatedAt)} &middot; ${PRODUCT_NAME} v${VERSION}</p>
+<div class="counts">
+  <div class="count"><b>${summary.errors}</b>errors</div>
+  <div class="count"><b>${summary.warnings}</b>warnings</div>
+  <div class="count"><b>${summary.renders}</b>renders</div>
+  <div class="count"><b>${summary.routes}</b>routes</div>
+</div>
+${sections.join('\n')}
+</body>
+</html>
+`;
+}
+
+export interface ReportMeta {
+  baselineFile?: string;
+  wroteBaselineFile?: string;
+  staleBaselineCount?: number;
+  sarifFile?: string;
+}
+
+export function writeReport(
+  result: RunResult,
+  outputDir: string,
+  meta: ReportMeta = {}
+): { htmlPath: string; jsonPath: string } {
+  fs.mkdirSync(outputDir, { recursive: true });
+  const htmlPath = path.join(outputDir, 'report.html');
+  const jsonPath = path.join(outputDir, 'evidence.json');
+  fs.writeFileSync(htmlPath, htmlReport(result));
+  const evidence = {
+    tool: PRODUCT_NAME,
+    version: VERSION,
+    generatedAt: result.generatedAt,
+    target: result.target,
+    summary: result.summary,
+    renders: result.renders.map((r) => ({
+      route: r.route,
+      viewport: r.viewport,
+      theme: r.theme,
+      expansionPercent: r.expansionPercent || null,
+      findingCount: r.findings.length,
+      loadError: r.loadError || null,
+    })),
+    findings: result.findings,
+    ...(meta.baselineFile || meta.wroteBaselineFile
+      ? {
+          baseline: {
+            file: meta.baselineFile || meta.wroteBaselineFile,
+            written: Boolean(meta.wroteBaselineFile),
+            newFindings: result.findings.filter((f) => !f.baselined).length,
+            newErrors: result.findings.filter((f) => !f.baselined && f.severity === 'error').length,
+            newWarnings: result.findings.filter((f) => !f.baselined && f.severity === 'warn').length,
+            baselinedFindings: result.findings.filter((f) => f.baselined).length,
+            staleEntries: meta.staleBaselineCount || 0,
+          },
+        }
+      : {}),
+    ...(meta.sarifFile ? { sarif: meta.sarifFile } : {}),
+  };
+  fs.writeFileSync(jsonPath, JSON.stringify(evidence, null, 2) + '\n');
+  return { htmlPath, jsonPath };
+}
