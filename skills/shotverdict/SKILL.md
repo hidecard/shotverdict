@@ -1,6 +1,6 @@
 ---
 name: shotverdict
-description: Visual QA gate for web UI work. Run ShotVerdict before claiming any page, component, or layout change is done; fix every error-severity finding and re-run until clean. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, console errors.
+description: Visual QA gate for web UI work. Run ShotVerdict before claiming any page, component, or layout change is done; fix every error-severity finding and re-run until clean. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion mode, console errors.
 ---
 
 # ShotVerdict: prove the UI, don't eyeball it
@@ -27,6 +27,9 @@ npx playwright install chromium
 
 # Start the app first (dev server / preview / static server), then:
 npx shotverdict check http://localhost:3000
+
+# If the UI will be translated, or contains complex-script text, also:
+npx shotverdict check http://localhost:3000 --expand 40
 ```
 
 - Multiple routes: create `shotverdict.config.json` with `baseUrl` and
@@ -53,7 +56,18 @@ npx shotverdict check http://localhost:3000
 `horizontal-overflow` (with the culprit element), `text-clipped`,
 `text-overflow` (button/card), `contrast` (WCAG AA, per theme),
 `tap-target` (<44x44 on phone), `overlap` (interactive elements),
-`broken-image`, `stretched-image`, `console-error`.
+`broken-image`, `stretched-image`, `tofu-glyph` (complex-script
+characters rendering as □ because no font in the stack has them),
+`line-clipping` (stacked Myanmar/Thai marks taller than the line box),
+`console-error`.
+
+Complex-script fixes: a `tofu-glyph` error means ship a real webfont for
+that script (e.g. Noto Sans Myanmar / Padauk) — do not rely on system
+fallback, which user devices may not have. A `line-clipping` warning
+means raise line-height for that text (1.6–1.8 for Myanmar/Thai).
+Findings tagged `expansionPercent` come from the `--expand` render:
+the layout breaks when strings get longer, so make nav/buttons wrap,
+shrink, or truncate intentionally instead of overflowing.
 
 ## Intentional design vs real bugs
 
