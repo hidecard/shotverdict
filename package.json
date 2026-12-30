@@ -1,7 +1,7 @@
 {
   "name": "shotverdict",
-  "version": "0.1.0",
-  "description": "Visual QA for AI-built apps: phone + desktop, light + dark, deterministic layout checks with annotated evidence. No baseline, no cloud, no API key.",
+  "version": "0.2.0",
+  "description": "Visual QA for AI-built apps: phone + desktop, light + dark, deterministic layout and complex-script checks (tofu glyphs, line-height clipping, text expansion) with annotated evidence. No baseline, no cloud, no API key.",
   "license": "MIT",
   "bin": {
     "shotverdict": "dist/cli.js"
@@ -13,7 +13,8 @@
     "skills",
     "fixtures",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "action.yml"
   ],
   "engines": {
     "node": ">=18"
@@ -28,7 +29,11 @@
     "accessibility",
     "playwright",
     "ui-testing",
-    "responsive-design"
+    "responsive-design",
+    "complex-script",
+    "myanmar",
+    "i18n",
+    "github-action"
   ],
   "dependencies": {
     "playwright": "1.55.1"

@@ -1,0 +1,159 @@
+name: ShotVerdict
+description: >-
+  Visual QA for AI-built apps: phone + desktop, light + dark.
+  Deterministic layout and complex-script checks (overflow, clipping,
+  contrast, tap targets, tofu glyphs, line-height clipping) with an
+  annotated HTML report. No baseline, no cloud, no API key.
+author: hidecard
+branding:
+  icon: check-square
+  color: green
+
+inputs:
+  url:
+    description: >-
+      URL to check (e.g. http://localhost:3000). Optional when a
+      config file with baseUrl/routes is used; config routes resolve
+      against this URL when both are given.
+    required: false
+    default: ''
+  config:
+    description: Path to a shotverdict.config.json (routes, viewports, themes, ignore selectors, severity overrides).
+    required: false
+    default: ''
+  expand:
+    description: >-
+      Also render with visible text lengthened by this percent
+      (e.g. 40 simulates longer translations). Empty or 0 disables.
+    required: false
+    default: ''
+  fail-on:
+    description: 'Fail the job on findings at or above this severity: error, warn, or never.'
+    required: false
+    default: 'error'
+  report-dir:
+    description: Directory the HTML report, evidence.json and screenshots are written to.
+    required: false
+    default: 'shotverdict-report'
+  node-version:
+    description: Node.js version used to run ShotVerdict.
+    required: false
+    default: '22'
+
+outputs:
+  report-dir:
+    description: Directory containing report.html and evidence.json.
+    value: ${{ inputs.report-dir }}
+  errors:
+    description: Number of error-severity findings.
+    value: ${{ steps.summary.outputs.errors }}
+  warnings:
+    description: Number of warning-severity findings.
+    value: ${{ steps.summary.outputs.warnings }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install ShotVerdict from the action checkout
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci
+        npm run build
+
+    - name: Install Playwright Chromium
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        if [ "$RUNNER_OS" = "Linux" ]; then
+          npx playwright install --with-deps chromium
+        else
+          npx playwright install chromium
+        fi
+
+    - name: Run ShotVerdict
+      id: check
+      shell: bash
+      env:
+        SV_URL: ${{ inputs.url }}
+        SV_CONFIG: ${{ inputs.config }}
+        SV_EXPAND: ${{ inputs.expand }}
+        SV_FAIL_ON: ${{ inputs.fail-on }}
+        SV_REPORT_DIR: ${{ inputs.report-dir }}
+      run: |
+        args=(check)
+        if [ -n "$SV_URL" ]; then args+=("$SV_URL"); fi
+        if [ -n "$SV_CONFIG" ]; then args+=(--config "$SV_CONFIG"); fi
+        if [ -n "$SV_EXPAND" ]; then args+=(--expand "$SV_EXPAND"); fi
+        args+=(--fail-on "$SV_FAIL_ON" --out "$SV_REPORT_DIR")
+        set +e
+        node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"
+        code=$?
+        set -e
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+
+    - name: Write step summary
+      id: summary
+      if: always()
+      shell: bash
+      env:
+        SV_REPORT_DIR: ${{ inputs.report-dir }}
+      run: |
+        node -e '
+          const fs = require("fs");
+          const path = require("path");
+          const evidencePath = path.join(process.env.SV_REPORT_DIR, "evidence.json");
+          let lines = ["## ShotVerdict", ""];
+          let errors = 0, warnings = 0;
+          if (fs.existsSync(evidencePath)) {
+            const evidence = JSON.parse(fs.readFileSync(evidencePath, "utf8"));
+            errors = evidence.summary.errors;
+            warnings = evidence.summary.warnings;
+            lines.push(
+              `Checked ${evidence.summary.routes} route(s) x ${evidence.summary.renders} render(s): ` +
+              `**${errors} error(s), ${warnings} warning(s)**.`
+            );
+            const byCheck = Object.entries(evidence.summary.byCheck)
+              .sort((a, b) => b[1] - a[1]);
+            if (byCheck.length) {
+              lines.push("", "| Check | Findings |", "|---|---|");
+              for (const [check, n] of byCheck) lines.push(`| \`${check}\` | ${n} |`);
+            }
+            const shown = evidence.findings.slice(0, 20);
+            if (shown.length) {
+              lines.push("", "| Severity | Check | Where | Selector |", "|---|---|---|---|");
+              for (const f of shown) {
+                const where = `${f.viewport.name}, ${f.theme}` +
+                  (f.expansionPercent ? `, +${f.expansionPercent}% text` : "");
+                lines.push(`| ${f.severity} | \`${f.check}\` | ${where} | \`${f.selector}\` |`);
+              }
+              if (evidence.findings.length > shown.length) {
+                lines.push("", `... and ${evidence.findings.length - shown.length} more in the report artifact.`);
+              }
+            } else {
+              lines.push("", "No findings. Clean.");
+            }
+          } else {
+            lines.push("No evidence.json was produced — the check step failed before writing a report.");
+          }
+          lines.push("", `Full report: download the **shotverdict-report** artifact and open \`report.html\`.`);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `errors=${errors}\nwarnings=${warnings}\n`);
+        '
+
+    - name: Upload ShotVerdict report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: shotverdict-report
+        path: ${{ inputs.report-dir }}
+        if-no-files-found: ignore
+
+    - name: Fail if ShotVerdict found problems
+      shell: bash
+      run: exit ${{ steps.check.outputs.exit-code }}

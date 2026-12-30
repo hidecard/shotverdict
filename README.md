@@ -4,7 +4,9 @@
 
 AI coding agents ship UI that looks right in one screenshot and breaks on a real phone:
 text overflow, clipped labels, white-on-white in dark mode, 28px tap targets,
-horizontal scroll, broken images. Visual-regression tools only tell you *something
+horizontal scroll, broken images — and, for Myanmar, Thai, Arabic and other
+complex scripts, tofu boxes (□) where no font has the glyph and stacked marks
+clipped by tight line-height. Visual-regression tools only tell you *something
 changed* against a baseline — and a broken first version becomes the baseline.
 Accessibility auditors check contrast and labels, not layout geometry.
 
@@ -44,6 +46,8 @@ shotverdict check
 shotverdict check https://example.com --out ./qa-report
 shotverdict check http://localhost:3000 --viewport phone:390x844 --theme dark
 shotverdict check http://localhost:3000 --ignore ".marquee" --ignore "#cookie-banner"
+shotverdict check http://localhost:3000 --expand 40        # +40% text length (longer translations)
+shotverdict check http://localhost:3000 --fail-on warn     # warnings fail too (error|warn|never)
 shotverdict check http://localhost:3000 --no-screenshots   # faster, no crops
 ```
 
@@ -97,11 +101,67 @@ A clean page prints `No findings. Clean.` and exits 0.
 | `overlap` | Interactive elements overlapping enough to steal each other's taps | error |
 | `broken-image` | `<img>` that failed to load | warn |
 | `stretched-image` | Image rendered out of its natural aspect ratio (object-fit cover/contain respected) | warn |
+| `tofu-glyph` | Complex-script characters rendering as tofu boxes (□) because no font in the stack has the glyph | error |
+| `line-clipping` | Stacked marks (Myanmar kinzi, Thai tone marks…) taller than the line box, clipped or colliding | warn |
 | `console-error` | Console errors and uncaught exceptions during load | warn |
 
 Every check ships with fixture pages: an intentionally broken page it must catch,
 and clean pages it must stay silent on across all 4 renders. False positives kill
 QA tools, so the clean-fixture gate is part of the test suite, not a promise.
+
+## Complex-script checks
+
+Your AI built it in English. ShotVerdict checks it in every script.
+
+- **`tofu-glyph`** covers Myanmar, Thai, Khmer, Lao, Arabic, Devanagari and
+  Ethiopic. For each distinct character it renders the glyph on a canvas in
+  the element's own font stack and compares the pixels with U+FFFF (which no
+  font has, so it draws the `.notdef` box). Pixel-identical means no font in
+  the fallback chain has that character and users see □. If any fallback font
+  supplies the glyph, the pixels differ and the character passes — exactly as
+  it renders on the page. Latin, digits and emoji are never tested.
+- **`line-clipping`** measures the real glyph ink height of stacked-mark text
+  (canvas `actualBoundingBoxAscent/Descent`) against the computed
+  line-height. Myanmar at `line-height: 1.0` needs ~1.35× the font size just
+  for the marks; the check flags the shortfall in px and suggests 1.6–1.8.
+
+## Text-expansion mode
+
+`--expand 40` (or `"expandPercent": 40` in config) renders every route a
+second time with all visible text lengthened by ~40% — each text node padded
+deterministically with its own words — and runs the same checks. Findings
+from those renders are tagged `+40% text expansion` in the terminal, the
+HTML report and `evidence.json` (`expansionPercent`). It catches the nav
+that fits in English and pushes the page sideways in German or Myanmar,
+before the translation exists. Code blocks are not expanded.
+
+## GitHub Action
+
+```yaml
+name: Visual QA
+on: [pull_request]
+
+jobs:
+  shotverdict:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # Start your app however you normally do, e.g.:
+      - run: npm ci && npm run build && (npm start &)
+      - uses: hidecard/shotverdict@v0.2.0
+        with:
+          url: http://localhost:3000
+          expand: '40'        # optional: also check +40% text length
+          fail-on: error      # error (default) | warn | never
+```
+
+Inputs: `url`, `config` (path to `shotverdict.config.json` with routes),
+`expand`, `fail-on`, `report-dir` (default `shotverdict-report`),
+`node-version` (default 22). The action installs ShotVerdict from its own
+checkout, installs Playwright Chromium, runs the check, writes a findings
+table to the job summary, and uploads `report.html` + `evidence.json` +
+annotated crops as the `shotverdict-report` artifact — even when the check
+fails. Outputs: `report-dir`, `errors`, `warnings`.
 
 ## Configuration
 
@@ -118,6 +178,8 @@ Optional `shotverdict.config.json` in the working directory:
   "themes": ["light", "dark"],
   "ignoreSelectors": [".marquee", "#cookie-banner"],
   "severityOverrides": { "tap-target": "error", "console-error": "off" },
+  "expandPercent": 40,
+  "failOn": "error",
   "outputDir": "shotverdict-report"
 }
 ```
@@ -126,6 +188,8 @@ Optional `shotverdict.config.json` in the working directory:
 - `ignoreSelectors` excludes whole subtrees — use it for intentional design
   (marquees, clipped hero art, floating action buttons).
 - `severityOverrides` promotes/demotes a check, or turns it `"off"`.
+- `expandPercent` adds text-expansion renders (see above); `failOn` is
+  `"error"` (default), `"warn"` or `"never"`. CLI flags win over config.
 
 ## Use it with a coding agent
 
@@ -143,6 +207,7 @@ const result = await runChecks({
   targets: ['http://localhost:3000'],
   viewports: [{ name: 'phone', width: 390, height: 844 }],
   themes: ['light', 'dark'],
+  expandPercent: 40, // optional text-expansion renders
 });
 console.log(result.summary, result.findings);
 ```
@@ -166,13 +231,27 @@ console.log(result.summary, result.findings);
 - **State is load-time only.** Menus, modals, and hover states that appear after
   interaction are not exercised yet; the page is auto-scrolled once to trigger
   lazy loading, then checked at the top.
-- Chromium only in V0.1. Firefox/WebKit rendering differences are not covered yet.
+- **Tofu detection measures this machine's font fallback.** If the check
+  runs somewhere with full system fonts, a missing webfont is silently
+  covered by fallback and passes — but a user device without those fonts
+  still sees □. Ship a real complex-script webfont; don't rely on fallback.
+  Combining marks are tested via their base character, and at most 300
+  distinct glyphs are tested per render.
+- **Line-clipping is a measurement, not a screenshot diff**: ink height vs
+  line box, flagged only when the excess is ≥3px and >8% of the line
+  height, and only for stacked-mark complex-script text. `line-height:
+  normal` is trusted (the browser derived it from the font).
+- **Expansion is pseudo-localization**, not translation: text is padded
+  with its own words to the target length. It proves layout headroom, not
+  that real translated strings fit.
+- Chromium only for now. Firefox/WebKit rendering differences are not covered yet.
 
 ## Roadmap
 
-- **V0.2** — Complex-script checks: tofu/missing-glyph detection, line-height
-  clipping of stacked marks (Myanmar, Thai, Khmer, Arabic, Devanagari…),
-  text-expansion mode (+40% string length), GitHub Action with PR comments.
+- **V0.2** ✅ — Complex-script checks: tofu/missing-glyph detection,
+  line-height clipping of stacked marks (Myanmar, Thai, Khmer, Lao, Arabic,
+  Devanagari, Ethiopic), text-expansion mode, GitHub Action with step
+  summary + report artifact.
 - **V0.3** — MCP server (`shotverdict_check(url, routes)` for agents), baseline
   mode (only new findings fail), SARIF output, Firefox/WebKit.
 - **V1.0** — Flutter support via golden-test screenshots + semantics tree,
