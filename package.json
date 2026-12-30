@@ -1,0 +1,40 @@
+{
+  "name": "shotverdict",
+  "version": "0.1.0",
+  "description": "Visual QA for AI-built apps: phone + desktop, light + dark, deterministic layout checks with annotated evidence. No baseline, no cloud, no API key.",
+  "license": "MIT",
+  "bin": {
+    "shotverdict": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "skills",
+    "fixtures",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test \"test/*.test.mjs\""
+  },
+  "keywords": [
+    "visual-testing",
+    "ai-coding",
+    "accessibility",
+    "playwright",
+    "ui-testing",
+    "responsive-design"
+  ],
+  "dependencies": {
+    "playwright": "1.55.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3"
+  }
+}

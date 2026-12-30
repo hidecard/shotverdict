@@ -1,0 +1,5 @@
+node_modules/
+dist/
+shotverdict-report/
+*.log
+.DS_Store
