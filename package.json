@@ -1,7 +1,7 @@
 {
   "name": "shotverdict",
-  "version": "0.2.0",
-  "description": "Visual QA for AI-built apps: phone + desktop, light + dark, deterministic layout and complex-script checks (tofu glyphs, line-height clipping, text expansion) with annotated evidence. No baseline, no cloud, no API key.",
+  "version": "0.3.0",
+  "description": "Visual QA for AI-built apps: phone + desktop, light + dark, deterministic layout and complex-script checks (tofu glyphs, line-height clipping, text expansion) with annotated evidence, MCP server for coding agents, baseline mode and SARIF output. No cloud, no API key.",
   "license": "MIT",
   "bin": {
     "shotverdict": "dist/cli.js"
@@ -34,7 +34,10 @@
     "complex-script",
     "myanmar",
     "i18n",
-    "github-action"
+    "github-action",
+    "mcp",
+    "sarif",
+    "baseline"
   ],
   "dependencies": {
     "playwright": "1.55.1"
