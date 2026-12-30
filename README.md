@@ -2,6 +2,8 @@
 
 **Visual QA for AI-built apps. One command. Phone + desktop, light + dark. Evidence, not opinions.**
 
+📖 Documentation: https://hidecard.github.io/shotverdict/
+
 AI coding agents ship UI that looks right in one screenshot and breaks on a real phone:
 text overflow, clipped labels, white-on-white in dark mode, 28px tap targets,
 horizontal scroll, broken images — and, for Myanmar, Thai, Arabic and other
