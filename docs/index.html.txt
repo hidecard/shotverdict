@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShotVerdict — Visual QA for AI-built apps</title>
+<meta name="description" id="meta-desc" content="ShotVerdict checks your web app on phone and desktop, in light and dark mode, and reports layout bugs with screenshots and fix hints. One command. No cloud, no API key.">
+<script>
+/* Pick the language before first paint so ?lang=mm never flashes English.
+   app.js keeps this in sync afterwards. */
+(function () {
+  try {
+    var q = new URLSearchParams(location.search).get('lang');
+    var saved = localStorage.getItem('shotverdict-lang');
+    var lang = (q === 'mm' || q === 'my') ? 'mm'
+      : q === 'en' ? 'en'
+      : (saved === 'mm' || saved === 'en') ? saved : 'en';
+    document.documentElement.setAttribute('data-lang', lang);
+    document.documentElement.setAttribute('lang', lang === 'mm' ? 'my' : 'en');
+  } catch (e) { /* localStorage unavailable: stay English */ }
+})();
+</script>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a6b4a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" id="skip-link" href="#main-en">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#home" aria-label="ShotVerdict home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ShotVerdict
+    </a>
+    <span class="ver">v0.3.0</span>
+    <nav class="top-links" aria-label="External">
+      <a href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+    </nav>
+    <div class="lang-toggle" role="group" aria-label="Language / ဘာသာစကား">
+      <button type="button" class="lang-btn" data-set-lang="en" aria-pressed="true">EN</button>
+      <button type="button" class="lang-btn" data-set-lang="mm" lang="my" aria-pressed="false">မြန်မာ</button>
+    </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-en mobile-nav-mm">Menu</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav-en" data-lang-panel="en" aria-label="Documentation">
+    <a href="#home">Home</a>
+    <a href="#problem">The problem</a>
+    <a href="#getting-started">Getting started</a>
+    <a href="#how-it-works">How it works</a>
+    <a href="#checks">The 11 checks</a>
+    <a href="#usage">Usage / CLI</a>
+    <a href="#config">Configuration</a>
+    <a href="#complex-scripts">Complex scripts</a>
+    <a href="#baseline">Baseline mode</a>
+    <a href="#sarif">SARIF</a>
+    <a href="#mcp">MCP server</a>
+    <a href="#github-action">GitHub Action</a>
+    <a href="#agent-skill">Agent skill</a>
+    <a href="#faq">FAQ &amp; limits</a>
+    <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+    <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+  </nav>
+  <nav class="mobile-nav" id="mobile-nav-mm" data-lang-panel="mm" lang="my" aria-label="စာတမ်းများ" hidden>
+    <a href="#home">ပင်မစာမျက်နှာ</a>
+    <a href="#problem">ပြဿနာ</a>
+    <a href="#getting-started">စတင်အသုံးပြုနည်း</a>
+    <a href="#how-it-works">ဘယ်လိုအလုပ်လုပ်သလဲ</a>
+    <a href="#checks">စစ်ဆေးမှု ၁၁ မျိုး</a>
+    <a href="#usage">အသုံးပြုနည်း / CLI</a>
+    <a href="#config">Configuration</a>
+    <a href="#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+    <a href="#baseline">Baseline mode</a>
+    <a href="#sarif">SARIF</a>
+    <a href="#mcp">MCP server</a>
+    <a href="#github-action">GitHub Action</a>
+    <a href="#agent-skill">Agent skill</a>
+    <a href="#faq">မေးလေ့ရှိသော မေးခွန်းများနှင့် ကန့်သတ်ချက်များ</a>
+    <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+    <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+  </nav>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" data-lang-panel="en">
+    <h2>Documentation</h2>
+    <nav aria-label="Documentation">
+      <a href="#home">Home</a>
+      <a href="#problem">The problem</a>
+      <a href="#getting-started">Getting started</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#checks">The 11 checks</a>
+      <a href="#usage">Usage / CLI</a>
+      <a href="#config">Configuration</a>
+      <a href="#complex-scripts">Complex scripts</a>
+      <a href="#baseline">Baseline mode</a>
+      <a href="#sarif">SARIF</a>
+      <a href="#mcp">MCP server</a>
+      <a href="#github-action">GitHub Action</a>
+      <a href="#agent-skill">Agent skill</a>
+      <a href="#faq">FAQ &amp; limits</a>
+    </nav>
+  </aside>
+  <aside class="sidebar" data-lang-panel="mm" lang="my" hidden>
+    <h2>စာတမ်းများ</h2>
+    <nav aria-label="စာတမ်းများ">
+      <a href="#home">ပင်မစာမျက်နှာ</a>
+      <a href="#problem">ပြဿနာ</a>
+      <a href="#getting-started">စတင်အသုံးပြုနည်း</a>
+      <a href="#how-it-works">ဘယ်လိုအလုပ်လုပ်သလဲ</a>
+      <a href="#checks">စစ်ဆေးမှု ၁၁ မျိုး</a>
+      <a href="#usage">အသုံးပြုနည်း / CLI</a>
+      <a href="#config">Configuration</a>
+      <a href="#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+      <a href="#baseline">Baseline mode</a>
+      <a href="#sarif">SARIF</a>
+      <a href="#mcp">MCP server</a>
+      <a href="#github-action">GitHub Action</a>
+      <a href="#agent-skill">Agent skill</a>
+      <a href="#faq">မေးလေ့ရှိသော မေးခွန်းများနှင့် ကန့်သတ်ချက်များ</a>
+    </nav>
+  </aside>
+
+  <!-- ============================ ENGLISH ============================ -->
+  <main id="main-en" data-lang-panel="en">
+  <section id="home" class="hero">
+    <p class="eyebrow">Visual QA for AI-built apps</p>
+    <h1>Find the layout bugs your screenshot missed.</h1>
+    <p class="lede">ShotVerdict opens your web app on a phone size and a desktop size, in light mode and dark mode, and checks every page for layout bugs. One command. No cloud, no API key, no account.</p>
+    <pre data-lang="bash"><code>npm install -D shotverdict
+npx playwright install chromium   # one-time browser download
+npx shotverdict check http://localhost:3000</code></pre>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#getting-started">Get started</a>
+      <a class="btn btn-ghost" href="#checks">See the 11 checks</a>
+      <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="num">11</div><div class="lbl">checks: overflow, clipping, contrast, tap targets, images, tofu glyphs, and more</div></div>
+      <div class="tile"><div class="num">4</div><div class="lbl">renders of every route: phone + desktop, light + dark</div></div>
+      <div class="tile"><div class="num">7</div><div class="lbl">complex scripts checked for missing glyphs and clipped marks</div></div>
+      <div class="tile"><div class="num">0</div><div class="lbl">cloud, API keys or accounts — screenshots never leave your machine</div></div>
+    </div>
+  </section>
+
+  <section id="problem">
+    <h2>The problem</h2>
+    <p>AI coding tools are fast, but they usually check their work with <strong>one screenshot</strong> — desktop size, light mode. The page looks fine in that screenshot. Then a real user opens it on a phone, in dark mode, in another language — and it breaks.</p>
+    <div class="compare">
+      <div class="compare-card compare-bad">
+        <p class="compare-label">What the one screenshot shows</p>
+        <ul>
+          <li>Desktop width, light mode: everything fits.</li>
+          <li>The agent says “done” and ships it.</li>
+        </ul>
+      </div>
+      <div class="compare-card compare-good">
+        <p class="compare-label">What users actually see</p>
+        <ul>
+          <li>On a phone, the page scrolls sideways.</li>
+          <li>In dark mode, white text sits on a white card.</li>
+          <li>A button is only 28px tall — hard to tap.</li>
+          <li>Myanmar text shows □ boxes, or its stacked marks are clipped.</li>
+        </ul>
+      </div>
+    </div>
+    <p>Other tools only partly help. Visual-regression tools compare against an old screenshot — but if the first version was already broken, the broken version becomes the “correct” one. Accessibility auditors check contrast and labels, but not layout geometry like overflow or overlap.</p>
+    <p><strong>ShotVerdict needs no old screenshot.</strong> It measures the real page in a real browser and reports each bug with evidence: which element, on which screen size, in which theme, how many pixels are wrong, a screenshot with the element boxed, and a hint for fixing it.</p>
+    <div class="callout callout-tip">
+      <p class="callout-label">Tip</p>
+      <p>Your AI built it in English. ShotVerdict checks it in every script — including Myanmar, Thai, Arabic and other scripts where text breaks in ways English never does. See <a href="#complex-scripts">Complex scripts</a>.</p>
+    </div>
+  </section>
+
+  <section id="getting-started">
+    <h2>Getting started</h2>
+    <p>You need <strong>Node.js 18 or newer</strong>, and your app must already be running (ShotVerdict checks a live URL; it does not start your dev server). Five steps:</p>
+    <ol class="steps">
+      <li>
+        <h3>Install ShotVerdict</h3>
+        <p>Install it as a dev dependency, then download Playwright's Chromium browser once:</p>
+        <pre data-lang="bash"><code>npm install -D shotverdict
+npx playwright install chromium   # one-time browser download</code></pre>
+        <p>Or skip installing and run it directly with <code>npx shotverdict check &lt;url&gt;</code>.</p>
+      </li>
+      <li>
+        <h3>Start your app</h3>
+        <p>Run your app the normal way — for example <code>npm run dev</code> — and note its URL, such as <code>http://localhost:3000</code>. A deployed URL works too.</p>
+      </li>
+      <li>
+        <h3>Run the check</h3>
+        <pre data-lang="bash"><code>npx shotverdict check http://localhost:3000</code></pre>
+        <p>ShotVerdict renders the page 4 times (phone/desktop × light/dark) and runs all 11 checks on each render.</p>
+      </li>
+      <li>
+        <h3>Read the report</h3>
+        <p>If the page is clean, you see <code>No findings. Clean.</code> and the command exits with code 0. If there are bugs, each one is printed like this (real output, trimmed):</p>
+        <pre data-lang="text"><code>ShotVerdict checked 1 route(s) x 4 render(s) (phone/desktop x light/dark by default).
+  20 error(s), 18 warning(s), 0 info.
+  [error] horizontal-overflow ... (phone 390x844, light) #culprit
+      Element extends 172px beyond the 390px viewport, causing
+      horizontal page scroll (page is 562px wide).
+  [error] contrast ... (phone 390x844, light) #low-contrast
+      Text "This faint text fails WCAG AA contrast." has contrast 2:1
+      (#b6b6b6 on #ffffff), below WCAG AA 4.5:1 for normal text.
+  [warn] tap-target ... (phone 390x844, light) #tiny-button
+      Tap target is 28x28px on a 390px-wide viewport; minimum
+      recommended is 44x44px.
+  ... and 18 more (see report).
+Result: FAIL (error-severity findings present)</code></pre>
+        <p>Every line tells you <strong>what</strong> is wrong, <strong>where</strong> (route, screen size, theme, CSS selector) and <strong>by how much</strong>. The full report is written to <code>shotverdict-report/</code>:</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Output</th><th>What it is</th></tr></thead>
+          <tbody>
+            <tr><td>terminal summary</td><td>Counts by severity and check, the first findings, PASS/FAIL</td></tr>
+            <tr><td><code>report.html</code></td><td>Every finding with its annotated screenshot crop, measured values and fix hint</td></tr>
+            <tr><td><code>evidence.json</code></td><td>Machine-readable findings for coding agents and CI tools</td></tr>
+            <tr><td><code>screenshots/*.png</code></td><td>Screenshot crops with a red/amber box and label around each bad element</td></tr>
+          </tbody>
+        </table></div>
+      </li>
+      <li>
+        <h3>Fix, then re-run</h3>
+        <p>Fix the errors in your code, using the measured values (for example: this element sticks out by 172px; this text needs 267px but its button is 110px). Then run the same command again. Repeat until it exits 0. A fix for phone width can break desktop width, and the other way round — the 4 renders catch that.</p>
+      </li>
+      <li>
+        <h3>Add it to CI</h3>
+        <p>When the check passes locally, gate every pull request on it with the <a href="#github-action">GitHub Action</a>. The command exits 1 when errors are found, so CI fails until the layout is fixed. If your app already has old findings you cannot fix today, start with <a href="#baseline">baseline mode</a>: only <em>new</em> bugs fail.</p>
+      </li>
+    </ol>
+    <div class="callout callout-warning">
+      <p class="callout-label">Warning</p>
+      <p>ShotVerdict checks a <strong>live page</strong>, not a screenshot file. If every render fails to load, it exits with code 2 — first check that your server is running and the URL is right.</p>
+    </div>
+  </section>
+
+  <section id="how-it-works">
+    <h2>How it works</h2>
+    <p>For each route you give it, ShotVerdict:</p>
+    <ol>
+      <li><strong>Renders the page 4 times</strong> in headless Chromium: phone 390×844 and desktop 1280×800, each in light and dark.</li>
+      <li><strong>Scrolls through the page once</strong>, so lazy-loaded content appears, then returns to the top.</li>
+      <li><strong>Measures the DOM</strong> — element sizes and positions, computed styles, image loading, console errors. No AI guessing: the same page always gives the same result.</li>
+      <li><strong>Reports every finding</strong> with route, viewport, theme, CSS selector, measured values, a fix hint and an annotated screenshot crop.</li>
+    </ol>
+    <p>Findings have a severity: <span class="sev sev-error">error</span> fails the run by default; <span class="sev sev-warn">warn</span> is reported but passes, unless you add <code>--fail-on warn</code>. You can change any check's severity, or turn it off, in the <a href="#config">config file</a>.</p>
+    <div class="callout callout-tip">
+      <p class="callout-label">Tip</p>
+      <p>Will your UI be translated? Add <code>--expand 40</code>: every route is rendered again with text made 40% longer, so you find the nav bar that fits in English but breaks in German or Myanmar — before the translation exists. See <a href="#expansion">text-expansion mode</a>.</p>
+    </div>
+  </section>
+
+  <section id="checks">
+    <h2>The 11 checks</h2>
+    <p>These 11 checks run on every render. The table is the short version; below it, each check is explained in plain words: what it catches, when it triggers, and how to fix it.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Check</th><th>What it catches</th><th>Default severity</th></tr></thead>
+      <tbody>
+        <tr><td><a class="cell-link" href="#check-horizontal-overflow"><code>horizontal-overflow</code></a></td><td>Page scrolls sideways; names the element that sticks out, and by how many px</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-text-clipped"><code>text-clipped</code></a></td><td>Text cut off by a fixed-height box that hides the rest</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-text-overflow"><code>text-overflow</code></a></td><td>Text that does not fit its button, link or card</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-contrast"><code>contrast</code></a></td><td>Text too faint to read (below WCAG AA), checked in light and dark separately</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-tap-target"><code>tap-target</code></a></td><td>Buttons and links smaller than 44×44px on a phone</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-overlap"><code>overlap</code></a></td><td>Clickable elements covering each other, stealing taps</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-broken-image"><code>broken-image</code></a></td><td>An <code>&lt;img&gt;</code> that failed to load</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-stretched-image"><code>stretched-image</code></a></td><td>An image squashed or stretched out of shape</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-tofu-glyph"><code>tofu-glyph</code></a></td><td>Characters shown as □ boxes because no font has them</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-line-clipping"><code>line-clipping</code></a></td><td>Stacked marks (Myanmar, Thai…) clipped by tight line-height</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-console-error"><code>console-error</code></a></td><td>JavaScript errors while the page loads</td><td><span class="sev sev-warn">warn</span></td></tr>
+      </tbody>
+    </table></div>
+    <p>Every check has test pages in the repo: a deliberately broken page it must catch, and clean pages it must stay silent on in all 4 renders. False alarms kill QA tools, so “stays silent on clean pages” is part of the test suite, not a promise.</p>
+
+    <article class="check" id="check-horizontal-overflow">
+      <h3><code>horizontal-overflow</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> the page is wider than the screen, so users can scroll it sideways. This is one of the most common phone bugs.</p>
+      <p><strong>When it triggers:</strong> the page width is bigger than the viewport. The finding names the element(s) that stick out — up to 5 — and by how many px, so you know exactly what to fix. Elements inside a scrollable or clipped container that itself fits are not blamed.</p>
+      <p><strong>How to fix:</strong> give the element <code>max-width: 100%</code>, let it wrap or shrink (<code>min-width: 0</code> in flex/grid), or clip it with <code>overflow-x: hidden</code> on its container. If no single element sticks out, look for <code>100vw</code> widths (they include the scrollbar), negative margins, or long content that cannot wrap.</p>
+    </article>
+
+    <article class="check" id="check-text-clipped">
+      <h3><code>text-clipped</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> some text is there, but the box hides part of it — for example a fixed-height paragraph silently cutting off its last lines.</p>
+      <p><strong>When it triggers:</strong> the text is more than 3px taller than its container, and the container hides the excess (<code>overflow-y: hidden</code> or <code>clip</code>). Deliberate truncation is respected: ellipsis (<code>text-overflow: ellipsis</code>), line-clamp, and scrollable containers are not flagged.</p>
+      <p><strong>How to fix:</strong> remove the fixed height, give the line-height more room, or — if cutting the text is the design — use an ellipsis or line-clamp on purpose.</p>
+    </article>
+
+    <article class="check" id="check-text-overflow">
+      <h3><code>text-overflow</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> the words do not fit inside their button, link or card, so they spill out or get squeezed.</p>
+      <p><strong>When it triggers:</strong> text in a button, link, label or card-like element needs more width or height than the box gives it, by more than 3px. The finding reports both sizes, for example “needs 267px, box is 110px”. Ellipsis and line-clamp are respected here too.</p>
+      <p><strong>How to fix:</strong> let the label wrap onto two lines, remove the fixed width/height, use a smaller font, or shorten the text. Also test longer translations with <a href="#expansion">text-expansion mode</a>.</p>
+    </article>
+
+    <article class="check" id="check-contrast">
+      <h3><code>contrast</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> the text colour is too close to the background colour, so people cannot read it. The classic case: it looks fine in light mode, but in dark mode it is white text on a white card.</p>
+      <p><strong>When it triggers:</strong> contrast is below WCAG AA — 4.5:1 for normal text, 3:1 for large text. It is measured separately in light and dark, including translucent backgrounds and element opacity. Decorative <code>aria-hidden</code> text and disabled controls are exempt. Text over photos or gradients is skipped, not guessed (see <a href="#faq">limits</a>).</p>
+      <p><strong>How to fix:</strong> darken the text or lighten the background (in dark mode, usually the reverse) until the ratio passes. Check both themes.</p>
+    </article>
+
+    <article class="check" id="check-tap-target">
+      <h3><code>tap-target</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> a button or link is too small to tap comfortably with a finger.</p>
+      <p><strong>When it triggers:</strong> an interactive element is smaller than 44×44px on a narrow viewport (600px or less — the phone render by default). Links inside a sentence of text are exempt, as is a small checkbox inside a big label.</p>
+      <p><strong>How to fix:</strong> add padding (not just a bigger font) until the tappable area is at least 44×44px.</p>
+    </article>
+
+    <article class="check" id="check-overlap">
+      <h3><code>overlap</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> two clickable things sit on top of each other, so tapping one can hit the other.</p>
+      <p><strong>When it triggers:</strong> two interactive elements overlap by more than 8px in both directions, covering at least 15% of the smaller one. A parent containing its child is fine, and <code>pointer-events: none</code> elements are ignored.</p>
+      <p><strong>How to fix:</strong> separate them with margin or gap. If the overlap is the design (a badge on an avatar, a floating action button), add it to <code>ignoreSelectors</code> in the config and say why.</p>
+    </article>
+
+    <article class="check" id="check-broken-image">
+      <h3><code>broken-image</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> an image did not load — users see an empty box or a broken-image icon.</p>
+      <p><strong>When it triggers:</strong> an <code>&lt;img&gt;</code> finished loading with natural width 0: the file 404'd, the path is wrong, or the format failed to decode. The finding shows the resolved <code>src</code>, the rendered size and the alt text.</p>
+      <p><strong>How to fix:</strong> fix the <code>src</code> path or remove the <code>img</code>. Check capitalisation and that the file is actually deployed. Note: a 404 image is also logged by the browser, so it appears twice — once here, once as <code>console-error</code>. That is by design.</p>
+    </article>
+
+    <article class="check" id="check-stretched-image">
+      <h3><code>stretched-image</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> an image is squashed or stretched out of its natural shape — faces look wide, logos look tall.</p>
+      <p><strong>When it triggers:</strong> a loaded image is rendered more than 8% away from its natural aspect ratio. SVG images are skipped, and <code>object-fit: cover</code>/<code>contain</code> (deliberate cropping) is respected.</p>
+      <p><strong>How to fix:</strong> set <code>height: auto</code> (or <code>width: auto</code>), or use <code>object-fit: cover</code> if cropping to fill the box is intended.</p>
+    </article>
+
+    <article class="check" id="check-tofu-glyph">
+      <h3><code>tofu-glyph</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> some characters show as empty boxes (□) because no font on the page contains them. English-only testing never sees this; Myanmar, Thai, Arabic and similar scripts hit it often.</p>
+      <p><strong>When it triggers:</strong> a character in Myanmar, Thai, Khmer, Lao, Arabic, Devanagari or Ethiopic renders as the missing-glyph box in the element's own font stack, including fallback fonts. The finding lists the missing characters with code points (for example <code>U+1000</code>), the script, and the font stack. How it is measured — and its honest limit — is in <a href="#complex-scripts">Complex scripts</a>.</p>
+      <p><strong>How to fix:</strong> ship a real webfont for that script (for example Noto Sans Myanmar or Padauk) and make sure it loads. Do not rely on the device's system fonts — user devices may not have them.</p>
+    </article>
+
+    <article class="check" id="check-line-clipping">
+      <h3><code>line-clipping</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> in scripts like Myanmar and Thai, marks stack above and below the letters. If line-height is too tight, those marks get clipped or crash into the line above.</p>
+      <p><strong>When it triggers:</strong> the real ink height of stacked-mark text is taller than the line box — by at least 3px and more than 8%. Myanmar at <code>line-height: 1.0</code> needs about 1.35× the font size just for the marks. <code>line-height: normal</code> is trusted, because the browser derived it from the font.</p>
+      <p><strong>How to fix:</strong> raise line-height for complex-script text — 1.6 to 1.8 is a safe range for Myanmar and Thai — and avoid <code>overflow: hidden</code> on the text container.</p>
+    </article>
+
+    <article class="check" id="check-console-error">
+      <h3><code>console-error</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> the page's JavaScript threw errors while loading. Users may see a half-broken page even if the layout looks fine.</p>
+      <p><strong>When it triggers:</strong> a console error or uncaught exception during load. The page is auto-scrolled once first, so errors from lazy-loaded content count too.</p>
+      <p><strong>How to fix:</strong> fix the underlying error. If the only console errors are 404 images already reported as <code>broken-image</code>, turning this check <code>"off"</code> in <code>severityOverrides</code> is a reasonable, explicit choice.</p>
+    </article>
+  </section>
+
+  <section id="usage">
+    <h2>Usage / CLI</h2>
+    <p>The everyday commands:</p>
+    <pre data-lang="bash"><code># Check one page (4 renders: phone/desktop x light/dark)
+shotverdict check http://localhost:3000
+
+# Check several routes from shotverdict.config.json
+shotverdict check
+
+# Common options
+shotverdict check https://example.com --out ./qa-report
+shotverdict check http://localhost:3000 --viewport phone:390x844 --theme dark
+shotverdict check http://localhost:3000 --ignore ".marquee" --ignore "#cookie-banner"
+shotverdict check http://localhost:3000 --expand 40        # +40% text length
+shotverdict check http://localhost:3000 --fail-on warn     # warnings fail too
+shotverdict check http://localhost:3000 --no-screenshots   # faster, no crops
+shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json
+shotverdict check http://localhost:3000 --baseline shotverdict-baseline.json
+shotverdict check http://localhost:3000 --sarif shotverdict.sarif
+shotverdict mcp                                            # MCP server (stdio)</code></pre>
+    <p>Small conveniences: a URL without a scheme works (<code>localhost:3000</code> means <code>http://localhost:3000</code>). If the config file lists routes, they resolve against the CLI URL when you give one, otherwise against <code>baseUrl</code> in the config. CLI flags win over config values; <code>--ignore</code> selectors are added to the config's list.</p>
+
+    <h3>Commands</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>shotverdict check &lt;url&gt; [options]</code></td><td>Check one URL (or the config routes resolved against it)</td></tr>
+        <tr><td><code>shotverdict check [options]</code></td><td>Check the URL/routes from <code>shotverdict.config.json</code></td></tr>
+        <tr><td><code>shotverdict mcp [--config &lt;path&gt;]</code></td><td><a href="#mcp">MCP server</a> for coding agents (tools: <code>shotverdict_check</code>, <code>shotverdict_doctor</code>)</td></tr>
+        <tr><td><code>shotverdict --help</code></td><td>Show help (also <code>-h</code>, <code>help</code>, <code>check --help</code>)</td></tr>
+        <tr><td><code>shotverdict --version</code></td><td>Show version (also <code>-v</code>, <code>version</code>)</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3><code>check</code> options</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Flag</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>--config &lt;path&gt;</code></td><td>Config file (default: <code>./shotverdict.config.json</code> if present). An explicit path that does not exist is an error.</td></tr>
+        <tr><td><code>--out &lt;dir&gt;</code></td><td>Report directory (default: config <code>outputDir</code>, else <code>./shotverdict-report</code>)</td></tr>
+        <tr><td><code>--viewport &lt;spec&gt;</code></td><td>Screen size <code>WxH</code> or <code>name:WxH</code>, e.g. <code>phone:390x844</code>. Repeatable; replaces the default phone+desktop pair.</td></tr>
+        <tr><td><code>--theme &lt;theme&gt;</code></td><td><code>light</code> or <code>dark</code>. Repeatable; replaces the default light+dark pair.</td></tr>
+        <tr><td><code>--ignore &lt;selector&gt;</code></td><td>Exclude this CSS selector's subtree from all DOM checks. Repeatable; added to config <code>ignoreSelectors</code>.</td></tr>
+        <tr><td><code>--expand &lt;percent&gt;</code></td><td>Also render with text lengthened by this percent (0–200). See <a href="#expansion">text-expansion mode</a>.</td></tr>
+        <tr><td><code>--fail-on &lt;level&gt;</code></td><td>Exit 1 on findings at or above: <code>error</code> (default), <code>warn</code>, or <code>never</code></td></tr>
+        <tr><td><code>--baseline &lt;file&gt;</code></td><td>Only findings NOT in this <a href="#baseline">baseline file</a> count toward the exit code</td></tr>
+        <tr><td><code>--write-baseline &lt;file&gt;</code></td><td>Record current findings as a baseline file and exit 0</td></tr>
+        <tr><td><code>--sarif &lt;file&gt;</code></td><td>Also write <a href="#sarif">SARIF 2.1.0</a> results to this file</td></tr>
+        <tr><td><code>--no-screenshots</code></td><td>Skip annotated screenshot crops (faster)</td></tr>
+        <tr><td><code>--help</code></td><td>Show help</td></tr>
+        <tr><td><code>--version</code></td><td>Show version</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Exit codes</h3>
+    <p>The exit code is how CI knows whether to pass or fail:</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Exit code</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>0</code></td><td>Pass. No findings at or above the <code>--fail-on</code> level. (Also returned after <code>--write-baseline</code>, and always for findings with <code>--fail-on never</code>.)</td></tr>
+        <tr><td><code>1</code></td><td>Fail. Findings at or above the <code>--fail-on</code> level — gate your merge on this. With a baseline, only <em>new</em> findings count.</td></tr>
+        <tr><td><code>2</code></td><td>Something is wrong with the run itself: an unknown flag, a missing config file, or every render failing to load (is the server running?).</td></tr>
+      </tbody>
+    </table></div>
+    <p>By default (<code>--fail-on error</code>) warnings are reported but pass. <code>--fail-on warn</code> makes warnings fail too. <code>--fail-on never</code> always passes — useful while adopting, though <a href="#baseline">baseline mode</a> is usually better because new breakage still fails.</p>
+
+    <h3>Use it from code</h3>
+    <pre data-lang="js"><code>const { runChecks } = require('shotverdict');
+
+const result = await runChecks({
+  targets: ['http://localhost:3000'],
+  viewports: [{ name: 'phone', width: 390, height: 844 }],
+  themes: ['light', 'dark'],
+  expandPercent: 40, // optional text-expansion renders
+});
+console.log(result.summary, result.findings);</code></pre>
+    <p><code>runChecks</code> also accepts <code>ignoreSelectors</code>, <code>severityOverrides</code>, <code>screenshotDir</code> (omit to skip crops), <code>timeoutMs</code> (page load timeout, default 30000) and an <code>onProgress</code> callback.</p>
+  </section>
+
+  <section id="config">
+    <h2>Configuration</h2>
+    <p>To check several routes, or to change defaults, put a <code>shotverdict.config.json</code> file in your working directory. Then plain <code>shotverdict check</code> uses it. Use <code>--config &lt;path&gt;</code> for a different file. CLI flags win over config values.</p>
+    <pre data-lang="json"><code>{
+  "baseUrl": "http://localhost:3000",
+  "routes": ["/", "/pricing", "/docs"],
+  "viewports": [
+    { "name": "phone", "width": 390, "height": 844 },
+    { "name": "desktop", "width": 1280, "height": 800 }
+  ],
+  "themes": ["light", "dark"],
+  "ignoreSelectors": [".marquee", "#cookie-banner"],
+  "severityOverrides": { "tap-target": "error", "console-error": "off" },
+  "expandPercent": 40,
+  "failOn": "error",
+  "baseline": "shotverdict-baseline.json",
+  "sarif": "shotverdict.sarif",
+  "outputDir": "shotverdict-report"
+}</code></pre>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>baseUrl</code></td><td>string</td><td>Base URL that relative <code>routes</code> resolve against. With no routes, this URL itself is checked.</td></tr>
+        <tr><td><code>routes</code></td><td>string[]</td><td>Routes to check: paths like <code>"/pricing"</code>, or absolute URLs.</td></tr>
+        <tr><td><code>viewports</code></td><td>object[]</td><td><code>{ "name", "width", "height" }</code> list. Default: phone 390×844, desktop 1280×800.</td></tr>
+        <tr><td><code>themes</code></td><td>string[]</td><td><code>"light"</code> and/or <code>"dark"</code>. Default: both.</td></tr>
+        <tr><td><code>ignoreSelectors</code></td><td>string[]</td><td>Subtrees excluded from all DOM checks — for deliberate design (marquees, clipped hero art, floating buttons).</td></tr>
+        <tr><td><code>severityOverrides</code></td><td>object</td><td>Per-check severity: <code>"error"</code>, <code>"warn"</code>, <code>"info"</code>, or <code>"off"</code>. Keys are the <a href="#checks">check ids</a>.</td></tr>
+        <tr><td><code>expandPercent</code></td><td>number</td><td>Also render with text lengthened by this percent (0–200). Same as <code>--expand</code>.</td></tr>
+        <tr><td><code>failOn</code></td><td>string</td><td><code>"error"</code> (default), <code>"warn"</code> or <code>"never"</code>.</td></tr>
+        <tr><td><code>outputDir</code></td><td>string</td><td>Where the report is written. Default <code>shotverdict-report</code>.</td></tr>
+        <tr><td><code>baseline</code></td><td>string</td><td><a href="#baseline">Baseline file</a> path. Same as <code>--baseline</code>.</td></tr>
+        <tr><td><code>writeBaseline</code></td><td>string</td><td>Write current findings as a baseline here and exit 0. Same as <code>--write-baseline</code>.</td></tr>
+        <tr><td><code>sarif</code></td><td>string</td><td>Also write <a href="#sarif">SARIF</a> results here. Same as <code>--sarif</code>.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout callout-tip">
+      <p class="callout-label">Tip</p>
+      <p>Deliberate design can look like a bug: off-canvas drawers, floating buttons over content, badges on avatars, open dropdowns. That is what <code>ignoreSelectors</code> and <code>severityOverrides</code> are for — exclude the exact subtree and say why, instead of weakening a check for everything.</p>
+    </div>
+  </section>
+
+  <section id="complex-scripts">
+    <h2>Complex scripts</h2>
+    <p>Most visual QA tools are built and tested in English. But many scripts break differently: marks stack above and below the letters, glyphs go missing from the font, and translations run far longer than the English original. ShotVerdict checks all three.</p>
+    <div class="script-sample" aria-label="Complex script samples">
+      <p lang="my">မြန်မာစာ — kinzi and stacked marks need vertical room.</p>
+      <p lang="th">ภาษาไทย — vowels and tone marks stack above and below.</p>
+      <p lang="ar">العربية — Arabic script, right to left.</p>
+    </div>
+
+    <h3>Missing glyphs: <code>tofu-glyph</code></h3>
+    <p><strong>What it does:</strong> finds characters that render as □ boxes. It covers <strong>Myanmar, Thai, Khmer, Lao, Arabic, Devanagari and Ethiopic</strong>. Latin, digits and emoji are never tested.</p>
+    <p><strong>How it works:</strong> for each distinct character, it draws the glyph on a canvas using the element's own font stack, and compares the pixels with U+FFFF — a character no font has, so it always draws the missing-glyph box. Identical pixels (or a blank) mean no font in the chain has that character, and users see □. If any fallback font supplies the glyph, the pixels differ and the character passes — exactly as it renders on the page.</p>
+    <div class="callout callout-warning">
+      <p class="callout-label">Warning — honest limit</p>
+      <p>This check measures the <strong>checking machine's</strong> fonts. If the machine has full system fonts, a missing webfont is silently covered by fallback and passes — but a user's phone without those fonts still shows □. Ship a real webfont for your script; do not rely on fallback. Running in a minimal CI container is actually the stricter, more honest test.</p>
+    </div>
+
+    <h3>Clipped marks: <code>line-clipping</code></h3>
+    <p><strong>What it does:</strong> finds stacked marks that are taller than their line box, so they get clipped or collide with the line above. Myanmar kinzi, Thai tone marks, Khmer subscripts, Devanagari matras, Arabic harakat — all of these need vertical room that English text does not.</p>
+    <p><strong>How it works:</strong> it measures the real ink height of the text (canvas <code>actualBoundingBoxAscent/Descent</code>) against the computed line-height, and flags the shortfall in px. Myanmar at <code>line-height: 1.0</code> needs about 1.35× the font size just for the marks; the fix hint suggests 1.6–1.8.</p>
+
+    <h3 id="expansion">Longer translations: text-expansion mode</h3>
+    <p><strong>What it does:</strong> simulates longer translated text before the translation exists. The nav bar that fits in English often pushes the page sideways in German or Myanmar.</p>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --expand 40</code></pre>
+    <p>Every route is rendered again with all visible text lengthened by about 40% (each text node padded with its own words), and the same checks run. Findings from those renders are tagged <code>+40% text expansion</code> in the terminal, the HTML report and <code>evidence.json</code>. Code blocks are not expanded.</p>
+    <div class="callout callout-tip">
+      <p class="callout-label">Tip</p>
+      <p>Expansion is a simulation, not a translation: it proves your layout has <em>room</em> for longer text, not that real translated strings fit. If expansion findings appear, make nav bars and buttons wrap, shrink, or truncate on purpose instead of overflowing.</p>
+    </div>
+  </section>
+
+  <section id="baseline">
+    <h2>Baseline mode</h2>
+    <p><strong>The idea:</strong> your app already has layout bugs you cannot fix today. You still want CI to catch <em>new</em> ones. Baseline mode records today's findings once; after that, only new findings fail the run.</p>
+    <ol class="steps">
+      <li>
+        <h3>Record today's findings</h3>
+        <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json</code></pre>
+        <p>This writes the baseline file and exits 0. Commit the file to your repo.</p>
+      </li>
+      <li>
+        <h3>Gate on new findings only</h3>
+        <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --baseline shotverdict-baseline.json</code></pre>
+        <p>Known findings are still reported (tagged <code>(baselined)</code>), but only findings <em>not</em> in the baseline decide pass/fail. Baseline entries that no longer occur are reported as stale, so you can refresh the file after fixing things.</p>
+      </li>
+    </ol>
+    <p><strong>How matching works:</strong> a finding's fingerprint is check + route path + viewport + theme + expansion percent + selector — deliberately <em>not</em> the measured values. So a known overflow growing from 172px to 201px stays baselined, while a new element breaking fails. The origin is ignored, so a baseline written against <code>localhost:3000</code> matches CI on another port. Matching is count-aware: baseline has 2 of a fingerprint, run produces 3, the third is new.</p>
+    <div class="callout callout-warning">
+      <p class="callout-label">Warning</p>
+      <p>A baseline is an adoption ramp, not a hiding place: a baselined finding is still a real bug on a real phone. Shrink the file over time. And because fingerprints are identity, not severity, a baselined bug that gets worse still passes, while renaming an id/class makes a known bug look new. Review baseline diffs like code.</p>
+    </div>
+  </section>
+
+  <section id="sarif">
+    <h2>SARIF output</h2>
+    <p><strong>The idea:</strong> send ShotVerdict findings to GitHub code scanning, so they appear in the Security tab next to your other scanning results.</p>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
+    <p>This writes <strong>SARIF 2.1.0</strong>: one rule per check type, one result per finding, with viewport/theme/selector/measured values in <code>properties</code> and a stable fingerprint for deduplication. Baselined findings are included as suppressed, not dropped. In GitHub Actions, upload it like this:</p>
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v0.3.0
+        with:
+          url: http://localhost:3000
+          sarif: shotverdict.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: shotverdict.sarif
+          category: shotverdict</code></pre>
+    <div class="callout callout-warning">
+      <p class="callout-label">Warning — honest limit</p>
+      <p>SARIF locations identify the checked <strong>route</strong> (for example <code>pricing</code>), not a source file — ShotVerdict measures a rendered page and does not know which source line made an element. Alerts appear in the Security tab, but PR diff annotations may not attach to a file.</p>
+    </div>
+  </section>
+
+  <section id="mcp">
+    <h2>MCP server</h2>
+    <p><strong>The idea:</strong> let your coding agent run ShotVerdict as a tool, instead of shelling out and parsing terminal text. <code>shotverdict mcp</code> starts a Model Context Protocol server over stdio. Your app must already be running — the server checks URLs, it does not start your dev server.</p>
+    <h3>Register it with your agent</h3>
+    <p>Claude Code — put this in <code>.mcp.json</code> in your project, or run <code>claude mcp add shotverdict -- npx shotverdict mcp</code>. Cursor uses the same shape in <code>.cursor/mcp.json</code>:</p>
+    <pre data-lang="json"><code>{
+  "mcpServers": {
+    "shotverdict": {
+      "command": "npx",
+      "args": ["shotverdict", "mcp"]
+    }
+  }
+}</code></pre>
+    <p>The server reads <code>./shotverdict.config.json</code> from its working directory when present; pass <code>--config &lt;path&gt;</code> to <code>shotverdict mcp</code> to point it elsewhere.</p>
+
+    <h3>Tool: <code>shotverdict_check</code></h3>
+    <p>Runs the checks and returns a verdict (<code>pass</code> / <code>fail</code> / <code>incomplete</code> if some renders failed to load / <code>error</code> if all did), summary counts, findings with selector, measured values and fix hint, and evidence paths. At most 100 findings come back inline; the full list is in <code>evidence.json</code>.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Argument</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>url</code></td><td>Base URL of the running app, e.g. <code>http://localhost:3000</code>. Optional if config provides <code>baseUrl</code> + <code>routes</code>.</td></tr>
+        <tr><td><code>routes</code></td><td>Paths like <code>"/pricing"</code> resolved against <code>url</code>, or absolute URLs. Overrides config routes.</td></tr>
+        <tr><td><code>viewports</code></td><td><code>"phone:390x844"</code> strings or <code>{name, width, height}</code> objects. Default phone+desktop.</td></tr>
+        <tr><td><code>themes</code></td><td>Array of <code>"light"</code> / <code>"dark"</code>. Default both.</td></tr>
+        <tr><td><code>expand</code></td><td>Also render with text lengthened by this percent (e.g. 40).</td></tr>
+        <tr><td><code>ignoreSelectors</code></td><td>CSS selectors whose subtrees are excluded (deliberate design).</td></tr>
+        <tr><td><code>configPath</code></td><td>Path to <code>shotverdict.config.json</code>.</td></tr>
+        <tr><td><code>baseline</code></td><td>Baseline file path; only new findings fail the verdict.</td></tr>
+        <tr><td><code>sarif</code></td><td>Also write SARIF 2.1.0 results to this path.</td></tr>
+        <tr><td><code>outDir</code></td><td>Report directory. Default <code>shotverdict-report</code>.</td></tr>
+        <tr><td><code>screenshots</code></td><td>Write annotated screenshot crops (default true).</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Tool: <code>shotverdict_doctor</code></h3>
+    <p>Reports Node, Playwright and Chromium versions (Chromium is actually launched, to prove it works), and whether a config file was found. If checks cannot run, call this first.</p>
+    <div class="callout callout-warning">
+      <p class="callout-label">Warning — honest limit</p>
+      <p>Requests are handled one at a time, in arrival order. A long check delays later requests until it finishes.</p>
+    </div>
+  </section>
+
+  <section id="github-action">
+    <h2>GitHub Action</h2>
+    <p><strong>The idea:</strong> every pull request must pass visual QA before it merges. Start your app however you normally do, then add the action:</p>
+    <pre data-lang="yaml"><code>name: Visual QA
+on: [pull_request]
+
+jobs:
+  shotverdict:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # Start your app however you normally do, e.g.:
+      - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
+      - uses: hidecard/shotverdict@v0.3.0
+        with:
+          url: http://localhost:3000
+          expand: '40'        # optional: also check +40% text length
+          fail-on: error      # error (default) | warn | never
+          # baseline: shotverdict-baseline.json   # optional: only new findings fail
+          # sarif: shotverdict.sarif              # optional: SARIF for code scanning</code></pre>
+    <p>The action installs ShotVerdict and Playwright Chromium, runs the check, writes a findings table to the job summary, and uploads <code>report.html</code> + <code>evidence.json</code> + annotated crops as the <code>shotverdict-report</code> artifact — even when the check fails. Then the job fails with the check's exit code.</p>
+    <h3>Inputs</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Input</th><th>Default</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>url</code></td><td>—</td><td>URL to check. Optional when a config file provides <code>baseUrl</code>/<code>routes</code>.</td></tr>
+        <tr><td><code>config</code></td><td>—</td><td>Path to <code>shotverdict.config.json</code></td></tr>
+        <tr><td><code>expand</code></td><td>—</td><td>Also render with text lengthened by this percent (e.g. <code>40</code>)</td></tr>
+        <tr><td><code>fail-on</code></td><td><code>error</code></td><td>Fail the job at or above this severity: <code>error</code>, <code>warn</code>, <code>never</code></td></tr>
+        <tr><td><code>baseline</code></td><td>—</td><td>Baseline file path; only new findings fail</td></tr>
+        <tr><td><code>sarif</code></td><td>—</td><td>Also write SARIF results to this path</td></tr>
+        <tr><td><code>report-dir</code></td><td><code>shotverdict-report</code></td><td>Where report files are written</td></tr>
+        <tr><td><code>node-version</code></td><td><code>22</code></td><td>Node.js version used to run ShotVerdict</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Outputs</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Output</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>report-dir</code></td><td>Directory containing <code>report.html</code> and <code>evidence.json</code></td></tr>
+        <tr><td><code>errors</code></td><td>Error-severity findings (only new ones when <code>baseline</code> is set)</td></tr>
+        <tr><td><code>warnings</code></td><td>Warning-severity findings (only new ones when <code>baseline</code> is set)</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="agent-skill">
+    <h2>Agent skill</h2>
+    <p><strong>The idea:</strong> teach your coding agent the rule “never say UI work is done until ShotVerdict passes”. The repo ships <code>skills/shotverdict/SKILL.md</code> for Claude Code / Codex / Cursor-style agents. It also ships inside the npm package under <code>skills/</code>. Agents with MCP support can call the <code>shotverdict_check</code> tool instead (see <a href="#mcp">MCP server</a>).</p>
+    <div class="callout callout-tip">
+      <p class="callout-label">The rule</p>
+      <p><strong>Before you say UI work is done, run ShotVerdict, fix every error, and re-run until it exits 0.</strong> Do not claim “looks good” from one screenshot while ShotVerdict reports errors. Warnings are fixed, or reported to the user with a reason.</p>
+    </div>
+    <h3>The fix loop the skill teaches</h3>
+    <ol>
+      <li>Run ShotVerdict against the running app (add <code>--expand 40</code> if the UI will be translated).</li>
+      <li>Read <code>shotverdict-report/evidence.json</code> — each finding has check, severity, route, viewport, theme, selector, measured values, fix hint and screenshot.</li>
+      <li>Fix errors in the source, using the measured values. Fix the cause, not the symptom.</li>
+      <li>Re-run. Repeat until exit 0.</li>
+      <li>Report honestly: routes checked, error/warning counts before and after. If warnings remain, name them.</li>
+    </ol>
+    <p>The skill also forbids the cheats: never edit the report to look clean, never delete a check or loosen a threshold to pass, never add your own new breakage to the baseline. Deliberate design goes in <code>ignoreSelectors</code> with a stated reason. Get the skill: <a href="https://github.com/hidecard/shotverdict/blob/main/skills/shotverdict/SKILL.md">skills/shotverdict/SKILL.md on GitHub</a>.</p>
+  </section>
+
+  <section id="faq">
+    <h2>FAQ &amp; limits</h2>
+    <p>ShotVerdict is honest about what it cannot see. A clean report means “nothing checkable was wrong” — not “the UI is perfect”.</p>
+
+    <details>
+      <summary>Do I need a baseline, a cloud account, or an API key?</summary>
+      <p>No. No baseline to start, no cloud, no API key, no account. Screenshots never leave your machine. Baseline mode is optional, for apps with pre-existing findings.</p>
+    </details>
+    <details>
+      <summary>Can it check a screenshot or image file?</summary>
+      <p>No. It needs a live page — a screenshot has no DOM to measure. It checks URLs (localhost or deployed) and does not start your dev server.</p>
+    </details>
+    <details>
+      <summary>Which browsers does it use?</summary>
+      <p>Chromium only for now (via Playwright). Firefox/WebKit are on the roadmap for V0.4.</p>
+    </details>
+    <details>
+      <summary>What about canvas or WebGL apps?</summary>
+      <p>Elements drawn on canvas have no DOM geometry, so these checks cannot see them. A clean report there means “nothing checkable was wrong”.</p>
+    </details>
+    <details>
+      <summary>Why wasn't text over my hero photo flagged for contrast?</summary>
+      <p>Contrast over images and gradients is skipped, not guessed: if the background is not a solid colour, the element is not flagged. Check hero text over photos yourself.</p>
+    </details>
+    <details>
+      <summary>Why is my intentional design being flagged?</summary>
+      <p>Off-canvas drawers, floating buttons, avatar badges and open dropdowns can look like bugs to geometry checks. Exclude the exact subtree with <code>ignoreSelectors</code> and say why.</p>
+    </details>
+    <details>
+      <summary>Why is a 404 image reported twice?</summary>
+      <p>By design: once as <code>broken-image</code>, once as <code>console-error</code>, because the browser logs it. Turn <code>console-error</code> off in config if that is noise for you.</p>
+    </details>
+    <details>
+      <summary>Does it open menus, modals and hover states?</summary>
+      <p>No — it checks the page as it loads. The page is auto-scrolled once to trigger lazy loading, then checked at the top. Menus and modals that appear after a click are not exercised yet; verify those separately.</p>
+    </details>
+    <details>
+      <summary>My Myanmar text passed, but a user sees □. Why?</summary>
+      <p>The tofu check measures the checking machine's fonts. If that machine has full system fonts, a missing webfont is covered by fallback and passes — but a phone without those fonts shows □. Ship a real webfont; do not rely on fallback.</p>
+    </details>
+    <details>
+      <summary>Does --expand prove my translations fit?</summary>
+      <p>No. It pads text with its own words to the target length. It proves layout headroom, not that real translated strings fit.</p>
+    </details>
+    <details>
+      <summary>What are the baseline gotchas?</summary>
+      <p>Fingerprints are identity, not severity: a baselined bug that gets worse still passes, and renaming an id/class makes a known bug look new. Review baseline diffs like code, and shrink the file over time.</p>
+    </details>
+    <details>
+      <summary>Why don't SARIF alerts annotate my PR diff?</summary>
+      <p>Locations are routes, not source files. Alerts list in the Security tab but may not attach to a file in the diff.</p>
+    </details>
+    <details>
+      <summary>Why did my MCP request wait?</summary>
+      <p>The MCP server handles one request at a time. A long check delays later requests until it finishes.</p>
+    </details>
+    <details>
+      <summary>What is on the roadmap?</summary>
+      <p>V0.2 (complex-script checks, text expansion, GitHub Action) and V0.3 (MCP server, baseline mode, SARIF) are done. V0.4: Firefox/WebKit renders. V1.0: Flutter support and Storybook mode.</p>
+    </details>
+
+    <h3>Development</h3>
+    <pre data-lang="bash"><code>npm install
+npx playwright install chromium
+npm run build
+npm test        # builds, serves fixtures locally, runs the full suite</code></pre>
+    <p>Fixtures live in <code>fixtures/</code> (<code>broken-*.html</code>, <code>clean*.html</code>); tests in <code>test/</code> prove each check catches its broken fixture and stays silent on the clean ones. This documentation site is plain HTML/CSS/JS in <code>docs/</code> — zero build step, zero external CDN or fonts — and is itself checked with ShotVerdict, in English and Myanmar.</p>
+  </section>
+  </main>
+
+  <!-- ============================ MYANMAR ============================ -->
+  <main id="main-mm" data-lang-panel="mm" lang="my" hidden>
+  <section id="mm-home" class="hero">
+    <p class="eyebrow">AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA</p>
+    <h1>Screenshot တစ်ပုံတည်းနဲ့ မမြင်ရတဲ့ layout bug တွေကို ရှာပါ။</h1>
+    <p class="lede">ShotVerdict က သင့်ရဲ့ web app ကို ဖုန်းအရွယ်အစားနဲ့ desktop အရွယ်အစား၊ light mode နဲ့ dark mode နှစ်မျိုးစလုံးမှာ ဖွင့်ပြီး စာမျက်နှာတိုင်းမှာ layout bug ရှိ၊ မရှိ စစ်ဆေးပေးပါတယ်။ Command တစ်ခုတည်းပါ။ Cloud မလို၊ API key မလို၊ account မလိုပါ။</p>
+    <pre data-lang="bash"><code>npm install -D shotverdict
+npx playwright install chromium   # browser ကို တစ်ကြိမ်သာ download လုပ်ရန်
+npx shotverdict check http://localhost:3000</code></pre>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#getting-started">စတင်အသုံးပြုရန်</a>
+      <a class="btn btn-ghost" href="#checks">စစ်ဆေးမှု ၁၁ မျိုးကို ကြည့်ရန်</a>
+      <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="num">11</div><div class="lbl">စစ်ဆေးမှု — overflow, clipping, contrast, tap target, ပုံများ, tofu အကွက် စသည်တို့</div></div>
+      <div class="tile"><div class="num">4</div><div class="lbl">route တိုင်းကို render လုပ်သည့်အကြိမ် — ဖုန်း + desktop, light + dark</div></div>
+      <div class="tile"><div class="num">7</div><div class="lbl">ပျောက်နေသော အက္ခရာနှင့် ပြတ်နေသော အမှတ်အသားများကို စစ်ဆေးသည့် ရှုပ်ထွေးသော အက္ခရာစနစ်</div></div>
+      <div class="tile"><div class="num">0</div><div class="lbl">cloud, API key, account — screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ</div></div>
+    </div>
+  </section>
+
+  <section id="mm-problem">
+    <h2>ပြဿနာ</h2>
+    <p>AI coding tool တွေက မြန်ပါတယ်။ ဒါပေမဲ့ သူတို့အလုပ်ကို စစ်ဆေးတဲ့အခါ ပုံမှန်အားဖြင့် <strong>screenshot တစ်ပုံတည်း</strong> — desktop အရွယ်အစား၊ light mode — နဲ့ပဲ စစ်ပါတယ်။ အဲဒီ screenshot ထဲမှာ စာမျက်နှာက အဆင်ပြေနေပါတယ်။ ပြီးတော့ တကယ့် user က ဖုန်းနဲ့၊ dark mode နဲ့၊ တခြားဘာသာစကားနဲ့ ဖွင့်လိုက်တဲ့အခါ ပျက်နေပါတော့တယ်။</p>
+    <div class="compare">
+      <div class="compare-card compare-bad">
+        <p class="compare-label">Screenshot တစ်ပုံတည်းက ပြတာ</p>
+        <ul>
+          <li>Desktop အကျယ်၊ light mode — အကုန် ဆန့်ပါတယ်။</li>
+          <li>Agent က “ပြီးပြီ” လို့ ပြောပြီး ထုတ်လိုက်ပါတယ်။</li>
+        </ul>
+      </div>
+      <div class="compare-card compare-good">
+        <p class="compare-label">User တွေ တကယ်မြင်ရတာ</p>
+        <ul>
+          <li>ဖုန်းမှာ စာမျက်နှာက ဘေးတိုက် scroll ဖြစ်နေပါတယ်။</li>
+          <li>Dark mode မှာ အဖြူရောင်စာက အဖြူရောင် card ပေါ် ရောက်နေပါတယ်။</li>
+          <li>Button က 28px ပဲ မြင့်လို့ နှိပ်ရ ခက်ပါတယ်။</li>
+          <li>မြန်မာစာက □ အကွက်တွေ ဖြစ်နေတယ်၊ ဒါမှမဟုတ် ထပ်ဆင့်အမှတ်အသားတွေ ပြတ်နေပါတယ်။</li>
+        </ul>
+      </div>
+    </div>
+    <p>တခြား tool တွေက တစ်စိတ်တစ်ပိုင်းပဲ ကူညီနိုင်ပါတယ်။ Visual-regression tool တွေက screenshot အဟောင်းနဲ့ နှိုင်းယှဉ်ပါတယ် — ဒါပေမဲ့ ပထမဗားရှင်းကတည်းက ပျက်နေရင် ပျက်နေတဲ့ဗားရှင်းကပဲ “မှန်တယ်” ဖြစ်သွားပါတယ်။ Accessibility စစ်ဆေးတဲ့ tool တွေက contrast နဲ့ label တွေကို စစ်ပေမဲ့ overflow၊ overlap လို layout ပုံသဏ္ဌာန်ကို မစစ်ပါဘူး။</p>
+    <p><strong>ShotVerdict က screenshot အဟောင်း မလိုပါ။</strong> တကယ့် browser ထဲမှာ တကယ့်စာမျက်နှာကို တိုင်းတာပြီး bug တိုင်းကို အထောက်အထားနဲ့ အစီရင်ခံပါတယ် — ဘယ် element လဲ၊ ဘယ်မျက်နှာပြင်အရွယ်အစားမှာလဲ၊ ဘယ် theme မှာလဲ၊ pixel ဘယ်လောက် မှားနေလဲ၊ element ကို အကွက်ခတ်ပြထားတဲ့ screenshot၊ ပြင်ဆင်ရန် အကြံပြုချက်တို့ ပါပါတယ်။</p>
+    <div class="callout callout-tip">
+      <p class="callout-label">အကြံပြုချက်</p>
+      <p>သင့် AI က English နဲ့ ဆောက်ခဲ့တာပါ။ ShotVerdict က အက္ခရာစနစ်တိုင်းမှာ စစ်ဆေးပေးပါတယ် — English မှာ ဘယ်တော့မှ မဖြစ်တဲ့ ပုံစံတွေနဲ့ ပျက်တတ်တဲ့ မြန်မာ၊ ထိုင်း၊ အာရဗီ စတဲ့ စနစ်တွေ အပါအဝင်ပါ။ <a href="#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a> ကို ကြည့်ပါ။</p>
+    </div>
+  </section>
+
+  <section id="mm-getting-started">
+    <h2>စတင်အသုံးပြုနည်း</h2>
+    <p><strong>Node.js 18 သို့မဟုတ် အထက်</strong> လိုအပ်ပြီး၊ သင့် app က အလုပ်လုပ်နေပြီး ဖြစ်ရပါမယ် (ShotVerdict က live URL ကို စစ်ဆေးတာပါ။ သင့် dev server ကို စတင်ပေးတာ မဟုတ်ပါ)။ အဆင့် ၅ ဆင့်ပါ —</p>
+    <ol class="steps">
+      <li>
+        <h3>ShotVerdict ကို install လုပ်ပါ</h3>
+        <p>Dev dependency အဖြစ် install လုပ်ပြီး Playwright ရဲ့ Chromium browser ကို တစ်ကြိမ် download လုပ်ပါ —</p>
+        <pre data-lang="bash"><code>npm install -D shotverdict
+npx playwright install chromium   # browser ကို တစ်ကြိမ်သာ download လုပ်ရန်</code></pre>
+        <p>ဒါမှမဟုတ် install မလုပ်ဘဲ <code>npx shotverdict check &lt;url&gt;</code> နဲ့ တိုက်ရိုက် run လို့လည်း ရပါတယ်။</p>
+      </li>
+      <li>
+        <h3>သင့် app ကို စတင်ပါ</h3>
+        <p>သင့် app ကို ပုံမှန်အတိုင်း run ပါ — ဥပမာ <code>npm run dev</code> — ပြီးတော့ <code>http://localhost:3000</code> လို URL ကို မှတ်ထားပါ။ Deploy လုပ်ထားတဲ့ URL လည်း ရပါတယ်။</p>
+      </li>
+      <li>
+        <h3>စစ်ဆေးမှုကို run ပါ</h3>
+        <pre data-lang="bash"><code>npx shotverdict check http://localhost:3000</code></pre>
+        <p>ShotVerdict က စာမျက်နှာကို ၄ ကြိမ် render လုပ်ပြီး (ဖုန်း/desktop × light/dark) render တိုင်းမှာ စစ်ဆေးမှု ၁၁ မျိုးလုံးကို run ပါတယ်။</p>
+      </li>
+      <li>
+        <h3>အစီရင်ခံစာကို ဖတ်ပါ</h3>
+        <p>စာမျက်နှာ သန့်ရှင်းရင် <code>No findings. Clean.</code> လို့ မြင်ရပြီး command က exit code 0 နဲ့ ပြီးပါတယ်။ Bug တွေရှိရင် တစ်ခုချင်းစီကို ဒီလို ထုတ်ပြပါတယ် (တကယ့် output ကို ချုံ့ထားတာပါ) —</p>
+        <pre data-lang="text"><code>ShotVerdict checked 1 route(s) x 4 render(s) (phone/desktop x light/dark by default).
+  20 error(s), 18 warning(s), 0 info.
+  [error] horizontal-overflow ... (phone 390x844, light) #culprit
+      Element extends 172px beyond the 390px viewport, causing
+      horizontal page scroll (page is 562px wide).
+  [error] contrast ... (phone 390x844, light) #low-contrast
+      Text "This faint text fails WCAG AA contrast." has contrast 2:1
+      (#b6b6b6 on #ffffff), below WCAG AA 4.5:1 for normal text.
+  [warn] tap-target ... (phone 390x844, light) #tiny-button
+      Tap target is 28x28px on a 390px-wide viewport; minimum
+      recommended is 44x44px.
+  ... and 18 more (see report).
+Result: FAIL (error-severity findings present)</code></pre>
+        <p>စာကြောင်းတိုင်းက <strong>ဘာမှားနေလဲ</strong>၊ <strong>ဘယ်နေရာမှာလဲ</strong> (route, မျက်နှာပြင်အရွယ်အစား, theme, CSS selector)၊ <strong>ဘယ်လောက်မှားနေလဲ</strong> ဆိုတာကို ပြောပြပါတယ်။ အစီရင်ခံစာ အပြည့်အစုံကို <code>shotverdict-report/</code> ထဲမှာ ရေးထားပါတယ် —</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Output</th><th>ဘာလဲ</th></tr></thead>
+          <tbody>
+            <tr><td>terminal summary</td><td>ပြင်းထန်မှုအဆင့်နှင့် စစ်ဆေးမှုအလိုက် အရေအတွက်၊ ပထမ တွေ့ရှိချက်များ၊ PASS/FAIL</td></tr>
+            <tr><td><code>report.html</code></td><td>တွေ့ရှိချက်တိုင်း — အမှတ်အသားပြထားသော screenshot အပိုင်း၊ တိုင်းတာထားသော တန်ဖိုးများ၊ ပြင်ဆင်ရန် အကြံပြုချက်တို့နှင့်အတူ</td></tr>
+            <tr><td><code>evidence.json</code></td><td>Coding agent များနှင့် CI tool များအတွက် စက်ဖတ်နိုင်သော တွေ့ရှိချက်များ</td></tr>
+            <tr><td><code>screenshots/*.png</code></td><td>မှားနေသော element တိုင်းကို အနီ/အဝါ အကွက်နှင့် label ဖြင့် ခတ်ပြထားသော screenshot အပိုင်းများ</td></tr>
+          </tbody>
+        </table></div>
+      </li>
+      <li>
+        <h3>ပြင်ပြီး ပြန် run ပါ</h3>
+        <p>တိုင်းတာထားတဲ့ တန်ဖိုးတွေကို သုံးပြီး error တွေကို သင့် code ထဲမှာ ပြင်ပါ (ဥပမာ — ဒီ element က 172px ကျော်ထွက်နေတယ်၊ ဒီစာက 267px လိုပေမဲ့ button က 110px ပဲ ရှိတယ်)။ ပြီးရင် command အတူတူကို ပြန် run ပါ။ Exit 0 ရတဲ့အထိ ထပ်လုပ်ပါ။ ဖုန်းအကျယ်အတွက် ပြင်လိုက်တာက desktop အကျယ်ကို ပျက်စေနိုင်ပြီး၊ အပြန်အလှန်လည်း ဖြစ်နိုင်ပါတယ် — render ၄ ခုက အဲဒါကို ဖမ်းပေးပါတယ်။</p>
+      </li>
+      <li>
+        <h3>CI ထဲ ထည့်ပါ</h3>
+        <p>Local မှာ စစ်ဆေးမှု အောင်ပြီဆိုရင် <a href="#github-action">GitHub Action</a> နဲ့ pull request တိုင်းကို စစ်ဆေးခိုင်းပါ။ Error တွေ့ရင် command က exit 1 ဖြစ်လို့ layout မပြင်မချင်း CI က fail ဖြစ်နေပါမယ်။ သင့် app မှာ ဒီနေ့ မပြင်နိုင်သေးတဲ့ တွေ့ရှိချက်ဟောင်းတွေ ရှိနေရင် <a href="#baseline">baseline mode</a> နဲ့ စပါ — <em>အသစ်</em> bug တွေပဲ fail ဖြစ်ပါမယ်။</p>
+      </li>
+    </ol>
+    <div class="callout callout-warning">
+      <p class="callout-label">သတိပြုရန်</p>
+      <p>ShotVerdict က screenshot ဖိုင်ကို မဟုတ်ဘဲ <strong>live စာမျက်နှာ</strong>ကို စစ်ဆေးတာပါ။ Render အားလုံး load မဖြစ်ရင် exit code 2 ဖြစ်ပါတယ် — အရင်ဆုံး သင့် server အလုပ်လုပ်နေလား၊ URL မှန်လား စစ်ပါ။</p>
+    </div>
+  </section>
+
+  <section id="mm-how-it-works">
+    <h2>ဘယ်လိုအလုပ်လုပ်သလဲ</h2>
+    <p>သင်ပေးတဲ့ route တိုင်းအတွက် ShotVerdict က —</p>
+    <ol>
+      <li><strong>စာမျက်နှာကို ၄ ကြိမ် render လုပ်ပါတယ်</strong> — headless Chromium ထဲမှာ ဖုန်း 390×844 နဲ့ desktop 1280×800၊ တစ်ခုချင်းစီကို light နဲ့ dark နှစ်မျိုးလုံးပါ။</li>
+      <li><strong>စာမျက်နှာကို တစ်ကြိမ် scroll လုပ်ပါတယ်</strong> — lazy-load content တွေ ပေါ်လာစေဖို့ပါ၊ ပြီးရင် ထိပ်ဆုံးကို ပြန်သွားပါတယ်။</li>
+      <li><strong>DOM ကို တိုင်းတာပါတယ်</strong> — element အရွယ်အစားနှင့် တည်နေရာ၊ computed style များ၊ ပုံ load ဖြစ်မှု၊ console error များ။ AI ခန့်မှန်းချက် မပါပါ — စာမျက်နှာအတူတူဆိုရင် ရလဒ်အတူတူ အမြဲရပါတယ်။</li>
+      <li><strong>တွေ့ရှိချက်တိုင်းကို အစီရင်ခံပါတယ်</strong> — route, viewport, theme, CSS selector, တိုင်းတာထားသော တန်ဖိုးများ၊ ပြင်ဆင်ရန် အကြံပြုချက်နှင့် အမှတ်အသားပြထားသော screenshot အပိုင်းတို့နှင့်အတူပါ။</li>
+    </ol>
+    <p>တွေ့ရှိချက်တွေမှာ ပြင်းထန်မှုအဆင့် ရှိပါတယ် — <span class="sev sev-error">error</span> က ပုံမှန်အားဖြင့် run ကို fail ဖြစ်စေပါတယ်။ <span class="sev sev-warn">warn</span> က အစီရင်ခံပေမဲ့ အောင်ပါတယ်၊ <code>--fail-on warn</code> ထည့်မှသာ fail ဖြစ်ပါတယ်။ စစ်ဆေးမှုတိုင်းရဲ့ ပြင်းထန်မှုအဆင့်ကို <a href="#config">config ဖိုင်</a>ထဲမှာ ပြောင်းလို့ရသလို ပိတ်ထားလို့လည်း ရပါတယ်။</p>
+    <div class="callout callout-tip">
+      <p class="callout-label">အကြံပြုချက်</p>
+      <p>သင့် UI ကို ဘာသာပြန်မှာလား။ <code>--expand 40</code> ထည့်ပါ — route တိုင်းကို စာ 40% ပိုရှည်အောင် လုပ်ပြီး ပြန် render လုပ်ပါတယ်။ English မှာ ဆန့်ပေမဲ့ German ဒါမှမဟုတ် မြန်မာမှာ ပျက်မယ့် nav bar ကို ဘာသာပြန် မရှိသေးခင်ကတည်းက တွေ့နိုင်ပါတယ်။ <a href="#expansion">စာအရှည် ချဲ့စမ်းသပ်မှု</a> ကို ကြည့်ပါ။</p>
+    </div>
+  </section>
+
+  <section id="mm-checks">
+    <h2>စစ်ဆေးမှု ၁၁ မျိုး</h2>
+    <p>ဒီစစ်ဆေးမှု ၁၁ မျိုးက render တိုင်းမှာ run ပါတယ်။ ဇယားက အကျဉ်းချုပ်ပါ။ အောက်မှာတော့ စစ်ဆေးမှုတစ်ခုချင်းစီကို ရှင်းရှင်းလင်းလင်း ရှင်းပြထားပါတယ် — ဘာကို ဖမ်းလဲ၊ ဘယ်အချိန်မှာ ပေါ်လဲ၊ ဘယ်လိုပြင်ရမလဲ ဆိုတာပါ။</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>စစ်ဆေးမှု</th><th>ဘာကို ဖမ်းလဲ</th><th>ပုံမှန် ပြင်းထန်မှုအဆင့်</th></tr></thead>
+      <tbody>
+        <tr><td><a class="cell-link" href="#check-horizontal-overflow"><code>horizontal-overflow</code></a></td><td>စာမျက်နှာ ဘေးတိုက် scroll ဖြစ်နေခြင်း၊ ကျော်ထွက်နေသော element နှင့် pixel မည်မျှဟု အမည်တပ် ဖော်ပြသည်</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-text-clipped"><code>text-clipped</code></a></td><td>အမြင့်ပုံသေ အကွက်က ကျန်စာများကို ဖျောက်ထားသဖြင့် စာပြတ်နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-text-overflow"><code>text-overflow</code></a></td><td>စာက သူ့ button, link, card ထဲမှာ မဆန့်ခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-contrast"><code>contrast</code></a></td><td>စာ အလွန်မှိန်သဖြင့် ဖတ်မရခြင်း (WCAG AA အောက်)၊ light နှင့် dark သီးခြား စစ်သည်</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-tap-target"><code>tap-target</code></a></td><td>ဖုန်းပေါ်မှာ button နှင့် link များ 44×44px ထက် သေးနေခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-overlap"><code>overlap</code></a></td><td>နှိပ်နိုင်သော element များ တစ်ခုပေါ်တစ်ခု ထပ်နေပြီး နှိပ်မှုကို လုယူနေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-broken-image"><code>broken-image</code></a></td><td>Load မဖြစ်သော <code>&lt;img&gt;</code></td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-stretched-image"><code>stretched-image</code></a></td><td>ပုံ ပုံသဏ္ဌာန် ပျက်အောင် ပြား/ဆန့်နေခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-tofu-glyph"><code>tofu-glyph</code></a></td><td>Font တစ်ခုမှာမှ မရှိသဖြင့် အက္ခရာများ □ အကွက်အဖြစ် ပေါ်နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-line-clipping"><code>line-clipping</code></a></td><td>ထပ်ဆင့်အမှတ်အသားများ (မြန်မာ၊ ထိုင်း…) line-height ကျဉ်းသဖြင့် ပြတ်နေခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-console-error"><code>console-error</code></a></td><td>စာမျက်နှာ load ဖြစ်စဉ် JavaScript error များ</td><td><span class="sev sev-warn">warn</span></td></tr>
+      </tbody>
+    </table></div>
+    <p>စစ်ဆေးမှုတိုင်းမှာ repo ထဲ၌ test စာမျက်နှာများ ရှိပါတယ် — ဖမ်းမိရမယ့် တမင်ပျက်အောင် လုပ်ထားတဲ့ စာမျက်နှာတစ်ခုနဲ့၊ render ၄ ခုလုံးမှာ တိတ်တိတ်နေရမယ့် သန့်ရှင်းတဲ့ စာမျက်နှာတွေပါ။ အမှားအယွင်း သတိပေးချက်တွေက QA tool တွေကို သေစေတာမို့ “သန့်ရှင်းတဲ့ စာမျက်နှာမှာ တိတ်နေခြင်း” က ကတိမဟုတ်ဘဲ test suite ရဲ့ အစိတ်အပိုင်း ဖြစ်ပါတယ်။</p>
+
+    <article class="check" id="mm-check-horizontal-overflow">
+      <h3><code>horizontal-overflow</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> စာမျက်နှာက မျက်နှာပြင်ထက် ပိုကျယ်နေလို့ user တွေက ဘေးတိုက် scroll လုပ်လို့ ရနေပါတယ်။ ဖုန်း bug တွေထဲမှာ အဖြစ်အများဆုံးတစ်ခုပါ။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> စာမျက်နှာအကျယ်က viewport ထက် ကြီးနေတဲ့အခါပါ။ တွေ့ရှိချက်က ကျော်ထွက်နေတဲ့ element တွေ (အများဆုံး ၅ ခု) ကို pixel ဘယ်လောက်လဲဆိုတာနဲ့အတူ အမည်တပ် ဖော်ပြပါတယ်။ Scroll လုပ်လို့ရတဲ့ ဒါမှမဟုတ် clip လုပ်ထားတဲ့ container ထဲက element တွေကိုတော့ အပြစ်မတင်ပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> element ကို <code>max-width: 100%</code> ပေးပါ၊ wrap ဖြစ်စေ/ကျုံ့စေ လုပ်ပါ (flex/grid မှာ <code>min-width: 0</code>)၊ ဒါမှမဟုတ် container မှာ <code>overflow-x: hidden</code> နဲ့ clip လုပ်ပါ။ ကျော်ထွက်နေတဲ့ element တစ်ခုတည်း မရှိရင် <code>100vw</code> အကျယ် (scrollbar ပါ ပါဝင်တယ်)၊ negative margin၊ wrap မဖြစ်နိုင်တဲ့ ရှည်လျားတဲ့ content တွေကို ရှာပါ။</p>
+    </article>
+
+    <article class="check" id="mm-check-text-clipped">
+      <h3><code>text-clipped</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> စာရှိနေပေမဲ့ အကွက်က တစ်စိတ်တစ်ပိုင်းကို ဖျောက်ထားပါတယ် — ဥပမာ အမြင့်ပုံသေ စာပိုဒ်တစ်ခုက နောက်ဆုံးစာကြောင်းတွေကို တိတ်တိတ် ဖြတ်ထားတာမျိုးပါ။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> စာက သူ့ container ထက် 3px ထက် ပိုမြင့်ပြီး container က ပိုနေတာကို ဖျောက်ထားတဲ့အခါ (<code>overflow-y: hidden</code> ဒါမှမဟုတ် <code>clip</code>) ပါ။ တမင်ဖြတ်ထားတာကိုတော့ လေးစားပါတယ် — ellipsis (<code>text-overflow: ellipsis</code>)၊ line-clamp၊ scroll လုပ်လို့ရတဲ့ container တွေကို မဖော်ပြပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> အမြင့်ပုံသေကို ဖယ်ပါ၊ line-height ကို နေရာပိုပေးပါ၊ ဒါမှမဟုတ် စာဖြတ်တာက design ဆိုရင် ellipsis ဒါမှမဟုတ် line-clamp ကို တမင် သုံးပါ။</p>
+    </article>
+
+    <article class="check" id="mm-check-text-overflow">
+      <h3><code>text-overflow</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> စာလုံးတွေက သူတို့ button, link, card ထဲမှာ မဆန့်လို့ အပြင်ကို လျှံထွက်နေတယ် ဒါမှမဟုတ် ကျပ်နေပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> button, link, label, card ပုံစံ element ထဲက စာက အကွက်ပေးထားတာထက် အကျယ်/အမြင့် 3px ထက် ပိုလိုတဲ့အခါပါ။ တွေ့ရှိချက်က အရွယ်အစားနှစ်ခုလုံးကို ဖော်ပြပါတယ် — ဥပမာ “267px လိုတယ်၊ အကွက်က 110px” ပါ။ Ellipsis နဲ့ line-clamp ကို ဒီမှာလည်း လေးစားပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> label ကို နှစ်ကြောင်း wrap ဖြစ်စေပါ၊ အကျယ်/အမြင့် ပုံသေကို ဖယ်ပါ၊ font သေးပါ၊ ဒါမှမဟုတ် စာကို တိုပါ။ <a href="#expansion">စာအရှည် ချဲ့စမ်းသပ်မှု</a> နဲ့ ပိုရှည်တဲ့ ဘာသာပြန်တွေကိုလည်း စမ်းပါ။</p>
+    </article>
+
+    <article class="check" id="mm-check-contrast">
+      <h3><code>contrast</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> စာအရောင်က နောက်ခံအရောင်နဲ့ အလွန်နီးနေလို့ လူတွေ ဖတ်မရပါဘူး။ အဖြစ်များတဲ့ ပုံစံကတော့ light mode မှာ အဆင်ပြေပေမဲ့ dark mode မှာ အဖြူစာက အဖြူ card ပေါ် ရောက်နေတာပါ။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> contrast က WCAG AA အောက် ရောက်တဲ့အခါပါ — ပုံမှန်စာအတွက် 4.5:1၊ စာကြီးအတွက် 3:1 ပါ။ Light နဲ့ dark မှာ သီးခြား တိုင်းတာပြီး ဖောက်ထွင်းမြင်ရတဲ့ နောက်ခံနဲ့ element opacity ကိုပါ ထည့်တွက်ပါတယ်။ အလှဆင် <code>aria-hidden</code> စာနဲ့ disabled control တွေကို ချန်ထားပါတယ်။ ဓာတ်ပုံ/gradient ပေါ်က စာကိုတော့ ခန့်မှန်းမနေဘဲ ကျော်သွားပါတယ် (<a href="#faq">ကန့်သတ်ချက်များ</a> ကို ကြည့်ပါ)။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> အချိုး အောင်တဲ့အထိ စာကို ပိုမှောင်ပါ ဒါမှမဟုတ် နောက်ခံကို ပိုလင်းပါ (dark mode မှာ ပုံမှန်အားဖြင့် ပြောင်းပြန်ပါ)။ Theme နှစ်ခုလုံးကို စစ်ပါ။</p>
+    </article>
+
+    <article class="check" id="mm-check-tap-target">
+      <h3><code>tap-target</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> button ဒါမှမဟုတ် link က လက်ချောင်းနဲ့ သက်သက်သာသာ နှိပ်ဖို့ အလွန်သေးနေပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> ကျဉ်းတဲ့ viewport (600px နှင့် အောက် — ပုံမှန်အားဖြင့် ဖုန်း render) ပေါ်မှာ နှိပ်နိုင်တဲ့ element က 44×44px ထက် သေးတဲ့အခါပါ။ စာကြောင်းထဲက link တွေနဲ့ label ကြီးထဲက checkbox သေးသေးလေးကို ချန်ထားပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> နှိပ်နိုင်တဲ့ နေရာက အနည်းဆုံး 44×44px ဖြစ်တဲ့အထိ padding ထည့်ပါ (font ကြီးရုံတင် မဟုတ်ပါ)။</p>
+    </article>
+
+    <article class="check" id="mm-check-overlap">
+      <h3><code>overlap</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> နှိပ်နိုင်တဲ့အရာ နှစ်ခု တစ်ခုပေါ်တစ်ခု ထပ်နေလို့ တစ်ခုကို နှိပ်ရင် နောက်တစ်ခုကို ထိနိုင်ပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> နှိပ်နိုင်တဲ့ element နှစ်ခု နှစ်ဖက်လုံးမှာ 8px ထက် ပိုထပ်ပြီး သေးတဲ့တစ်ခုရဲ့ အနည်းဆုံး 15% ကို ဖုံးနေတဲ့အခါပါ။ Parent က သူ့ child ကို ပါဝင်ထားတာက အဆင်ပြေပြီး <code>pointer-events: none</code> element တွေကို လျစ်လျူရှုပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> margin ဒါမှမဟုတ် gap နဲ့ ခွဲပါ။ ထပ်နေတာက design ဆိုရင် (avatar ပေါ်က badge၊ floating action button) config ထဲက <code>ignoreSelectors</code> မှာ ထည့်ပြီး အကြောင်းပြချက် ရေးပါ။</p>
+    </article>
+
+    <article class="check" id="mm-check-broken-image">
+      <h3><code>broken-image</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> ပုံတစ်ပုံ load မဖြစ်ပါဘူး — user တွေက အကွက်လွတ် ဒါမှမဟုတ် ပျက်နေတဲ့ပုံ icon ကို မြင်ရပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> <code>&lt;img&gt;</code> တစ်ခု natural width 0 နဲ့ load ပြီးတဲ့အခါပါ — ဖိုင် 404 ဖြစ်တယ်၊ path မှားတယ်၊ ဒါမှမဟုတ် format ကို decode လုပ်မရတာပါ။ တွေ့ရှိချက်က ဖြေရှင်းထားတဲ့ <code>src</code>၊ render လုပ်ထားတဲ့ အရွယ်အစားနဲ့ alt စာတို့ကို ပြပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> <code>src</code> path ကို ပြင်ပါ ဒါမှမဟုတ် <code>img</code> ကို ဖယ်ပါ။ အကြီးအသေး စာလုံးနဲ့ ဖိုင် တကယ် deploy ဖြစ်ထားလား စစ်ပါ။ မှတ်ချက် — 404 ပုံကို browser ကလည်း log လုပ်တာမို့ နှစ်ကြိမ် ပေါ်ပါတယ် — ဒီမှာ တစ်ကြိမ်၊ <code>console-error</code> အဖြစ် တစ်ကြိမ်ပါ။ ဒါက တမင် လုပ်ထားတာပါ။</p>
+    </article>
+
+    <article class="check" id="mm-check-stretched-image">
+      <h3><code>stretched-image</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> ပုံတစ်ပုံ သူ့ မူလပုံသဏ္ဌာန်ကနေ ပြားနေတယ် ဒါမှမဟုတ် ဆန့်နေပါတယ် — မျက်နှာတွေ ကျယ်နေတယ်၊ logo တွေ ရှည်နေပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> load ဖြစ်တဲ့ ပုံတစ်ပုံ မူလ aspect ratio ကနေ 8% ထက် ပိုဝေးအောင် render လုပ်ထားတဲ့အခါပါ။ SVG ပုံတွေကို ကျော်သွားပြီး <code>object-fit: cover</code>/<code>contain</code> (တမင် ဖြတ်တောက်ခြင်း) ကို လေးစားပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> <code>height: auto</code> (ဒါမှမဟုတ် <code>width: auto</code>) သတ်မှတ်ပါ၊ ဒါမှမဟုတ် အကွက်ပြည့်အောင် ဖြတ်တာက ရည်ရွယ်ချက်ဆိုရင် <code>object-fit: cover</code> သုံးပါ။</p>
+    </article>
+
+    <article class="check" id="mm-check-tofu-glyph">
+      <h3><code>tofu-glyph</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> အက္ခရာတချို့ အကွက်လွတ် (□) အဖြစ် ပေါ်နေပါတယ်၊ စာမျက်နှာပေါ်က font တစ်ခုမှာမှ အဲဒီအက္ခရာတွေ မရှိလို့ပါ။ English တည်းနဲ့ စမ်းရင် ဒါကို ဘယ်တော့မှ မမြင်ရပါဘူး။ မြန်မာ၊ ထိုင်း၊ အာရဗီ စတဲ့ စနစ်တွေမှာ မကြာခဏ ဖြစ်ပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> မြန်မာ၊ ထိုင်း၊ ခမာ၊ လာအို၊ အာရဗီ၊ Devanagari၊ Ethiopic ထဲက အက္ခရာတစ်ခု fallback font တွေ အပါအဝင် element ရဲ့ font stack ထဲမှာ ပျောက်နေတဲ့ အက္ခရာအကွက်အဖြစ် render ဖြစ်တဲ့အခါပါ။ တွေ့ရှိချက်က ပျောက်နေတဲ့ အက္ခရာတွေကို code point (ဥပမာ <code>U+1000</code>)၊ အက္ခရာစနစ်၊ font stack တို့နဲ့အတူ စာရင်းပြုပါတယ်။ ဘယ်လို တိုင်းတာလဲ၊ သူ့ရဲ့ ရိုးသားတဲ့ ကန့်သတ်ချက်က ဘာလဲဆိုတာ <a href="#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a> မှာ ရှိပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> အဲဒီအက္ခရာစနစ်အတွက် တကယ့် webfont (ဥပမာ Noto Sans Myanmar ဒါမှမဟုတ် Padauk) ထည့်ပြီး load ဖြစ်အောင် သေချာလုပ်ပါ။ Device ရဲ့ system font တွေကို မအားကိုးပါနဲ့ — user device တွေမှာ မရှိနိုင်ပါဘူး။</p>
+    </article>
+
+    <article class="check" id="mm-check-line-clipping">
+      <h3><code>line-clipping</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> မြန်မာနဲ့ ထိုင်းလို စနစ်တွေမှာ အမှတ်အသားတွေက အက္ခရာတွေရဲ့ အပေါ်အောက် ထပ်နေပါတယ်။ Line-height အလွန်ကျဉ်းရင် အဲဒီအမှတ်အသားတွေ ပြတ်သွားတယ် ဒါမှမဟုတ် အပေါ်စာကြောင်းနဲ့ တိုက်မိပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> ထပ်ဆင့်အမှတ်အသား စာရဲ့ တကယ့် မင်အမြင့်က line box ထက် ပိုမြင့်တဲ့အခါပါ — အနည်းဆုံး 3px နဲ့ 8% ထက် ပိုပါတယ်။ မြန်မာစာက <code>line-height: 1.0</code> မှာ အမှတ်အသားတွေအတွက်တင် font size ရဲ့ 1.35 ဆ လောက် လိုပါတယ်။ <code>line-height: normal</code> ကိုတော့ ယုံကြည်ပါတယ်၊ browser က font ကနေ ဆင်းသက်လာတာမို့ပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> ရှုပ်ထွေးသော အက္ခရာစနစ် စာအတွက် line-height မြှင့်ပါ — မြန်မာနဲ့ ထိုင်းအတွက် 1.6 ကနေ 1.8 က လုံခြုံတဲ့ အပိုင်းအခြားပါ — ပြီးတော့ စာ container မှာ <code>overflow: hidden</code> ကို ရှောင်ပါ။</p>
+    </article>
+
+    <article class="check" id="mm-check-console-error">
+      <h3><code>console-error</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> စာမျက်နှာရဲ့ JavaScript က load ဖြစ်စဉ်မှာ error တက်နေပါတယ်။ Layout က အဆင်ပြေပုံရပေမဲ့ user တွေက တစ်ဝက်ပျက်နေတဲ့ စာမျက်နှာကို မြင်ရနိုင်ပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> load ဖြစ်စဉ်မှာ console error ဒါမှမဟုတ် မဖမ်းထားတဲ့ exception ပေါ်တဲ့အခါပါ။ စာမျက်နှာကို အရင် တစ်ကြိမ် auto-scroll လုပ်တာမို့ lazy-load content က error တွေလည်း ပါပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> အခြေခံ error ကို ပြင်ပါ။ Console error တွေက <code>broken-image</code> အဖြစ် အစီရင်ခံပြီးသား 404 ပုံတွေပဲ ဆိုရင် ဒီစစ်ဆေးမှုကို <code>severityOverrides</code> ထဲမှာ <code>"off"</code> လုပ်တာက ကျိုးကြောင်းဆီလျော်တဲ့ ရှင်းလင်းတဲ့ ရွေးချယ်မှုပါ။</p>
+    </article>
+  </section>
+
+  <section id="mm-usage">
+    <h2>အသုံးပြုနည်း / CLI</h2>
+    <p>နေ့စဉ်သုံး command များ —</p>
+    <pre data-lang="bash"><code># စာမျက်နှာတစ်ခုကို စစ်ပါ (render ၄ ခု — ဖုန်း/desktop x light/dark)
+shotverdict check http://localhost:3000
+
+# shotverdict.config.json က route များစွာကို စစ်ပါ
+shotverdict check
+
+# အသုံးများသော option များ
+shotverdict check https://example.com --out ./qa-report
+shotverdict check http://localhost:3000 --viewport phone:390x844 --theme dark
+shotverdict check http://localhost:3000 --ignore ".marquee" --ignore "#cookie-banner"
+shotverdict check http://localhost:3000 --expand 40        # စာ 40% ပိုရှည်
+shotverdict check http://localhost:3000 --fail-on warn     # warning များလည်း fail
+shotverdict check http://localhost:3000 --no-screenshots   # ပိုမြန်၊ crop မပါ
+shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json
+shotverdict check http://localhost:3000 --baseline shotverdict-baseline.json
+shotverdict check http://localhost:3000 --sarif shotverdict.sarif
+shotverdict mcp                                            # MCP server (stdio)</code></pre>
+    <p>အဆင်ပြေစေတဲ့ အချက်လေးတွေ — scheme မပါတဲ့ URL လည်း ရပါတယ် (<code>localhost:3000</code> ဆိုတာ <code>http://localhost:3000</code> ပါ)။ Config ဖိုင်မှာ route တွေ စာရင်းပြုထားရင် သင်ပေးတဲ့ CLI URL ကို အခြေခံပြီး ဖြေရှင်းပါတယ်၊ မပေးရင် config ထဲက <code>baseUrl</code> ကို သုံးပါတယ်။ CLI flag တွေက config တန်ဖိုးတွေထက် အနိုင်ရပါတယ်။ <code>--ignore</code> selector တွေကို config စာရင်းထဲ ပေါင်းထည့်ပါတယ်။</p>
+
+    <h3>Command များ</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Command</th><th>ဘာလုပ်လဲ</th></tr></thead>
+      <tbody>
+        <tr><td><code>shotverdict check &lt;url&gt; [options]</code></td><td>URL တစ်ခုကို စစ်ပါ (ဒါမှမဟုတ် ၎င်းကို အခြေခံဖြေရှင်းထားသော config route များ)</td></tr>
+        <tr><td><code>shotverdict check [options]</code></td><td><code>shotverdict.config.json</code> က URL/route များကို စစ်ပါ</td></tr>
+        <tr><td><code>shotverdict mcp [--config &lt;path&gt;]</code></td><td>Coding agent များအတွက် <a href="#mcp">MCP server</a> (tool များ — <code>shotverdict_check</code>, <code>shotverdict_doctor</code>)</td></tr>
+        <tr><td><code>shotverdict --help</code></td><td>အကူအညီ ပြပါ (<code>-h</code>, <code>help</code>, <code>check --help</code> လည်း ရပါတယ်)</td></tr>
+        <tr><td><code>shotverdict --version</code></td><td>ဗားရှင်း ပြပါ (<code>-v</code>, <code>version</code> လည်း ရပါတယ်)</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3><code>check</code> option များ</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Flag</th><th>အဓိပ္ပာယ်</th></tr></thead>
+      <tbody>
+        <tr><td><code>--config &lt;path&gt;</code></td><td>Config ဖိုင် (ပုံမှန် — ရှိရင် <code>./shotverdict.config.json</code>)။ တိုက်ရိုက်ပေးထားတဲ့ path မရှိရင် error ပါ။</td></tr>
+        <tr><td><code>--out &lt;dir&gt;</code></td><td>အစီရင်ခံစာ directory (ပုံမှန် — config <code>outputDir</code>၊ မဟုတ်ရင် <code>./shotverdict-report</code>)</td></tr>
+        <tr><td><code>--viewport &lt;spec&gt;</code></td><td>မျက်နှာပြင်အရွယ်အစား <code>WxH</code> ဒါမှမဟုတ် <code>name:WxH</code>၊ ဥပမာ <code>phone:390x844</code>။ ထပ်ခါထပ်ခါ ပေးလို့ရပြီး ပုံမှန် ဖုန်း+desktop အတွဲကို အစားထိုးပါတယ်။</td></tr>
+        <tr><td><code>--theme &lt;theme&gt;</code></td><td><code>light</code> ဒါမှမဟုတ် <code>dark</code>။ ထပ်ခါထပ်ခါ ပေးလို့ရပြီး ပုံမှန် light+dark အတွဲကို အစားထိုးပါတယ်။</td></tr>
+        <tr><td><code>--ignore &lt;selector&gt;</code></td><td>ဒီ CSS selector ရဲ့ subtree ကို DOM စစ်ဆေးမှုအားလုံးကနေ ချန်ထားပါ။ ထပ်ခါထပ်ခါ ပေးလို့ရပြီး config <code>ignoreSelectors</code> ထဲ ပေါင်းထည့်ပါတယ်။</td></tr>
+        <tr><td><code>--expand &lt;percent&gt;</code></td><td>စာကို ဒီ percent ရှည်အောင် လုပ်ပြီး ထပ် render လုပ်ပါ (0–200)။ <a href="#expansion">စာအရှည် ချဲ့စမ်းသပ်မှု</a> ကို ကြည့်ပါ။</td></tr>
+        <tr><td><code>--fail-on &lt;level&gt;</code></td><td>ဒီအဆင့်နှင့် အထက် တွေ့ရှိချက်ရှိရင် exit 1 — <code>error</code> (ပုံမှန်), <code>warn</code>, ဒါမှမဟုတ် <code>never</code></td></tr>
+        <tr><td><code>--baseline &lt;file&gt;</code></td><td>ဒီ <a href="#baseline">baseline ဖိုင်</a>ထဲမှာ မရှိတဲ့ တွေ့ရှိချက်တွေပဲ exit code ကို သက်ရောက်ပါတယ်</td></tr>
+        <tr><td><code>--write-baseline &lt;file&gt;</code></td><td>လက်ရှိ တွေ့ရှိချက်တွေကို baseline ဖိုင်အဖြစ် မှတ်တမ်းတင်ပြီး exit 0</td></tr>
+        <tr><td><code>--sarif &lt;file&gt;</code></td><td><a href="#sarif">SARIF 2.1.0</a> ရလဒ်တွေကိုပါ ဒီဖိုင်ထဲ ရေးပါ</td></tr>
+        <tr><td><code>--no-screenshots</code></td><td>အမှတ်အသားပြထားသော screenshot crop များကို ကျော်ပါ (ပိုမြန်ပါတယ်)</td></tr>
+        <tr><td><code>--help</code></td><td>အကူအညီ ပြပါ</td></tr>
+        <tr><td><code>--version</code></td><td>ဗားရှင်း ပြပါ</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Exit code များ</h3>
+    <p>Exit code က CI ကို အောင်/ကျ ဆုံးဖြတ်ပေးတာပါ —</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Exit code</th><th>အဓိပ္ပာယ်</th></tr></thead>
+      <tbody>
+        <tr><td><code>0</code></td><td>အောင်ပါတယ်။ <code>--fail-on</code> အဆင့်နှင့် အထက် တွေ့ရှိချက် မရှိပါ။ (<code>--write-baseline</code> ပြီးရင်လည်း၊ <code>--fail-on never</code> မှာလည်း တွေ့ရှိချက်အတွက် အမြဲ ဒါပါ။)</td></tr>
+        <tr><td><code>1</code></td><td>ကျပါတယ်။ <code>--fail-on</code> အဆင့်နှင့် အထက် တွေ့ရှိချက်များ — merge ကို ဒါနဲ့ တားပါ။ Baseline ရှိရင် <em>အသစ်</em> တွေ့ရှိချက်တွေပဲ ရေတွက်ပါတယ်။</td></tr>
+        <tr><td><code>2</code></td><td>Run ကိုယ်တိုင်မှာ ပြဿနာရှိပါတယ် — မသိတဲ့ flag၊ ပျောက်နေတဲ့ config ဖိုင်၊ ဒါမှမဟုတ် render အားလုံး load မဖြစ်တာပါ (server အလုပ်လုပ်နေလား?)။</td></tr>
+      </tbody>
+    </table></div>
+    <p>ပုံမှန်အားဖြင့် (<code>--fail-on error</code>) warning တွေကို အစီရင်ခံပေမဲ့ အောင်ပါတယ်။ <code>--fail-on warn</code> က warning တွေကိုပါ fail ဖြစ်စေပါတယ်။ <code>--fail-on never</code> က အမြဲ အောင်ပါတယ် — စတင်သုံးစွဲစဉ်မှာ အသုံးဝင်ပေမဲ့ <a href="#baseline">baseline mode</a> က ပုံမှန်အားဖြင့် ပိုကောင်းပါတယ်၊ ပျက်စီးမှုအသစ်တွေက fail ဖြစ်နေဆဲ မို့ပါ။</p>
+
+    <h3>Code ကနေ သုံးရန်</h3>
+    <pre data-lang="js"><code>const { runChecks } = require('shotverdict');
+
+const result = await runChecks({
+  targets: ['http://localhost:3000'],
+  viewports: [{ name: 'phone', width: 390, height: 844 }],
+  themes: ['light', 'dark'],
+  expandPercent: 40, // စာအရှည် ချဲ့ render များ (ရွေးချယ်နိုင်)
+});
+console.log(result.summary, result.findings);</code></pre>
+    <p><code>runChecks</code> က <code>ignoreSelectors</code>, <code>severityOverrides</code>, <code>screenshotDir</code> (crop ကျော်ရန် ချန်ထားပါ), <code>timeoutMs</code> (စာမျက်နှာ load timeout၊ ပုံမှန် 30000) နှင့် <code>onProgress</code> callback တို့ကိုလည်း လက်ခံပါတယ်။</p>
+  </section>
+
+  <section id="mm-config">
+    <h2>Configuration</h2>
+    <p>Route များစွာ စစ်ဖို့ ဒါမှမဟုတ် ပုံမှန်တန်ဖိုးတွေ ပြောင်းဖို့ သင့် working directory ထဲမှာ <code>shotverdict.config.json</code> ဖိုင် ထားပါ။ ပြီးရင် <code>shotverdict check</code> သက်သက်က ၎င်းကို သုံးပါမယ်။ တခြားဖိုင်အတွက် <code>--config &lt;path&gt;</code> သုံးပါ။ CLI flag တွေက config တန်ဖိုးတွေထက် အနိုင်ရပါတယ်။</p>
+    <pre data-lang="json"><code>{
+  "baseUrl": "http://localhost:3000",
+  "routes": ["/", "/pricing", "/docs"],
+  "viewports": [
+    { "name": "phone", "width": 390, "height": 844 },
+    { "name": "desktop", "width": 1280, "height": 800 }
+  ],
+  "themes": ["light", "dark"],
+  "ignoreSelectors": [".marquee", "#cookie-banner"],
+  "severityOverrides": { "tap-target": "error", "console-error": "off" },
+  "expandPercent": 40,
+  "failOn": "error",
+  "baseline": "shotverdict-baseline.json",
+  "sarif": "shotverdict.sarif",
+  "outputDir": "shotverdict-report"
+}</code></pre>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Field</th><th>အမျိုးအစား</th><th>အဓိပ္ပာယ်</th></tr></thead>
+      <tbody>
+        <tr><td><code>baseUrl</code></td><td>string</td><td>Relative <code>routes</code> တွေ အခြေခံဖြေရှင်းမယ့် base URL။ Route မရှိရင် ဒီ URL ကိုပဲ စစ်ပါတယ်။</td></tr>
+        <tr><td><code>routes</code></td><td>string[]</td><td>စစ်မယ့် route များ — <code>"/pricing"</code> လို path များ၊ ဒါမှမဟုတ် absolute URL များ။</td></tr>
+        <tr><td><code>viewports</code></td><td>object[]</td><td><code>{ "name", "width", "height" }</code> စာရင်း။ ပုံမှန် — ဖုန်း 390×844, desktop 1280×800။</td></tr>
+        <tr><td><code>themes</code></td><td>string[]</td><td><code>"light"</code> နှင့်/သို့မဟုတ် <code>"dark"</code>။ ပုံမှန် — နှစ်မျိုးလုံး။</td></tr>
+        <tr><td><code>ignoreSelectors</code></td><td>string[]</td><td>DOM စစ်ဆေးမှုအားလုံးကနေ ချန်ထားမယ့် subtree များ — တမင် design အတွက်ပါ (marquee များ၊ clip လုပ်ထားသော hero art၊ floating button များ)။</td></tr>
+        <tr><td><code>severityOverrides</code></td><td>object</td><td>စစ်ဆေးမှုတစ်ခုချင်းစီရဲ့ ပြင်းထန်မှုအဆင့် — <code>"error"</code>, <code>"warn"</code>, <code>"info"</code>, ဒါမှမဟုတ် <code>"off"</code>။ Key တွေက <a href="#checks">စစ်ဆေးမှု id</a> တွေပါ။</td></tr>
+        <tr><td><code>expandPercent</code></td><td>number</td><td>စာကို ဒီ percent ရှည်အောင် လုပ်ပြီး ထပ် render လုပ်ပါ (0–200)။ <code>--expand</code> နဲ့ အတူတူပါ။</td></tr>
+        <tr><td><code>failOn</code></td><td>string</td><td><code>"error"</code> (ပုံမှန်), <code>"warn"</code> ဒါမှမဟုတ် <code>"never"</code>။</td></tr>
+        <tr><td><code>outputDir</code></td><td>string</td><td>အစီရင်ခံစာ ရေးမယ့်နေရာ။ ပုံမှန် <code>shotverdict-report</code>။</td></tr>
+        <tr><td><code>baseline</code></td><td>string</td><td><a href="#baseline">Baseline ဖိုင်</a> path။ <code>--baseline</code> နဲ့ အတူတူပါ။</td></tr>
+        <tr><td><code>writeBaseline</code></td><td>string</td><td>လက်ရှိ တွေ့ရှိချက်တွေကို ဒီနေရာမှာ baseline အဖြစ် ရေးပြီး exit 0။ <code>--write-baseline</code> နဲ့ အတူတူပါ။</td></tr>
+        <tr><td><code>sarif</code></td><td>string</td><td><a href="#sarif">SARIF</a> ရလဒ်တွေကိုပါ ဒီနေရာမှာ ရေးပါ။ <code>--sarif</code> နဲ့ အတူတူပါ။</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout callout-tip">
+      <p class="callout-label">အကြံပြုချက်</p>
+      <p>တမင် design က bug လို ထင်ရနိုင်ပါတယ် — off-canvas drawer များ၊ content ပေါ်က floating button များ၊ avatar ပေါ်က badge များ၊ ဖွင့်ထားတဲ့ dropdown များပါ။ အဲဒါတွေအတွက် <code>ignoreSelectors</code> နဲ့ <code>severityOverrides</code> ရှိတာပါ — စစ်ဆေးမှုတစ်ခုလုံးကို အားနည်းစေမယ့်အစား အတိအကျ subtree ကို ချန်ပြီး အကြောင်းပြချက် ရေးပါ။</p>
+    </div>
+  </section>
+
+  <section id="mm-complex-scripts">
+    <h2>ရှုပ်ထွေးသော အက္ခရာစနစ်များ</h2>
+    <p>Visual QA tool အများစုကို English နဲ့ ဆောက်ပြီး စမ်းထားတာပါ။ ဒါပေမဲ့ အက္ခရာစနစ်များစွာက မတူတဲ့ ပုံစံနဲ့ ပျက်ပါတယ် — အမှတ်အသားတွေက အက္ခရာတွေရဲ့ အပေါ်အောက် ထပ်နေတယ်၊ အက္ခရာတွေက font မှာ ပျောက်နေတယ်၊ ဘာသာပြန်တွေက English မူရင်းထက် အများကြီး ပိုရှည်ပါတယ်။ ShotVerdict က သုံးမျိုးလုံးကို စစ်ပါတယ်။</p>
+    <div class="script-sample" aria-label="ရှုပ်ထွေးသော အက္ခရာစနစ် နမူနာများ">
+      <p lang="my">မြန်မာစာ — ကင်းစီးနှင့် ထပ်ဆင့်အမှတ်အသားများအတွက် ဒေါင်လိုက် နေရာ လိုအပ်သည်။</p>
+      <p lang="th">ภาษาไทย — vowels and tone marks stack above and below.</p>
+      <p lang="ar">العربية — Arabic script, right to left.</p>
+    </div>
+
+    <h3>ပျောက်နေသော အက္ခရာများ — <code>tofu-glyph</code></h3>
+    <p><strong>ဘာလုပ်လဲ —</strong> □ အကွက်အဖြစ် render ဖြစ်နေတဲ့ အက္ခရာတွေကို ရှာပါတယ်။ <strong>မြန်မာ၊ ထိုင်း၊ ခမာ၊ လာအို၊ အာရဗီ၊ Devanagari၊ Ethiopic</strong> တို့ကို လွှမ်းခြုံပါတယ်။ Latin, ဂဏန်းနှင့် emoji တွေကို ဘယ်တော့မှ မစမ်းပါ။</p>
+    <p><strong>ဘယ်လိုအလုပ်လုပ်လဲ —</strong> မတူညီတဲ့ အက္ခရာတိုင်းအတွက် element ရဲ့ font stack ကိုယ်တိုင်ကို သုံးပြီး canvas ပေါ်မှာ အက္ခရာကို ဆွဲပြီး U+FFFF နဲ့ pixel နှိုင်းယှဉ်ပါတယ် — U+FFFF က font တစ်ခုမှာမှ မရှိလို့ ပျောက်နေတဲ့ အက္ခရာအကွက်ကိုပဲ အမြဲ ဆွဲပါတယ်။ Pixel တူညီရင် (ဒါမှမဟုတ် လွတ်နေရင်) font chain ထဲမှာ အဲဒီအက္ခရာ မရှိဘဲ user တွေက □ ကို မြင်ရပါတယ်။ Fallback font တစ်ခုခုက အက္ခရာကို ပေးရင် pixel တွေ ကွဲပြားပြီး အက္ခရာက အောင်ပါတယ် — စာမျက်နှာပေါ်မှာ render ဖြစ်တဲ့အတိုင်းပါပဲ။</p>
+    <div class="callout callout-warning">
+      <p class="callout-label">သတိပြုရန် — ရိုးသားသော ကန့်သတ်ချက်</p>
+      <p>ဒီစစ်ဆေးမှုက <strong>စစ်ဆေးနေတဲ့ စက်</strong>ရဲ့ font တွေကို တိုင်းတာတာပါ။ အဲဒီစက်မှာ system font အပြည့်အစုံ ရှိရင် ပျောက်နေတဲ့ webfont ကို fallback က တိတ်တိတ် ဖုံးပေးပြီး အောင်သွားပါတယ် — ဒါပေမဲ့ အဲဒီ font တွေ မရှိတဲ့ user ဖုန်းမှာတော့ □ ပဲ ပေါ်နေပါတယ်။ သင့်အက္ခရာစနစ်အတွက် တကယ့် webfont ထည့်ပါ။ Fallback ကို မအားကိုးပါနဲ့။ အနည်းဆုံး CI container ထဲမှာ run တာက တကယ်တော့ ပိုတင်းကြပ်ပြီး ပိုရိုးသားတဲ့ စမ်းသပ်မှုပါ။</p>
+    </div>
+
+    <h3>ပြတ်နေသော အမှတ်အသားများ — <code>line-clipping</code></h3>
+    <p><strong>ဘာလုပ်လဲ —</strong> line box ထက် ပိုမြင့်လို့ ပြတ်နေတဲ့ ဒါမှမဟုတ် အပေါ်စာကြောင်းနဲ့ တိုက်နေတဲ့ ထပ်ဆင့်အမှတ်အသားတွေကို ရှာပါတယ်။ မြန်မာ ကင်းစီး၊ ထိုင်း tone mark များ၊ ခမာ subscript များ၊ Devanagari matra များ၊ အာရဗီ harakat များ — ဒါတွေအားလုံးက English စာမှာ မလိုတဲ့ ဒေါင်လိုက် နေရာ လိုအပ်ပါတယ်။</p>
+    <p><strong>ဘယ်လိုအလုပ်လုပ်လဲ —</strong> စာရဲ့ တကယ့် မင်အမြင့် (canvas <code>actualBoundingBoxAscent/Descent</code>) ကို computed line-height နဲ့ တိုင်းပြီး လိုနေတာကို pixel နဲ့ ဖော်ပြပါတယ်။ မြန်မာစာက <code>line-height: 1.0</code> မှာ အမှတ်အသားတွေအတွက်တင် font size ရဲ့ 1.35 ဆ လောက် လိုပါတယ်။ ပြင်ဆင်ရန် အကြံပြုချက်က 1.6–1.8 ကို အကြံပြုပါတယ်။</p>
+
+    <h3 id="mm-expansion">ပိုရှည်သော ဘာသာပြန်များ — စာအရှည် ချဲ့စမ်းသပ်မှု</h3>
+    <p><strong>ဘာလုပ်လဲ —</strong> ဘာသာပြန် မရှိသေးခင် ပိုရှည်တဲ့ ဘာသာပြန်စာကို အတုယူ စမ်းပါတယ်။ English မှာ ဆန့်တဲ့ nav bar က German ဒါမှမဟုတ် မြန်မာမှာ စာမျက်နှာကို ဘေးတိုက် တွန်းထုတ်လေ့ ရှိပါတယ်။</p>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --expand 40</code></pre>
+    <p>Route တိုင်းကို မြင်ရတဲ့ စာအားလုံး 40% လောက် ပိုရှည်အောင် လုပ်ပြီး (text node တစ်ခုချင်းစီကို သူ့စာလုံးတွေနဲ့ပဲ ဖြည့်ပြီး) ပြန် render လုပ်ကာ စစ်ဆေးမှုအတူတူ run ပါတယ်။ အဲဒီ render တွေက တွေ့ရှိချက်တွေကို terminal, HTML အစီရင်ခံစာနဲ့ <code>evidence.json</code> တို့မှာ <code>+40% text expansion</code> လို့ တံဆိပ်တပ်ထားပါတယ်။ Code block တွေကို မချဲ့ပါ။</p>
+    <div class="callout callout-tip">
+      <p class="callout-label">အကြံပြုချက်</p>
+      <p>ချဲ့တာက အတုယူစမ်းသပ်မှုပါ၊ ဘာသာပြန် မဟုတ်ပါ — သင့် layout မှာ ပိုရှည်တဲ့ စာအတွက် <em>နေရာ</em> ရှိတယ်ဆိုတာကို သက်သေပြတာပါ၊ တကယ့် ဘာသာပြန် စာကြောင်းတွေ ဆန့်တယ်ဆိုတာ မဟုတ်ပါ။ ချဲ့စမ်းသပ်မှု တွေ့ရှိချက်တွေ ပေါ်လာရင် nav bar နဲ့ button တွေကို လျှံထွက်မယ့်အစား wrap ဖြစ်စေ၊ ကျုံ့စေ၊ ဒါမှမဟုတ် တမင် ဖြတ်စေပါ။</p>
+    </div>
+  </section>
+
+  <section id="mm-baseline">
+    <h2>Baseline mode</h2>
+    <p><strong>အယူအဆ —</strong> သင့် app မှာ ဒီနေ့ မပြင်နိုင်သေးတဲ့ layout bug တွေ ရှိနေပြီးသားပါ။ ဒါပေမဲ့ CI က <em>အသစ်</em> bug တွေကို ဖမ်းစေချင်ပါတယ်။ Baseline mode က ဒီနေ့ တွေ့ရှိချက်တွေကို တစ်ကြိမ် မှတ်တမ်းတင်ပါတယ်။ အဲဒီနောက်မှာတော့ တွေ့ရှိချက်အသစ်တွေပဲ run ကို fail ဖြစ်စေပါတယ်။</p>
+    <ol class="steps">
+      <li>
+        <h3>ဒီနေ့ တွေ့ရှိချက်တွေကို မှတ်တမ်းတင်ပါ</h3>
+        <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json</code></pre>
+        <p>ဒါက baseline ဖိုင်ကို ရေးပြီး exit 0 ဖြစ်ပါတယ်။ ဖိုင်ကို သင့် repo ထဲ commit လုပ်ပါ။</p>
+      </li>
+      <li>
+        <h3>တွေ့ရှိချက်အသစ်တွေကိုပဲ တားပါ</h3>
+        <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --baseline shotverdict-baseline.json</code></pre>
+        <p>သိပြီးသား တွေ့ရှိချက်တွေကို ဆက်ပြီး အစီရင်ခံပါတယ် (<code>(baselined)</code> လို့ တံဆိပ်တပ်ထားပါတယ်)။ ဒါပေမဲ့ baseline ထဲမှာ <em>မရှိတဲ့</em> တွေ့ရှိချက်တွေပဲ အောင်/ကျ ဆုံးဖြတ်ပါတယ်။ မဖြစ်တော့တဲ့ baseline entry တွေကို stale လို့ အစီရင်ခံတာမို့ ပြင်ပြီးရင် ဖိုင်ကို refresh လုပ်နိုင်ပါတယ်။</p>
+      </li>
+    </ol>
+    <p><strong>တိုက်ဆိုင်မှု ဘယ်လိုအလုပ်လုပ်လဲ —</strong> တွေ့ရှိချက်ရဲ့ fingerprint က စစ်ဆေးမှု + route path + viewport + theme + expansion percent + selector ပါ — တိုင်းတာထားတဲ့ တန်ဖိုးတွေကို တမင် <em>မပါ</em>ပါဘူး။ ဒါကြောင့် သိပြီးသား overflow က 172px ကနေ 201px ကြီးလာရင် baseline ထဲမှာပဲ ဆက်ရှိပြီး၊ element အသစ် ပျက်ရင်တော့ fail ဖြစ်ပါတယ်။ Origin ကို လျစ်လျူရှုတာမို့ <code>localhost:3000</code> ကို အခြေခံရေးထားတဲ့ baseline က တခြား port မှာ CI နဲ့ တိုက်ဆိုင်ပါတယ်။ အရေအတွက်ကိုလည်း သတိထားပါတယ် — baseline မှာ fingerprint တစ်ခု ၂ ခု ရှိပြီး run က ၃ ခု ထုတ်ရင် တတိယတစ်ခုက အသစ်ပါ။</p>
+    <div class="callout callout-warning">
+      <p class="callout-label">သတိပြုရန်</p>
+      <p>Baseline က စတင်သုံးစွဲရန် လမ်းစပါ၊ ပုန်းကွယ်ရာနေရာ မဟုတ်ပါ — baseline ထဲက တွေ့ရှိချက်က တကယ့်ဖုန်းပေါ်က တကယ့် bug ပါပဲ။ ဖိုင်ကို အချိန်နဲ့အမျှ ကျုံ့သွားအောင် လုပ်ပါ။ Fingerprint တွေက ပြင်းထန်မှုအဆင့် မဟုတ်ဘဲ အမှတ်အသားဖြစ်တာမို့ baseline ထဲက bug ပိုဆိုးလာရင်လည်း အောင်နေဆဲဖြစ်ပြီး၊ id/class အမည်ပြောင်းရင် သိပြီးသား bug က အသစ်လို ထင်ရပါတယ်။ Baseline diff တွေကို code လို ပြန်စစ်ပါ။</p>
+    </div>
+  </section>
+
+  <section id="mm-sarif">
+    <h2>SARIF output</h2>
+    <p><strong>အယူအဆ —</strong> ShotVerdict တွေ့ရှိချက်တွေကို GitHub code scanning ဆီ ပို့ပါ။ ဒါဆို သင့် တခြား scanning ရလဒ်တွေနဲ့အတူ Security tab မှာ ပေါ်လာပါမယ်။</p>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
+    <p>ဒါက <strong>SARIF 2.1.0</strong> ကို ရေးပါတယ် — စစ်ဆေးမှုအမျိုးအစားတိုင်းအတွက် rule တစ်ခု၊ တွေ့ရှိချက်တိုင်းအတွက် ရလဒ်တစ်ခု၊ viewport/theme/selector/တိုင်းတာထားသော တန်ဖိုးများ <code>properties</code> ထဲမှာ၊ ထပ်နေတာတွေ ဖယ်ဖို့ တည်ငြိမ်တဲ့ fingerprint နဲ့အတူပါ။ Baseline ထဲက တွေ့ရှိချက်တွေကို ချန်မထားဘဲ suppressed အဖြစ် ထည့်ထားပါတယ်။ GitHub Actions မှာ ဒီလို upload လုပ်ပါ —</p>
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v0.3.0
+        with:
+          url: http://localhost:3000
+          sarif: shotverdict.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: shotverdict.sarif
+          category: shotverdict</code></pre>
+    <div class="callout callout-warning">
+      <p class="callout-label">သတိပြုရန် — ရိုးသားသော ကန့်သတ်ချက်</p>
+      <p>SARIF တည်နေရာတွေက စစ်ဆေးထားတဲ့ <strong>route</strong> (ဥပမာ <code>pricing</code>) ကို ဖော်ပြတာပါ၊ source ဖိုင် မဟုတ်ပါ — ShotVerdict က render လုပ်ထားတဲ့ စာမျက်နှာကို တိုင်းတာတာမို့ ဘယ် source စာကြောင်းက element ကို လုပ်ခဲ့လဲ မသိပါဘူး။ Alert တွေက Security tab မှာ ပေါ်ပေမဲ့ PR diff annotation တွေက ဖိုင်နဲ့ မကပ်နိုင်ပါဘူး။</p>
+    </div>
+  </section>
+
+  <section id="mm-mcp">
+    <h2>MCP server</h2>
+    <p><strong>အယူအဆ —</strong> သင့် coding agent က terminal စာကို ခွဲခြမ်းဖတ်မယ့်အစား ShotVerdict ကို tool တစ်ခုအဖြစ် run ပါစေ။ <code>shotverdict mcp</code> က stdio ပေါ်မှာ Model Context Protocol server တစ်ခု စတင်ပါတယ်။ သင့် app က အလုပ်လုပ်နေပြီး ဖြစ်ရပါမယ် — server က URL တွေကို စစ်ဆေးတာပါ၊ dev server ကို စတင်ပေးတာ မဟုတ်ပါ။</p>
+    <h3>သင့် agent နဲ့ မှတ်ပုံတင်ပါ</h3>
+    <p>Claude Code — သင့် project ထဲက <code>.mcp.json</code> ထဲမှာ ဒါကို ထည့်ပါ၊ ဒါမှမဟုတ် <code>claude mcp add shotverdict -- npx shotverdict mcp</code> ကို run ပါ။ Cursor က <code>.cursor/mcp.json</code> ထဲမှာ ပုံစံအတူတူ သုံးပါတယ် —</p>
+    <pre data-lang="json"><code>{
+  "mcpServers": {
+    "shotverdict": {
+      "command": "npx",
+      "args": ["shotverdict", "mcp"]
+    }
+  }
+}</code></pre>
+    <p>Server က သူ့ working directory က <code>./shotverdict.config.json</code> ရှိရင် ဖတ်ပါတယ်။ တခြားနေရာကို ညွှန်ဖို့ <code>shotverdict mcp</code> ကို <code>--config &lt;path&gt;</code> ပေးပါ။</p>
+
+    <h3>Tool — <code>shotverdict_check</code></h3>
+    <p>စစ်ဆေးမှုတွေကို run ပြီး verdict (<code>pass</code> / <code>fail</code> / render တချို့ load မဖြစ်ရင် <code>incomplete</code> / အားလုံး မဖြစ်ရင် <code>error</code>)၊ အကျဉ်းချုပ် အရေအတွက်များ၊ selector၊ တိုင်းတာထားသော တန်ဖိုးများ၊ ပြင်ဆင်ရန် အကြံပြုချက်တို့နှင့်အတူ တွေ့ရှိချက်များ၊ အထောက်အထား path များကို ပြန်ပေးပါတယ်။ တွေ့ရှိချက် အများဆုံး ၁၀၀ ပဲ inline ပြန်လာပါတယ်။ စာရင်းအပြည့်အစုံက <code>evidence.json</code> ထဲမှာ ရှိပါတယ်။</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Argument</th><th>အဓိပ္ပာယ်</th></tr></thead>
+      <tbody>
+        <tr><td><code>url</code></td><td>အလုပ်လုပ်နေတဲ့ app ရဲ့ base URL၊ ဥပမာ <code>http://localhost:3000</code>။ Config က <code>baseUrl</code> + <code>routes</code> ပေးထားရင် ရွေးချယ်နိုင်ပါတယ်။</td></tr>
+        <tr><td><code>routes</code></td><td><code>url</code> ကို အခြေခံဖြေရှင်းမယ့် <code>"/pricing"</code> လို path များ၊ ဒါမှမဟုတ် absolute URL များ။ Config route တွေကို အစားထိုးပါတယ်။</td></tr>
+        <tr><td><code>viewports</code></td><td><code>"phone:390x844"</code> string များ ဒါမှမဟုတ် <code>{name, width, height}</code> object များ။ ပုံမှန် ဖုန်း+desktop။</td></tr>
+        <tr><td><code>themes</code></td><td><code>"light"</code> / <code>"dark"</code> array။ ပုံမှန် နှစ်မျိုးလုံး။</td></tr>
+        <tr><td><code>expand</code></td><td>စာကို ဒီ percent ရှည်အောင် လုပ်ပြီး ထပ် render လုပ်ပါ (ဥပမာ 40)။</td></tr>
+        <tr><td><code>ignoreSelectors</code></td><td>Subtree တွေကို ချန်ထားမယ့် CSS selector များ (တမင် design)။</td></tr>
+        <tr><td><code>configPath</code></td><td><code>shotverdict.config.json</code> ရဲ့ path။</td></tr>
+        <tr><td><code>baseline</code></td><td>Baseline ဖိုင် path၊ တွေ့ရှိချက်အသစ်တွေပဲ verdict ကို fail ဖြစ်စေပါတယ်။</td></tr>
+        <tr><td><code>sarif</code></td><td>SARIF 2.1.0 ရလဒ်တွေကိုပါ ဒီ path မှာ ရေးပါ။</td></tr>
+        <tr><td><code>outDir</code></td><td>အစီရင်ခံစာ directory။ ပုံမှန် <code>shotverdict-report</code>။</td></tr>
+        <tr><td><code>screenshots</code></td><td>အမှတ်အသားပြထားသော screenshot crop များ ရေးပါ (ပုံမှန် true)။</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Tool — <code>shotverdict_doctor</code></h3>
+    <p>Node, Playwright နှင့် Chromium ဗားရှင်းများ (Chromium ကို အလုပ်လုပ်ကြောင်း သက်သေပြဖို့ တကယ် launch လုပ်ပါတယ်) နှင့် config ဖိုင် တွေ့၊ မတွေ့ကို အစီရင်ခံပါတယ်။ စစ်ဆေးမှုတွေ run လို့ မရရင် ဒါကို အရင် ခေါ်ပါ။</p>
+    <div class="callout callout-warning">
+      <p class="callout-label">သတိပြုရန် — ရိုးသားသော ကန့်သတ်ချက်</p>
+      <p>Request တွေကို ရောက်လာတဲ့ အစဉ်အတိုင်း တစ်ခုချင်းစီ ကိုင်တွယ်ပါတယ်။ ရှည်လျားတဲ့ စစ်ဆေးမှုတစ်ခုက ပြီးတဲ့အထိ နောက် request တွေကို နှောင့်နှေးစေပါတယ်။</p>
+    </div>
+  </section>
+
+  <section id="mm-github-action">
+    <h2>GitHub Action</h2>
+    <p><strong>အယူအဆ —</strong> pull request တိုင်း merge မလုပ်ခင် visual QA အောင်ရပါမယ်။ သင့် app ကို ပုံမှန်အတိုင်း စတင်ပြီး action ကို ထည့်ပါ —</p>
+    <pre data-lang="yaml"><code>name: Visual QA
+on: [pull_request]
+
+jobs:
+  shotverdict:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
+      - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
+      - uses: hidecard/shotverdict@v0.3.0
+        with:
+          url: http://localhost:3000
+          expand: '40'        # ရွေးချယ်နိုင် — စာ 40% ပိုရှည်တာကိုပါ စစ်ပါ
+          fail-on: error      # error (ပုံမှန်) | warn | never
+          # baseline: shotverdict-baseline.json   # ရွေးချယ်နိုင် — အသစ်တွေပဲ fail
+          # sarif: shotverdict.sarif              # ရွေးချယ်နိုင် — code scanning အတွက် SARIF</code></pre>
+    <p>Action က ShotVerdict နဲ့ Playwright Chromium ကို install လုပ်ပြီး စစ်ဆေးမှုကို run ကာ job summary ထဲမှာ တွေ့ရှိချက် ဇယားတစ်ခု ရေးပြီး <code>report.html</code> + <code>evidence.json</code> + အမှတ်အသားပြထားသော crop များကို <code>shotverdict-report</code> artifact အဖြစ် upload လုပ်ပါတယ် — စစ်ဆေးမှု fail ဖြစ်ရင်တောင် လုပ်ပါတယ်။ ပြီးရင် job က စစ်ဆေးမှုရဲ့ exit code နဲ့ fail ဖြစ်ပါတယ်။</p>
+    <h3>Input များ</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Input</th><th>ပုံမှန်</th><th>အဓိပ္ပာယ်</th></tr></thead>
+      <tbody>
+        <tr><td><code>url</code></td><td>—</td><td>စစ်မယ့် URL။ Config ဖိုင်က <code>baseUrl</code>/<code>routes</code> ပေးထားရင် ရွေးချယ်နိုင်ပါတယ်။</td></tr>
+        <tr><td><code>config</code></td><td>—</td><td><code>shotverdict.config.json</code> ရဲ့ path</td></tr>
+        <tr><td><code>expand</code></td><td>—</td><td>စာကို ဒီ percent ရှည်အောင် လုပ်ပြီး ထပ် render လုပ်ပါ (ဥပမာ <code>40</code>)</td></tr>
+        <tr><td><code>fail-on</code></td><td><code>error</code></td><td>ဒီပြင်းထန်မှုအဆင့်နှင့် အထက်မှာ job ကို fail လုပ်ပါ — <code>error</code>, <code>warn</code>, <code>never</code></td></tr>
+        <tr><td><code>baseline</code></td><td>—</td><td>Baseline ဖိုင် path၊ အသစ်တွေပဲ fail ဖြစ်ပါတယ်</td></tr>
+        <tr><td><code>sarif</code></td><td>—</td><td>SARIF ရလဒ်တွေကိုပါ ဒီ path မှာ ရေးပါ</td></tr>
+        <tr><td><code>report-dir</code></td><td><code>shotverdict-report</code></td><td>အစီရင်ခံစာ ဖိုင်များ ရေးမယ့်နေရာ</td></tr>
+        <tr><td><code>node-version</code></td><td><code>22</code></td><td>ShotVerdict run ရန် သုံးမယ့် Node.js ဗားရှင်း</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Output များ</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Output</th><th>အဓိပ္ပာယ်</th></tr></thead>
+      <tbody>
+        <tr><td><code>report-dir</code></td><td><code>report.html</code> နှင့် <code>evidence.json</code> ပါဝင်သော directory</td></tr>
+        <tr><td><code>errors</code></td><td>Error အဆင့် တွေ့ရှိချက်များ (<code>baseline</code> သတ်မှတ်ထားရင် အသစ်တွေပဲ)</td></tr>
+        <tr><td><code>warnings</code></td><td>Warning အဆင့် တွေ့ရှိချက်များ (<code>baseline</code> သတ်မှတ်ထားရင် အသစ်တွေပဲ)</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="mm-agent-skill">
+    <h2>Agent skill</h2>
+    <p><strong>အယူအဆ —</strong> သင့် coding agent ကို “ShotVerdict မအောင်မချင်း UI အလုပ် ပြီးပြီလို့ ဘယ်တော့မှ မပြောနဲ့” ဆိုတဲ့ စည်းကမ်း သင်ပေးပါ။ Repo မှာ Claude Code / Codex / Cursor ပုံစံ agent များအတွက် <code>skills/shotverdict/SKILL.md</code> ပါဝင်ပါတယ်။ npm package ထဲမှာလည်း <code>skills/</code> အောက်မှာ ပါဝင်ပါတယ်။ MCP ထောက်ပံ့တဲ့ agent တွေက <code>shotverdict_check</code> tool ကို အစား ခေါ်နိုင်ပါတယ် (<a href="#mcp">MCP server</a> ကို ကြည့်ပါ)။</p>
+    <div class="callout callout-tip">
+      <p class="callout-label">စည်းကမ်း</p>
+      <p><strong>UI အလုပ် ပြီးပြီလို့ မပြောခင် ShotVerdict ကို run ပါ၊ error တိုင်းကို ပြင်ပါ၊ exit 0 ရတဲ့အထိ ပြန် run ပါ။</strong> ShotVerdict က error တွေ အစီရင်ခံနေစဉ်မှာ screenshot တစ်ခုတည်းကနေ “ကောင်းပုံရတယ်” လို့ မပြောပါနဲ့။ Warning တွေကို ပြင်ပါ၊ ဒါမှမဟုတ် အကြောင်းပြချက်နဲ့အတူ user ကို အစီရင်ခံပါ။</p>
+    </div>
+    <h3>Skill က သင်ပေးတဲ့ ပြင်ဆင်မှု အဆင့်ဆင့်</h3>
+    <ol>
+      <li>အလုပ်လုပ်နေတဲ့ app ကို ShotVerdict run ပါ (UI ကို ဘာသာပြန်မှာဆိုရင် <code>--expand 40</code> ထည့်ပါ)။</li>
+      <li><code>shotverdict-report/evidence.json</code> ကို ဖတ်ပါ — တွေ့ရှိချက်တိုင်းမှာ စစ်ဆေးမှု၊ ပြင်းထန်မှုအဆင့်၊ route, viewport, theme, selector, တိုင်းတာထားသော တန်ဖိုးများ၊ ပြင်ဆင်ရန် အကြံပြုချက်နှင့် screenshot ပါဝင်ပါတယ်။</li>
+      <li>တိုင်းတာထားတဲ့ တန်ဖိုးတွေကို သုံးပြီး error တွေကို source ထဲမှာ ပြင်ပါ။ လက္ခဏာကို မဟုတ်ဘဲ အကြောင်းရင်းကို ပြင်ပါ။</li>
+      <li>ပြန် run ပါ။ Exit 0 ရတဲ့အထိ ထပ်လုပ်ပါ။</li>
+      <li>ရိုးရိုးသားသား အစီရင်ခံပါ — စစ်ဆေးထားတဲ့ route များ၊ မတိုင်ခင်နှင့် ပြီးနောက် error/warning အရေအတွက်များပါ။ Warning တွေ ကျန်နေရင် အမည်တပ် ဖော်ပြပါ။</li>
+    </ol>
+    <p>Skill က လှည့်ဖျားမှုတွေကိုလည်း တားမြစ်ပါတယ် — သန့်ရှင်းပုံရအောင် အစီရင်ခံစာကို ဘယ်တော့မှ မပြင်ပါနဲ့၊ အောင်ဖို့အတွက် စစ်ဆေးမှုကို ဘယ်တော့မှ မဖျက်ပါနဲ့ ဒါမှမဟုတ် threshold ကို မလျှော့ပါနဲ့၊ ကိုယ့် ပျက်စီးမှုအသစ်ကို baseline ထဲ ဘယ်တော့မှ မထည့်ပါနဲ့။ တမင် design က အကြောင်းပြချက် ဖော်ပြထားပြီး <code>ignoreSelectors</code> ထဲမှာ ရှိရပါမယ်။ Skill ကို ရယူရန် — <a href="https://github.com/hidecard/shotverdict/blob/main/skills/shotverdict/SKILL.md">GitHub ပေါ်က skills/shotverdict/SKILL.md</a>။</p>
+  </section>
+
+  <section id="mm-faq">
+    <h2>မေးလေ့ရှိသော မေးခွန်းများနှင့် ကန့်သတ်ချက်များ</h2>
+    <p>ShotVerdict က သူ မမြင်နိုင်တာတွေအကြောင်း ရိုးသားပါတယ်။ သန့်ရှင်းတဲ့ အစီရင်ခံစာဆိုတာ “စစ်ဆေးနိုင်တာတွေထဲမှာ မှားတာ မရှိဘူး” လို့ ဆိုလိုတာပါ — “UI က ပြည့်စုံတယ်” လို့ မဟုတ်ပါ။</p>
+
+    <details>
+      <summary>Baseline, cloud account, ဒါမှမဟုတ် API key လိုလား?</summary>
+      <p>မလိုပါ။ စတင်ရန် baseline မလို၊ cloud မလို၊ API key မလို၊ account မလိုပါ။ Screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။ Baseline mode က ရှိပြီးသား တွေ့ရှိချက်တွေရှိတဲ့ app များအတွက် ရွေးချယ်နိုင်တာပါ။</p>
+    </details>
+    <details>
+      <summary>Screenshot ဒါမှမဟုတ် ပုံဖိုင်ကို စစ်နိုင်လား?</summary>
+      <p>မစစ်နိုင်ပါ။ Live စာမျက်နှာ လိုအပ်ပါတယ် — screenshot မှာ တိုင်းတာစရာ DOM မရှိပါ။ URL များ (localhost ဒါမှမဟုတ် deploy လုပ်ထားတာ) ကို စစ်ဆေးပြီး သင့် dev server ကို စတင်ပေးတာ မဟုတ်ပါ။</p>
+    </details>
+    <details>
+      <summary>ဘယ် browser တွေ သုံးလဲ?</summary>
+      <p>လောလောဆယ် Chromium ပဲပါ (Playwright မှတစ်ဆင့်)။ Firefox/WebKit က V0.4 အတွက် roadmap မှာ ရှိပါတယ်။</p>
+    </details>
+    <details>
+      <summary>Canvas ဒါမှမဟုတ် WebGL app တွေကရော?</summary>
+      <p>Canvas ပေါ်မှာ ဆွဲထားတဲ့ element တွေမှာ DOM ပုံသဏ္ဌာန် မရှိလို့ ဒီစစ်ဆေးမှုတွေက မမြင်နိုင်ပါ။ အဲဒီမှာ သန့်ရှင်းတဲ့ အစီရင်ခံစာဆိုတာ “စစ်ဆေးနိုင်တာတွေထဲမှာ မှားတာ မရှိဘူး” လို့ ဆိုလိုတာပါ။</p>
+    </details>
+    <details>
+      <summary>Hero ဓာတ်ပုံပေါ်က စာကို contrast အတွက် ဘာကြောင့် မဖော်ပြတာလဲ?</summary>
+      <p>ပုံနဲ့ gradient ပေါ်က contrast ကို ခန့်မှန်းမနေဘဲ ကျော်သွားပါတယ် — နောက်ခံက အရောင်အပြည့် မဟုတ်ရင် element ကို မဖော်ပြပါ။ ဓာတ်ပုံပေါ်က hero စာကို ကိုယ်တိုင် စစ်ပါ။</p>
+    </details>
+    <details>
+      <summary>ကျွန်တော့် တမင် design ကို ဘာကြောင့် ဖော်ပြနေတာလဲ?</summary>
+      <p>Off-canvas drawer များ၊ floating button များ၊ avatar badge များနှင့် ဖွင့်ထားတဲ့ dropdown များက ပုံသဏ္ဌာန် စစ်ဆေးမှုတွေအတွက် bug လို ထင်ရနိုင်ပါတယ်။ အတိအကျ subtree ကို <code>ignoreSelectors</code> နဲ့ ချန်ပြီး အကြောင်းပြချက် ရေးပါ။</p>
+    </details>
+    <details>
+      <summary>404 ပုံကို ဘာကြောင့် နှစ်ကြိမ် အစီရင်ခံတာလဲ?</summary>
+      <p>တမင် လုပ်ထားတာပါ — <code>broken-image</code> အဖြစ် တစ်ကြိမ်၊ browser က log လုပ်တာမို့ <code>console-error</code> အဖြစ် တစ်ကြိမ်ပါ။ အဲဒါက သင့်အတွက် ဆူညံမှုဆိုရင် config ထဲမှာ <code>console-error</code> ကို ပိတ်ပါ။</p>
+    </details>
+    <details>
+      <summary>Menu, modal နဲ့ hover state တွေကို ဖွင့်စမ်းလား?</summary>
+      <p>မစမ်းပါ — စာမျက်နှာ load ဖြစ်တဲ့အတိုင်း စစ်ဆေးပါတယ်။ Lazy loading ကို စတင်စေဖို့ စာမျက်နှာကို တစ်ကြိမ် auto-scroll လုပ်ပြီး ထိပ်ဆုံးမှာ စစ်ဆေးပါတယ်။ နှိပ်ပြီးမှ ပေါ်လာတဲ့ menu နဲ့ modal တွေကို မစမ်းသေးပါ။ အဲဒါတွေကို သီးခြား စစ်ဆေးပါ။</p>
+    </details>
+    <details>
+      <summary>ကျွန်တော့် မြန်မာစာ အောင်ပေမဲ့ user က □ မြင်နေတယ်။ ဘာကြောင့်လဲ?</summary>
+      <p>Tofu စစ်ဆေးမှုက စစ်ဆေးနေတဲ့ စက်ရဲ့ font တွေကို တိုင်းတာတာပါ။ အဲဒီစက်မှာ system font အပြည့်အစုံ ရှိရင် ပျောက်နေတဲ့ webfont ကို fallback က ဖုံးပေးပြီး အောင်သွားပါတယ် — ဒါပေမဲ့ အဲဒီ font တွေ မရှိတဲ့ ဖုန်းမှာတော့ □ ပေါ်ပါတယ်။ တကယ့် webfont ထည့်ပါ။ Fallback ကို မအားကိုးပါနဲ့။</p>
+    </details>
+    <details>
+      <summary>--expand က ကျွန်တော့် ဘာသာပြန်တွေ ဆန့်တယ်ဆိုတာ သက်သေပြလား?</summary>
+      <p>မပြပါ။ စာကို သူ့စာလုံးတွေနဲ့ပဲ ပစ်မှတ် အရှည်အထိ ဖြည့်တာပါ။ Layout နေရာလွတ် ရှိတယ်ဆိုတာကို သက်သေပြတာပါ၊ တကယ့် ဘာသာပြန် စာကြောင်းတွေ ဆန့်တယ်ဆိုတာ မဟုတ်ပါ။</p>
+    </details>
+    <details>
+      <summary>Baseline ရဲ့ သတိထားစရာတွေက ဘာတွေလဲ?</summary>
+      <p>Fingerprint တွေက ပြင်းထန်မှုအဆင့် မဟုတ်ဘဲ အမှတ်အသားပါ — baseline ထဲက bug ပိုဆိုးလာရင်လည်း အောင်နေဆဲဖြစ်ပြီး၊ id/class အမည်ပြောင်းရင် သိပြီးသား bug က အသစ်လို ထင်ရပါတယ်။ Baseline diff တွေကို code လို ပြန်စစ်ပြီး ဖိုင်ကို အချိန်နဲ့အမျှ ကျုံ့သွားအောင် လုပ်ပါ။</p>
+    </details>
+    <details>
+      <summary>SARIF alert တွေက ကျွန်တော့် PR diff ကို ဘာကြောင့် မှတ်ချက်မပေးတာလဲ?</summary>
+      <p>တည်နေရာတွေက source ဖိုင် မဟုတ်ဘဲ route တွေပါ။ Alert တွေက Security tab မှာ စာရင်းပေါ်ပေမဲ့ diff ထဲက ဖိုင်နဲ့ မကပ်နိုင်ပါဘူး။</p>
+    </details>
+    <details>
+      <summary>ကျွန်တော့် MCP request က ဘာကြောင့် စောင့်ခဲ့ရတာလဲ?</summary>
+      <p>MCP server က request တွေကို တစ်ခုချင်းစီ ကိုင်တွယ်ပါတယ်။ ရှည်လျားတဲ့ စစ်ဆေးမှုတစ်ခုက ပြီးတဲ့အထိ နောက် request တွေကို နှောင့်နှေးစေပါတယ်။</p>
+    </details>
+    <details>
+      <summary>Roadmap မှာ ဘာရှိလဲ?</summary>
+      <p>V0.2 (ရှုပ်ထွေးသော အက္ခရာစနစ် စစ်ဆေးမှုများ၊ စာအရှည် ချဲ့စမ်းသပ်မှု၊ GitHub Action) နှင့် V0.3 (MCP server, baseline mode, SARIF) ပြီးပါပြီ။ V0.4 — Firefox/WebKit render များ။ V1.0 — Flutter ထောက်ပံ့မှုနှင့် Storybook mode။</p>
+    </details>
+
+    <h3>ဖွံ့ဖြိုးတိုးတက်ရေး</h3>
+    <pre data-lang="bash"><code>npm install
+npx playwright install chromium
+npm run build
+npm test        # build လုပ်၊ fixture များကို local serve လုပ်၊ suite အပြည့်အစုံ run</code></pre>
+    <p>Fixture တွေက <code>fixtures/</code> (<code>broken-*.html</code>, <code>clean*.html</code>) ထဲမှာ ရှိပါတယ်။ <code>test/</code> ထဲက test တွေက စစ်ဆေးမှုတိုင်း သူ့ ပျက်နေတဲ့ fixture ကို ဖမ်းမိပြီး သန့်ရှင်းတာတွေမှာ တိတ်နေကြောင်း သက်သေပြပါတယ်။ ဒီ documentation site က <code>docs/</code> ထဲက plain HTML/CSS/JS ပါ — build step သုည၊ ပြင်ပ CDN ဒါမှမဟုတ် font သုည — ပြီးတော့ English နဲ့ မြန်မာ နှစ်မျိုးလုံးမှာ ShotVerdict နဲ့ပဲ စစ်ဆေးထားပါတယ်။</p>
+  </section>
+  </main>
+</div>
+
+<footer>
+  <div class="footer-inner" data-lang-panel="en">
+    <p><strong>ShotVerdict v0.3.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+      <a href="#home">Back to top</a>
+    </nav>
+  </div>
+  <div class="footer-inner" data-lang-panel="mm" lang="my" hidden>
+    <p><strong>ShotVerdict v0.3.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <nav class="footer-links" aria-label="အောက်ခြေ">
+      <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+      <a href="#home">ထိပ်ဆုံးသို့ ပြန်သွားရန်</a>
+    </nav>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
