@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShotVerdict — Visual QA for AI-built apps</title>
+<meta name="description" content="ShotVerdict renders each route at phone and desktop sizes in light and dark, then runs 11 deterministic checks: overflow, clipping, contrast, tap targets, overlap, broken images, tofu glyphs and line-height clipping for complex scripts. No cloud, no API key.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a6b4a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#home" aria-label="ShotVerdict home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ShotVerdict
+    </a>
+    <span class="ver">v0.3.0</span>
+    <nav class="top-links" aria-label="External">
+      <a href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+    </nav>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Documentation">
+    <a href="#home">Home</a>
+    <a href="#checks">Checks reference</a>
+    <a href="#usage">Usage / CLI</a>
+    <a href="#config">Configuration</a>
+    <a href="#complex-scripts">Complex scripts</a>
+    <a href="#baseline">Baseline mode</a>
+    <a href="#sarif">SARIF</a>
+    <a href="#mcp">MCP server</a>
+    <a href="#github-action">GitHub Action</a>
+    <a href="#agent-skill">Agent skill</a>
+    <a href="#faq">FAQ &amp; limits</a>
+    <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+    <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+  </nav>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <h2>Documentation</h2>
+    <nav aria-label="Documentation">
+      <a href="#home">Home</a>
+      <a href="#checks">Checks reference</a>
+      <a href="#usage">Usage / CLI</a>
+      <a href="#config">Configuration</a>
+      <a href="#complex-scripts">Complex scripts</a>
+      <a href="#baseline">Baseline mode</a>
+      <a href="#sarif">SARIF</a>
+      <a href="#mcp">MCP server</a>
+      <a href="#github-action">GitHub Action</a>
+      <a href="#agent-skill">Agent skill</a>
+      <a href="#faq">FAQ &amp; limits</a>
+    </nav>
+  </aside>
+
+  <main id="main">
+  <section id="home" class="hero">
+    <p class="eyebrow">Visual QA for AI-built apps</p>
+    <h1>One command. Phone + desktop, light + dark. Evidence, not opinions.</h1>
+    <p class="lede">AI coding agents ship UI that looks right in one screenshot and breaks on a real phone: text overflow, clipped labels, white-on-white in dark mode, 28px tap targets, horizontal scroll, broken images — and, for Myanmar, Thai, Arabic and other complex scripts, tofu boxes (□) where no font has the glyph and stacked marks clipped by tight line-height.</p>
+    <p>ShotVerdict renders each route at <strong>390×844 (phone)</strong> and <strong>1280×800 (desktop)</strong>, in <strong>light and dark</strong> — 4 renders per route — runs deterministic DOM-geometry and computed-style checks, and reports every finding with the route, viewport, theme, CSS selector, measured values, a fix hint, and an <strong>annotated screenshot crop</strong> with the offending element boxed and labelled.</p>
+    <p>Visual-regression tools only tell you <em>something changed</em> against a baseline — and a broken first version becomes the baseline. Accessibility auditors check contrast and labels, not layout geometry. ShotVerdict needs no baseline to start (an optional <a href="#baseline">baseline mode</a> exists for adopting it on an app that already has known findings). <strong>No cloud, no API key, no account. Screenshots never leave your machine.</strong></p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#quickstart">Quickstart</a>
+      <a class="btn btn-ghost" href="#checks">See the 11 checks</a>
+      <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="num">11</div><div class="lbl">deterministic checks, each with a broken fixture it must catch and clean fixtures it must stay silent on</div></div>
+      <div class="tile"><div class="num">4</div><div class="lbl">renders per route by default: phone/desktop × light/dark</div></div>
+      <div class="tile"><div class="num">7</div><div class="lbl">complex scripts covered for tofu glyphs and line clipping</div></div>
+      <div class="tile"><div class="num">0</div><div class="lbl">cloud, API keys or accounts — everything runs on your machine</div></div>
+    </div>
+
+    <h3 id="quickstart">Quickstart</h3>
+    <p>Requires Node.js 18+. Install it as a dev dependency and download Playwright's Chromium once:</p>
+    <pre data-lang="bash"><code>npm install -D shotverdict
+npx playwright install chromium   # one-time browser download</code></pre>
+    <p>Or run it without installing. Start your app first — ShotVerdict checks a live URL (localhost or deployed), it does not start your dev server:</p>
+    <pre data-lang="bash"><code>npx shotverdict check http://localhost:3000</code></pre>
+    <p>A clean page prints <code>No findings. Clean.</code> and exits 0. A broken page exits 1 and writes a report (default directory <code>shotverdict-report/</code>):</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Output</th><th>What it is</th></tr></thead>
+      <tbody>
+        <tr><td>terminal summary</td><td>Counts by severity/check, first findings, PASS/FAIL</td></tr>
+        <tr><td><code>report.html</code></td><td>Contact sheet: every finding with its annotated crop, measured values, fix hint</td></tr>
+        <tr><td><code>evidence.json</code></td><td>Machine-readable findings for agents and CI tooling</td></tr>
+        <tr><td><code>screenshots/*.png</code></td><td>Annotated crops (red/amber box + label around the element)</td></tr>
+      </tbody>
+    </table></div>
+    <p>Real output from checking the repo's deliberately broken demo fixture (trimmed):</p>
+    <pre data-lang="text"><code>$ shotverdict check http://localhost:3000/broken-all.html
+ShotVerdict checked 1 route(s) x 4 render(s) (phone/desktop x light/dark by default).
+  20 error(s), 18 warning(s), 0 info.
+  By check: console-error: 8, horizontal-overflow: 4, text-clipped: 4,
+    text-overflow: 4, contrast: 4, overlap: 4, broken-image: 4,
+    stretched-image: 4, tap-target: 2
+  [error] horizontal-overflow ... (phone 390x844, light) #culprit
+      Element extends 172px beyond the 390px viewport, causing
+      horizontal page scroll (page is 562px wide).
+  [error] contrast ... (phone 390x844, light) #low-contrast
+      Text "This faint text fails WCAG AA contrast." has contrast 2:1
+      (#b6b6b6 on #ffffff), below WCAG AA 4.5:1 for normal text.
+  [warn] tap-target ... (phone 390x844, light) #tiny-button
+      Tap target is 28x28px on a 390px-wide viewport; minimum
+      recommended is 44x44px.
+  ... and 18 more (see report).
+Result: FAIL (error-severity findings present)</code></pre>
+    <div class="note"><p><strong>Your AI built it in English. ShotVerdict checks it in every script.</strong> The wedge is complex-script visual QA: tofu/missing-glyph detection, line-height clipping of stacked marks, and a text-expansion mode that simulates longer translations before they exist. See <a href="#complex-scripts">Complex scripts</a>.</p></div>
+  </section>
+
+  <section id="checks">
+    <h2>Checks reference</h2>
+    <p>Eleven checks run on every render. Severities below are the defaults — any check can be promoted, demoted or turned <code>"off"</code> with <a href="#config"><code>severityOverrides</code></a> in the config file. Every finding carries the route, viewport, theme, a CSS selector, measured values and a fix hint, plus an annotated screenshot crop unless <code>--no-screenshots</code> is passed.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Check</th><th>What it catches</th><th>Default severity</th></tr></thead>
+      <tbody>
+        <tr><td><a class="cell-link" href="#check-horizontal-overflow"><code>horizontal-overflow</code></a></td><td>Page scrolls sideways, naming the element that sticks out and by how many px</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-text-clipped"><code>text-clipped</code></a></td><td>Text cut off by a fixed-height <code>overflow: hidden</code> container (ellipsis/line-clamp respected)</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-text-overflow"><code>text-overflow</code></a></td><td>Text that does not fit its button, link, or card</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-contrast"><code>contrast</code></a></td><td>Text below WCAG AA (4.5:1 normal, 3:1 large), computed per theme</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-tap-target"><code>tap-target</code></a></td><td>Interactive elements under 44×44px at phone width (inline-in-sentence links exempt)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-overlap"><code>overlap</code></a></td><td>Interactive elements overlapping enough to steal each other's taps</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-broken-image"><code>broken-image</code></a></td><td><code>&lt;img&gt;</code> that failed to load</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-stretched-image"><code>stretched-image</code></a></td><td>Image rendered out of its natural aspect ratio (object-fit cover/contain respected)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-tofu-glyph"><code>tofu-glyph</code></a></td><td>Complex-script characters rendering as tofu boxes (□) because no font in the stack has the glyph</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-line-clipping"><code>line-clipping</code></a></td><td>Stacked marks (Myanmar kinzi, Thai tone marks…) taller than the line box, clipped or colliding</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-console-error"><code>console-error</code></a></td><td>Console errors and uncaught exceptions during load</td><td><span class="sev sev-warn">warn</span></td></tr>
+      </tbody>
+    </table></div>
+    <p>Every check ships with fixture pages in the repo: an intentionally broken page it must catch, and clean pages it must stay silent on across all 4 renders. False positives kill QA tools, so the clean-fixture gate is part of the test suite, not a promise.</p>
+
+    <article class="check" id="check-horizontal-overflow">
+      <h3><code>horizontal-overflow</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>Triggers when</strong> the page is wider than the viewport and scrolls sideways. The finding names the leaf-most element(s) that stick out — up to 5 — and by how many px, instead of just reporting that the page scrolls. Elements inside a horizontally scrollable or clipped ancestor that fits the viewport are not blamed, and if the overflow is fully explained by elements you explicitly ignored, the check stays silent.</p>
+      <p><strong>Fix:</strong> give the element <code>max-width: 100%</code>, allow it to wrap/shrink (<code>min-width: 0</code> in flex/grid), or clip it in a container with <code>overflow-x: hidden</code>. When no single element sticks out, look for <code>100vw</code> widths (which include the scrollbar), negative margins, or un-wrapped long content.</p>
+    </article>
+
+    <article class="check" id="check-text-clipped">
+      <h3><code>text-clipped</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>Triggers when</strong> text content is more than 3px taller than its container and the container hides the excess with <code>overflow-y: hidden</code> or <code>clip</code> — for example a fixed-height paragraph silently cutting off its last lines. Intentional truncation is respected: <code>text-overflow: ellipsis</code> with <code>white-space: nowrap</code>, <code>-webkit-line-clamp</code>, and scrollable (<code>overflow-y: auto/scroll</code>) containers are not flagged. Tight line-height clipping stacked marks is reported once as <code>line-clipping</code> instead, when that fully explains the overflow.</p>
+      <p><strong>Fix:</strong> remove the fixed height, increase line-height headroom, or use an intentional ellipsis/line-clamp if truncation is by design.</p>
+    </article>
+
+    <article class="check" id="check-text-overflow">
+      <h3><code>text-overflow</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>Triggers when</strong> text does not fit its button, link, label, summary, or card-like element (including <code>role="button"</code>/<code>link</code>/<code>tab</code>/<code>menuitem</code> and class names containing card/btn/button/chip/badge/tag/pill): the content needs more width or height than the box provides, by more than 3px. The finding reports both sizes, e.g. content needing 267px in a 110px button. Ellipsis and line-clamp truncation are respected here too.</p>
+      <p><strong>Fix:</strong> let the label wrap, remove the fixed width/height, shrink the font, or shorten the text. Check longer translations too — see <a href="#expansion">text-expansion mode</a>.</p>
+    </article>
+
+    <article class="check" id="check-contrast">
+      <h3><code>contrast</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>Triggers when</strong> text contrast against its effective background is below WCAG AA: 4.5:1 for normal text, 3:1 for large text (≥24px, or ≥18.66px at weight 700+). It is computed separately in light and dark, compositing translucent backgrounds up the ancestor chain and applying element opacity — so white-on-white in dark mode is caught even when light mode is fine. Decorative <code>aria-hidden</code> text and disabled controls are exempt, and text over images/gradients is skipped rather than guessed (see <a href="#faq">limits</a>).</p>
+      <p><strong>Fix:</strong> darken the text or lighten the background (or the reverse in dark mode) until it reaches the required ratio. Check both themes.</p>
+    </article>
+
+    <article class="check" id="check-tap-target">
+      <h3><code>tap-target</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>Triggers when</strong> an interactive element (link, button, input, select, textarea, summary, or an element with an interactive role/tabindex) is under 44×44px on a viewport 600px wide or narrower — the phone render by default. Links inline within a sentence of text are exempt (the WCAG exception), as is a small checkbox/radio inside a label that is itself at least 44×44px.</p>
+      <p><strong>Fix:</strong> add padding (not just font-size) until the hit area is at least 44×44px, or space targets further apart.</p>
+    </article>
+
+    <article class="check" id="check-overlap">
+      <h3><code>overlap</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>Triggers when</strong> two interactive elements overlap by more than 8px in both dimensions and the overlap covers at least 15% of the smaller element — enough for one to steal taps from the other. Ancestor/descendant pairs and <code>pointer-events: none</code> elements are not flagged.</p>
+      <p><strong>Fix:</strong> separate them with margin/gap. If the overlay is intentional (a badge on an avatar, a floating action button), add it to <code>ignoreSelectors</code> in the config and say why.</p>
+    </article>
+
+    <article class="check" id="check-broken-image">
+      <h3><code>broken-image</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>Triggers when</strong> an <code>&lt;img&gt;</code> finished loading with a natural width of 0 — the file 404'd, the path is wrong, or the format failed to decode. The finding includes the resolved <code>src</code>, rendered size and alt text. Note a 404 image is also logged by the browser, so it is reported twice by design: once here and once as <code>console-error</code>.</p>
+      <p><strong>Fix:</strong> fix the <code>src</code> path, or remove the <code>img</code>. Check case-sensitivity and that the file is actually deployed.</p>
+    </article>
+
+    <article class="check" id="check-stretched-image">
+      <h3><code>stretched-image</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>Triggers when</strong> a loaded raster image is rendered more than 8% away from its natural aspect ratio (and rendered at least 8×8px). SVG images are skipped, and any <code>object-fit</code> other than <code>fill</code> — <code>cover</code>, <code>contain</code> and friends — is respected as intentional cropping.</p>
+      <p><strong>Fix:</strong> set <code>height: auto</code> (or <code>width: auto</code>), or use <code>object-fit: cover</code> if cropping to fill the box is intended.</p>
+    </article>
+
+    <article class="check" id="check-tofu-glyph">
+      <h3><code>tofu-glyph</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>Triggers when</strong> complex-script characters render as tofu boxes (□) because no font in the element's stack — including fallback — has the glyph. Covers Myanmar, Thai, Khmer, Lao, Arabic, Devanagari and Ethiopic; Latin, digits and emoji are never tested. The finding lists the missing characters with code points (e.g. <code>U+1000</code>), the script, and the font stack. How it is measured, and its honest font limit, are in <a href="#complex-scripts">Complex scripts</a>.</p>
+      <p><strong>Fix:</strong> ship a real webfont for that script (e.g. Noto Sans Myanmar / Padauk) and make sure it actually loads — do not rely on system fallback, which user devices may not have.</p>
+    </article>
+
+    <article class="check" id="check-line-clipping">
+      <h3><code>line-clipping</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>Triggers when</strong> stacked-mark text (Myanmar kinzi, Thai vowels/tone marks, Khmer subscripts, Devanagari matras, Arabic harakat…) has glyph ink taller than its computed line-height — excess of at least 3px and ink more than 8% taller than the line box — so marks are clipped by overflow or collide with adjacent lines. Myanmar at <code>line-height: 1.0</code> needs roughly 1.35× the font size just for the marks. <code>line-height: normal</code> is trusted, because the browser derived it from the font.</p>
+      <p><strong>Fix:</strong> raise line-height for complex-script text (1.6–1.8 is a safe range for Myanmar/Thai), and avoid <code>overflow: hidden</code> on the text container.</p>
+    </article>
+
+    <article class="check" id="check-console-error">
+      <h3><code>console-error</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>Triggers when</strong> the page logs a console error or throws an uncaught exception during load. The page is auto-scrolled once to trigger lazy loading, then checked at the top, so errors from lazy-loaded content are included.</p>
+      <p><strong>Fix:</strong> fix the underlying error. If the only console errors are 404 assets already reported as <code>broken-image</code>, turning this check <code>"off"</code> in <code>severityOverrides</code> is a reasonable, explicit choice.</p>
+    </article>
+  </section>
+
+  <section id="usage">
+    <h2>Usage / CLI</h2>
+    <pre data-lang="bash"><code># Check one page (4 renders: phone/desktop x light/dark)
+shotverdict check http://localhost:3000
+
+# Check several routes from shotverdict.config.json
+shotverdict check
+
+# Options
+shotverdict check https://example.com --out ./qa-report
+shotverdict check http://localhost:3000 --viewport phone:390x844 --theme dark
+shotverdict check http://localhost:3000 --ignore ".marquee" --ignore "#cookie-banner"
+shotverdict check http://localhost:3000 --expand 40        # +40% text length
+shotverdict check http://localhost:3000 --fail-on warn     # warnings fail too
+shotverdict check http://localhost:3000 --no-screenshots   # faster, no crops
+shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json
+shotverdict check http://localhost:3000 --baseline shotverdict-baseline.json
+shotverdict check http://localhost:3000 --sarif shotverdict.sarif
+shotverdict mcp                                            # MCP server (stdio)</code></pre>
+    <p>A URL without a scheme is forgiving: <code>localhost:3000</code> is treated as <code>http://localhost:3000</code>. When config routes exist, they resolve against the CLI URL if one is given, otherwise against <code>baseUrl</code> in the config. CLI flags win over config values; <code>--ignore</code> selectors are added to the config's <code>ignoreSelectors</code>.</p>
+
+    <h3>Commands</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>shotverdict check &lt;url&gt; [options]</code></td><td>Check one URL (or the config routes resolved against it)</td></tr>
+        <tr><td><code>shotverdict check [options]</code></td><td>Check the URL/routes from <code>shotverdict.config.json</code></td></tr>
+        <tr><td><code>shotverdict mcp [--config &lt;path&gt;]</code></td><td><a href="#mcp">MCP server</a> over stdio for coding agents (tools: <code>shotverdict_check</code>, <code>shotverdict_doctor</code>)</td></tr>
+        <tr><td><code>shotverdict --help</code></td><td>Show help (also <code>-h</code>, <code>help</code>, and <code>check --help</code>)</td></tr>
+        <tr><td><code>shotverdict --version</code></td><td>Show version (also <code>-v</code>, <code>version</code>)</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3><code>check</code> options</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Flag</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>--config &lt;path&gt;</code></td><td>Config file (default: <code>./shotverdict.config.json</code> if present). An explicit path that does not exist is an error.</td></tr>
+        <tr><td><code>--out &lt;dir&gt;</code></td><td>Report directory (default: from config <code>outputDir</code>, else <code>./shotverdict-report</code>)</td></tr>
+        <tr><td><code>--viewport &lt;spec&gt;</code></td><td>Viewport <code>WxH</code> or <code>name:WxH</code>, e.g. <code>phone:390x844</code>. Repeatable; replaces the default phone+desktop pair.</td></tr>
+        <tr><td><code>--theme &lt;theme&gt;</code></td><td><code>light</code> or <code>dark</code>. Repeatable; replaces the default light+dark pair.</td></tr>
+        <tr><td><code>--ignore &lt;selector&gt;</code></td><td>CSS selector subtree to exclude from all DOM checks. Repeatable; added to config <code>ignoreSelectors</code>.</td></tr>
+        <tr><td><code>--expand &lt;percent&gt;</code></td><td>Also render with visible text lengthened by this percent (0–200; e.g. <code>--expand 40</code> simulates longer translations). Findings are tagged as expansion. See <a href="#expansion">text-expansion mode</a>.</td></tr>
+        <tr><td><code>--fail-on &lt;level&gt;</code></td><td>Exit 1 on findings at or above: <code>error</code> (default), <code>warn</code>, or <code>never</code></td></tr>
+        <tr><td><code>--baseline &lt;file&gt;</code></td><td>Only findings NOT in this <a href="#baseline">baseline file</a> count toward the exit code; known findings are reported as baselined</td></tr>
+        <tr><td><code>--write-baseline &lt;file&gt;</code></td><td>Record the current findings as a baseline file and exit 0 (adopt on an existing app, then gate on <code>--baseline</code>)</td></tr>
+        <tr><td><code>--sarif &lt;file&gt;</code></td><td>Also write <a href="#sarif">SARIF 2.1.0</a> results (GitHub code scanning) to this file</td></tr>
+        <tr><td><code>--no-screenshots</code></td><td>Skip annotated screenshot crops (faster)</td></tr>
+        <tr><td><code>--help</code></td><td>Show help</td></tr>
+        <tr><td><code>--version</code></td><td>Show version</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Exit codes and <code>--fail-on</code></h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Exit code</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>0</code></td><td>No findings at or above the <code>--fail-on</code> level. Also returned after <code>--write-baseline</code> records a baseline, and always (for findings) with <code>--fail-on never</code>.</td></tr>
+        <tr><td><code>1</code></td><td>Findings found at or above the <code>--fail-on</code> level — gate your merge on this. With a baseline, only <em>new</em> findings count.</td></tr>
+        <tr><td><code>2</code></td><td>Usage or runtime error — for example an unknown flag, a missing config file, or every render failing to load (is the server running and the URL reachable?).</td></tr>
+      </tbody>
+    </table></div>
+    <p><code>--fail-on error</code> (the default) fails only on error-severity findings; warnings are reported but pass. <code>--fail-on warn</code> makes warnings fail too. <code>--fail-on never</code> always exits 0 for findings — useful while adopting, though <a href="#baseline">baseline mode</a> is usually the better ramp because new breakage still fails. Info-severity findings (only reachable via <code>severityOverrides</code>) never fail the run.</p>
+
+    <h3>Programmatic use</h3>
+    <pre data-lang="js"><code>const { runChecks } = require('shotverdict');
+
+const result = await runChecks({
+  targets: ['http://localhost:3000'],
+  viewports: [{ name: 'phone', width: 390, height: 844 }],
+  themes: ['light', 'dark'],
+  expandPercent: 40, // optional text-expansion renders
+});
+console.log(result.summary, result.findings);</code></pre>
+    <p><code>runChecks</code> also accepts <code>ignoreSelectors</code>, <code>severityOverrides</code>, <code>screenshotDir</code> (omit to skip crops), <code>timeoutMs</code> (navigation timeout per page, default 30000) and an <code>onProgress</code> callback.</p>
+  </section>
+
+  <section id="config">
+    <h2>Configuration</h2>
+    <p>An optional <code>shotverdict.config.json</code> in the working directory. Point at a different file with <code>--config &lt;path&gt;</code>. CLI flags win over config values.</p>
+    <pre data-lang="json"><code>{
+  "baseUrl": "http://localhost:3000",
+  "routes": ["/", "/pricing", "/docs"],
+  "viewports": [
+    { "name": "phone", "width": 390, "height": 844 },
+    { "name": "desktop", "width": 1280, "height": 800 }
+  ],
+  "themes": ["light", "dark"],
+  "ignoreSelectors": [".marquee", "#cookie-banner"],
+  "severityOverrides": { "tap-target": "error", "console-error": "off" },
+  "expandPercent": 40,
+  "failOn": "error",
+  "baseline": "shotverdict-baseline.json",
+  "sarif": "shotverdict.sarif",
+  "outputDir": "shotverdict-report"
+}</code></pre>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>baseUrl</code></td><td>string</td><td>Base URL that relative <code>routes</code> resolve against. With no routes, the base URL itself is checked.</td></tr>
+        <tr><td><code>routes</code></td><td>string[]</td><td>Routes to check: paths like <code>"/pricing"</code> (resolved against the CLI URL or <code>baseUrl</code>) or absolute URLs.</td></tr>
+        <tr><td><code>viewports</code></td><td>object[]</td><td><code>{ "name", "width", "height" }</code> list. Default: phone 390×844 and desktop 1280×800.</td></tr>
+        <tr><td><code>themes</code></td><td>string[]</td><td><code>"light"</code> and/or <code>"dark"</code>. Default: both.</td></tr>
+        <tr><td><code>ignoreSelectors</code></td><td>string[]</td><td>CSS selectors whose whole subtrees are excluded from all DOM checks — use for intentional design (marquees, clipped hero art, floating action buttons). <code>--ignore</code> adds to this list.</td></tr>
+        <tr><td><code>severityOverrides</code></td><td>object</td><td>Per-check severity: <code>"error"</code>, <code>"warn"</code>, <code>"info"</code>, or <code>"off"</code> to disable a check. Keys are the <a href="#checks">check ids</a>.</td></tr>
+        <tr><td><code>expandPercent</code></td><td>number</td><td>Also render every route with visible text lengthened by this percent (0–200; 0 or omitted disables). Config equivalent of <code>--expand</code>.</td></tr>
+        <tr><td><code>failOn</code></td><td>string</td><td><code>"error"</code> (default), <code>"warn"</code> or <code>"never"</code> — lowest severity that makes the CLI exit 1.</td></tr>
+        <tr><td><code>outputDir</code></td><td>string</td><td>Where <code>report.html</code> / <code>evidence.json</code> / screenshots are written. Default <code>shotverdict-report</code>.</td></tr>
+        <tr><td><code>baseline</code></td><td>string</td><td>Path to a <a href="#baseline">baseline file</a>; only findings NOT in it count toward the exit code. Config equivalent of <code>--baseline</code>.</td></tr>
+        <tr><td><code>writeBaseline</code></td><td>string</td><td>Write the current findings as a baseline to this path and exit 0. Config equivalent of <code>--write-baseline</code>.</td></tr>
+        <tr><td><code>sarif</code></td><td>string</td><td>Also write <a href="#sarif">SARIF 2.1.0</a> results to this path. Config equivalent of <code>--sarif</code>.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="note"><p>Intentional design can look like a bug: off-canvas drawers, floating action buttons over content, badges on avatars, open dropdowns. That is what <code>ignoreSelectors</code> and <code>severityOverrides</code> are for — exclude explicitly and say why, rather than loosening a check for everything.</p></div>
+  </section>
+
+  <section id="complex-scripts">
+    <h2>Complex scripts</h2>
+    <p>Most visual QA tools are built and tested in English. ShotVerdict's wedge is the scripts where layout breaks differently: stacked marks above and below the baseline, glyphs missing from the font stack, and translations that run far longer than the English original.</p>
+    <div class="script-sample" aria-label="Complex script samples">
+      <p lang="my">မြန်မာစာ — kinzi and stacked marks need vertical room.</p>
+      <p lang="th">ภาษาไทย — vowels and tone marks stack above and below.</p>
+      <p lang="ar">العربية — Arabic script, right to left.</p>
+    </div>
+
+    <h3><code>tofu-glyph</code>: missing glyphs, measured by pixels</h3>
+    <p>Covers <strong>Myanmar, Thai, Khmer, Lao, Arabic, Devanagari and Ethiopic</strong>. For each distinct character it renders the glyph on a canvas in the element's own font stack and compares the pixels with U+FFFF (which no font has, so it draws the <code>.notdef</code> box). Pixel-identical — or completely blank — means no font in the fallback chain has that character and users see □. If any fallback font supplies the glyph, the pixels differ and the character passes, exactly as it renders on the page. Latin, digits and emoji are never tested. Combining marks are tested via their base character, and at most 300 distinct glyphs are tested per render.</p>
+    <div class="note"><p><strong>Honest limit — tofu detection measures the checking machine's font fallback.</strong> If the check runs somewhere with full system fonts, a missing webfont is silently covered by fallback and passes — but a user device without those fonts still sees □. Ship a real complex-script webfont; don't rely on fallback. Running the check in a minimal CI container is actually the stricter, more honest environment for this check.</p></div>
+
+    <h3><code>line-clipping</code>: stacked marks vs the line box</h3>
+    <p>Measures the real glyph ink height of stacked-mark text (canvas <code>actualBoundingBoxAscent/Descent</code>) against the computed line-height. Myanmar at <code>line-height: 1.0</code> needs ~1.35× the font size just for the marks; the check flags the shortfall in px and suggests 1.6–1.8. It is a measurement, not a screenshot diff: flagged only when the excess is ≥3px and the ink is more than 8% taller than the line height, and only for stacked-mark complex-script text. <code>line-height: normal</code> is trusted (the browser derived it from the font).</p>
+
+    <h3 id="expansion">Text-expansion mode</h3>
+    <p><code>--expand 40</code> (or <code>"expandPercent": 40</code> in config) renders every route a second time with all visible text lengthened by ~40% — each text node padded deterministically with its own words — and runs the same checks. Findings from those renders are tagged <code>+40% text expansion</code> in the terminal, the HTML report and <code>evidence.json</code> (<code>expansionPercent</code>). It catches the nav that fits in English and pushes the page sideways in German or Myanmar, before the translation exists. Code blocks are not expanded.</p>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --expand 40</code></pre>
+    <p>Expansion is pseudo-localization, not translation: text is padded with its own words to the target length. It proves layout headroom, not that real translated strings fit. Findings tagged <code>expansionPercent</code> mean the layout breaks when strings get longer — make nav/buttons wrap, shrink, or truncate intentionally instead of overflowing.</p>
+  </section>
+
+  <section id="baseline">
+    <h2>Baseline mode</h2>
+    <p>Adopt ShotVerdict on an existing app that already has findings you cannot fix today. Record them once, then gate on <em>new</em> findings only:</p>
+    <pre data-lang="bash"><code># 1. Record today's findings as the baseline (exits 0). Commit this file.
+shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json
+
+# 2. From now on, only findings NOT in the baseline fail the run.
+shotverdict check http://localhost:3000 --baseline shotverdict-baseline.json</code></pre>
+    <p>A finding's fingerprint is check + route path + viewport + theme + expansion percent + selector — deliberately <strong>not</strong> the measured values, so a known overflow growing from 172px to 201px stays baselined, while a new element breaking (or the same check on a new route/viewport/theme) is new and fails. The route origin is ignored, so a baseline written against <code>localhost:3000</code> matches CI serving on another port. Matching is count-aware: if the baseline holds 2 occurrences of a fingerprint and a run produces 3, the third is new.</p>
+    <p>Baselined findings are still reported (tagged <code>(baselined)</code> in the terminal, <code>"baselined": true</code> in <code>evidence.json</code>), and baseline entries that no longer occur are reported as stale so you can refresh the file after fixing things. <code>--baseline</code>, <code>--write-baseline</code> and <code>--sarif</code> also work from config (<code>"baseline"</code>, <code>"writeBaseline"</code>, <code>"sarif"</code>), from the <a href="#mcp">MCP tool</a>, and from the <a href="#github-action">GitHub Action</a>.</p>
+    <div class="note"><p>Baseline mode is an adoption ramp, not a hiding place: a finding in the baseline is still a real defect on a real phone. Shrink the file over time. And because fingerprints are identity, not severity, a baselined finding that gets worse (bigger overflow, lower contrast) still passes, while a selector change (renamed id/class) makes a known finding look new. Review baseline diffs like code.</p></div>
+  </section>
+
+  <section id="sarif">
+    <h2>SARIF output</h2>
+    <p><code>--sarif shotverdict.sarif</code> (or <code>"sarif"</code> in config, the MCP tool's <code>sarif</code> argument, or the action's <code>sarif</code> input) writes <strong>SARIF 2.1.0</strong> for GitHub code scanning and other SARIF consumers: one rule per check type present in the run, one result per finding with level (<code>error</code>/<code>warning</code>/<code>note</code>), the route as the location, viewport/theme/selector/measured values in <code>properties</code>, and a stable <code>partialFingerprints</code> hash for deduplication across runs. Baselined findings are included with an external suppression rather than dropped.</p>
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v0.3.0
+        with:
+          url: http://localhost:3000
+          sarif: shotverdict.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: shotverdict.sarif
+          category: shotverdict</code></pre>
+    <div class="note"><p><strong>Honest limit:</strong> locations identify the checked <strong>route</strong> (e.g. <code>pricing</code>; the root route becomes <code>index</code>), not a source file — ShotVerdict measures a rendered page and does not know which source line produced an element. Alerts appear in the Security tab, but PR diff annotations may not attach to a file. The CSS selector rides along as the logical location and in <code>properties</code>.</p></div>
+  </section>
+
+  <section id="mcp">
+    <h2>MCP server</h2>
+    <p><code>shotverdict mcp</code> runs a Model Context Protocol server over stdio (newline-delimited JSON-RPC, implemented directly — no extra dependency), so a coding agent can call the checks as a tool instead of shelling out and parsing terminal output. The app under test must already be running — the MCP server checks URLs, it does not start your dev server.</p>
+
+    <h3><code>shotverdict_check</code></h3>
+    <p>Runs the checks and returns a verdict (<code>pass</code> / <code>fail</code> / <code>incomplete</code> when some renders failed to load / <code>error</code> when every render failed), the summary counts, findings with selector/measured values/fix hint, and evidence paths (<code>report.html</code>, <code>evidence.json</code>, annotated crops). At most 100 findings are returned inline; the full list is always in <code>evidence.json</code>.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Argument</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>url</code></td><td>Base URL of the running app, e.g. <code>http://localhost:3000</code>. Optional if config provides <code>baseUrl</code> + <code>routes</code>.</td></tr>
+        <tr><td><code>routes</code></td><td>Routes to check: paths like <code>"/pricing"</code> resolved against <code>url</code>, or absolute URLs. Overrides config routes.</td></tr>
+        <tr><td><code>viewports</code></td><td><code>"phone:390x844"</code> / <code>"390x844"</code> strings or <code>{name, width, height}</code> objects. Default phone+desktop.</td></tr>
+        <tr><td><code>themes</code></td><td>Array of <code>"light"</code> / <code>"dark"</code>. Default both.</td></tr>
+        <tr><td><code>expand</code></td><td>Also render with visible text lengthened by this percent (e.g. 40). 0/omitted disables.</td></tr>
+        <tr><td><code>ignoreSelectors</code></td><td>CSS selectors whose subtrees are excluded (intentional design).</td></tr>
+        <tr><td><code>configPath</code></td><td>Path to <code>shotverdict.config.json</code>. Default: <code>./shotverdict.config.json</code> if present.</td></tr>
+        <tr><td><code>baseline</code></td><td>Baseline file path. Known findings are reported as baselined; only new findings fail the verdict.</td></tr>
+        <tr><td><code>sarif</code></td><td>Also write SARIF 2.1.0 results to this path.</td></tr>
+        <tr><td><code>outDir</code></td><td>Report directory for <code>report.html</code>/<code>evidence.json</code>/screenshots. Default <code>shotverdict-report</code>.</td></tr>
+        <tr><td><code>screenshots</code></td><td>Write annotated screenshot crops (default true).</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3><code>shotverdict_doctor</code></h3>
+    <p>Reports Node, Playwright and Chromium versions (Chromium is actually launched to prove it works), the ShotVerdict version, platform, working directory, and whether a <code>shotverdict.config.json</code> was found (and whether it parses). Accepts an optional <code>configPath</code>. Call it first if checks cannot run.</p>
+
+    <h3>Register it with your agent</h3>
+    <p>Claude Code — <code>.mcp.json</code> in your project, or <code>claude mcp add shotverdict -- npx shotverdict mcp</code>:</p>
+    <pre data-lang="json"><code>{
+  "mcpServers": {
+    "shotverdict": {
+      "command": "npx",
+      "args": ["shotverdict", "mcp"]
+    }
+  }
+}</code></pre>
+    <p>Cursor (<code>.cursor/mcp.json</code>) uses the same shape:</p>
+    <pre data-lang="json"><code>{
+  "mcpServers": {
+    "shotverdict": {
+      "command": "npx",
+      "args": ["shotverdict", "mcp"]
+    }
+  }
+}</code></pre>
+    <p>The server reads <code>./shotverdict.config.json</code> from its working directory when present (routes, ignore selectors, baseline, …); pass <code>--config &lt;path&gt;</code> to <code>shotverdict mcp</code> to point it elsewhere.</p>
+    <div class="note"><p><strong>Honest limit:</strong> requests are handled one at a time in arrival order, so a long check delays later requests (including ping) until it finishes. And the server checks an already-running app — it does not start your dev server.</p></div>
+  </section>
+
+  <section id="github-action">
+    <h2>GitHub Action</h2>
+    <p>Gate pull requests on visual QA. Start your app however you normally do, then run the action:</p>
+    <pre data-lang="yaml"><code>name: Visual QA
+on: [pull_request]
+
+jobs:
+  shotverdict:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # Start your app however you normally do, e.g.:
+      - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
+      - uses: hidecard/shotverdict@v0.3.0
+        with:
+          url: http://localhost:3000
+          expand: '40'        # optional: also check +40% text length
+          fail-on: error      # error (default) | warn | never
+          # baseline: shotverdict-baseline.json   # optional: only new findings fail
+          # sarif: shotverdict.sarif              # optional: SARIF for code scanning</code></pre>
+    <p>The action installs ShotVerdict from its own checkout, installs Playwright Chromium, runs the check, writes a findings table to the job summary, and uploads <code>report.html</code> + <code>evidence.json</code> + annotated crops as the <code>shotverdict-report</code> artifact — even when the check fails. The job then fails with the check's exit code.</p>
+
+    <h3>Inputs</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Input</th><th>Default</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>url</code></td><td>—</td><td>URL to check (e.g. <code>http://localhost:3000</code>). Optional when a config file with <code>baseUrl</code>/<code>routes</code> is used; config routes resolve against this URL when both are given.</td></tr>
+        <tr><td><code>config</code></td><td>—</td><td>Path to a <code>shotverdict.config.json</code> (routes, viewports, themes, ignore selectors, severity overrides)</td></tr>
+        <tr><td><code>expand</code></td><td>—</td><td>Also render with visible text lengthened by this percent (e.g. <code>40</code>). Empty or 0 disables.</td></tr>
+        <tr><td><code>fail-on</code></td><td><code>error</code></td><td>Fail the job on findings at or above this severity: <code>error</code>, <code>warn</code>, or <code>never</code></td></tr>
+        <tr><td><code>baseline</code></td><td>—</td><td>Path to a baseline file. When set, only findings NOT in the baseline fail the job; known findings are reported as baselined. Create one with <code>shotverdict check &lt;url&gt; --write-baseline &lt;file&gt;</code>.</td></tr>
+        <tr><td><code>sarif</code></td><td>—</td><td>Path to also write SARIF 2.1.0 results to (e.g. <code>shotverdict.sarif</code>), for upload with <code>github/codeql-action/upload-sarif</code></td></tr>
+        <tr><td><code>report-dir</code></td><td><code>shotverdict-report</code></td><td>Directory the HTML report, <code>evidence.json</code> and screenshots are written to</td></tr>
+        <tr><td><code>node-version</code></td><td><code>22</code></td><td>Node.js version used to run ShotVerdict</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Outputs</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Output</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>report-dir</code></td><td>Directory containing <code>report.html</code> and <code>evidence.json</code></td></tr>
+        <tr><td><code>errors</code></td><td>Number of error-severity findings (only <em>new</em> ones when <code>baseline</code> is set)</td></tr>
+        <tr><td><code>warnings</code></td><td>Number of warning-severity findings (only <em>new</em> ones when <code>baseline</code> is set)</td></tr>
+      </tbody>
+    </table></div>
+    <p>With <code>baseline</code> set, the <code>errors</code>/<code>warnings</code> outputs and the job summary count only new findings, and the summary notes how many known findings were baselined. To publish results to GitHub code scanning, add the <code>sarif</code> input plus an upload step — see <a href="#sarif">SARIF output</a>.</p>
+  </section>
+
+  <section id="agent-skill">
+    <h2>Agent skill</h2>
+    <p><code>skills/shotverdict/SKILL.md</code> ships in the repo: an agent skill that tells Claude Code / Codex / Cursor-style agents to run ShotVerdict before claiming UI work is done, fix every error, and re-run until clean — reading <code>evidence.json</code> instead of guessing from a screenshot. Agents with MCP support can call the <code>shotverdict_check</code> tool instead (see <a href="#mcp">MCP server</a>).</p>
+    <p>The rule the skill teaches:</p>
+    <div class="note"><p><strong>Before you say UI work is done, run ShotVerdict, fix every error, and re-run until it exits 0.</strong> Do not claim “looks good” from a single screenshot while ShotVerdict reports errors. Warnings should be fixed or explicitly reported to the user with a reason.</p></div>
+    <h3>The fix loop</h3>
+    <ol>
+      <li>Run ShotVerdict against the running app (start the dev server first; add <code>--expand 40</code> if the UI will be translated or contains complex-script text).</li>
+      <li>Read <code>shotverdict-report/evidence.json</code> — each finding has <code>check</code>, <code>severity</code>, <code>route</code>, <code>viewport</code>, <code>theme</code>, <code>selector</code>, <code>measured</code> values, <code>fixHint</code>, and <code>screenshot</code> (annotated crop).</li>
+      <li>Fix errors in the source, using the measured values: an element overflowing by 172px, text needing 267px in a 110px button, contrast 2:1 where 4.5:1 is required. Fix the cause, not the symptom.</li>
+      <li>Re-run. Repeat until exit 0. A fix at phone width can break desktop and vice versa; the 4-render matrix catches that.</li>
+      <li>Report the final result honestly: routes checked, renders, error/warning counts before and after. If warnings remain, name them.</li>
+    </ol>
+    <p>Deliberate design (a marquee, clipped hero art, a floating action button, a badge on an avatar) goes in <code>ignoreSelectors</code> or <code>severityOverrides</code> with a stated reason — never silently ignored, and never “fixed” by breaking the design. The skill also forbids the cheats: never edit the report or evidence files to make a run look clean, never delete a check, loosen a threshold, or add a blanket ignore to pass the gate, and never add your own new breakage to the baseline.</p>
+    <p>Get the skill from the repo: <a href="https://github.com/hidecard/shotverdict/blob/main/skills/shotverdict/SKILL.md">skills/shotverdict/SKILL.md on GitHub</a>. It also ships inside the npm package under <code>skills/</code>.</p>
+  </section>
+
+  <section id="faq">
+    <h2>FAQ &amp; limits</h2>
+    <p>ShotVerdict is deliberately honest about what it cannot see. A clean report means “nothing checkable was wrong”, not “the UI is correct”.</p>
+
+    <details>
+      <summary>Does it need a baseline, a cloud account, or an API key?</summary>
+      <p>No. It needs no baseline to start, and there is no cloud, no API key and no account — screenshots never leave your machine. Baseline mode is optional, for adopting it on an app with pre-existing findings.</p>
+    </details>
+    <details>
+      <summary>Can it check a screenshot or image file?</summary>
+      <p>No. It needs a live page: screenshot-only input has no DOM to measure. ShotVerdict checks URLs (localhost or live), not image files, and it does not start your dev server.</p>
+    </details>
+    <details>
+      <summary>Which browsers does it render in?</summary>
+      <p>Chromium only for now (via Playwright). Firefox/WebKit rendering differences are not covered yet; they are on the roadmap for V0.4.</p>
+    </details>
+    <details>
+      <summary>What about canvas or WebGL apps?</summary>
+      <p>Canvas/WebGL apps have no DOM geometry to check. Elements drawn on canvas are invisible to these checks — a clean report there means “nothing checkable was wrong”, not “the UI is correct”.</p>
+    </details>
+    <details>
+      <summary>Why wasn't text over my hero image flagged for contrast?</summary>
+      <p>Contrast over images/gradients is skipped, not guessed: when the effective background cannot be determined from solid colors, the element is not flagged. Text shadows and blend modes are not modelled. Check hero text over photos yourself.</p>
+    </details>
+    <details>
+      <summary>Why is intentional design being flagged?</summary>
+      <p>Off-canvas drawers, floating action buttons over content, badges on avatars and open dropdowns can look like bugs to geometry checks. That is what <code>ignoreSelectors</code> and severity overrides are for — exclude the subtree explicitly and say why.</p>
+    </details>
+    <details>
+      <summary>Why is a 404 image reported twice?</summary>
+      <p>By design: once as <code>broken-image</code> and once as <code>console-error</code>, because the browser logs it. Turn <code>console-error</code> off in config if that is noise for you.</p>
+    </details>
+    <details>
+      <summary>Does it exercise menus, modals and hover states?</summary>
+      <p>No — state is load-time only. Menus, modals, and hover states that appear after interaction are not exercised yet; the page is auto-scrolled once to trigger lazy loading, then checked at the top. If your change is inside an interaction, still run ShotVerdict for the base page and verify the interaction separately.</p>
+    </details>
+    <details>
+      <summary>My Myanmar text passed tofu-glyph but shows □ on a user's phone. Why?</summary>
+      <p>Tofu detection measures the checking machine's font fallback. If the check runs somewhere with full system fonts, a missing webfont is silently covered by fallback and passes — but a user device without those fonts still sees □. Ship a real complex-script webfont; don't rely on fallback. Combining marks are tested via their base character, and at most 300 distinct glyphs are tested per render.</p>
+    </details>
+    <details>
+      <summary>How exact is line-clipping?</summary>
+      <p>It is a measurement, not a screenshot diff: glyph ink height vs line box, flagged only when the excess is ≥3px and the ink is more than 8% taller than the line height, and only for stacked-mark complex-script text. <code>line-height: normal</code> is trusted (the browser derived it from the font).</p>
+    </details>
+    <details>
+      <summary>Does --expand prove my translations fit?</summary>
+      <p>No. Expansion is pseudo-localization, not translation: text is padded with its own words to the target length. It proves layout headroom, not that real translated strings fit.</p>
+    </details>
+    <details>
+      <summary>What are the baseline gotchas?</summary>
+      <p>Baseline fingerprints are identity, not severity. A baselined finding that gets worse (bigger overflow, lower contrast) still passes, and a selector change (renamed id/class) makes a known finding look new. Review baseline diffs like code, and shrink the file over time.</p>
+    </details>
+    <details>
+      <summary>Why don't SARIF alerts annotate my PR diff?</summary>
+      <p>SARIF locations are routes, not source files: ShotVerdict measures a rendered page and does not know which source line produced an element. Code-scanning alerts list in the Security tab but may not annotate PR diffs. The selector is included as the logical location and in <code>properties</code>.</p>
+    </details>
+    <details>
+      <summary>Why did my MCP request wait?</summary>
+      <p>The MCP server handles one request at a time in arrival order, and checks an already-running app; it does not start your dev server, and a long check delays later requests (including ping) until it finishes.</p>
+    </details>
+    <details>
+      <summary>What is on the roadmap?</summary>
+      <p>V0.2 (complex-script checks, text expansion, GitHub Action) and V0.3 (MCP server, baseline mode, SARIF) are done. V0.4: Firefox/WebKit renders. V1.0: Flutter support via golden-test screenshots + semantics tree, and Storybook mode.</p>
+    </details>
+
+    <h3>Development</h3>
+    <pre data-lang="bash"><code>npm install
+npx playwright install chromium
+npm run build
+npm test        # builds, serves fixtures locally, runs the full suite</code></pre>
+    <p>Fixtures live in <code>fixtures/</code> (<code>broken-*.html</code>, <code>clean*.html</code>); tests in <code>test/</code> prove each check catches its broken fixture and stays silent on the clean ones. This documentation site is plain HTML/CSS/JS in <code>docs/</code> — zero build step, zero external CDN or fonts — and is itself checked with ShotVerdict.</p>
+  </section>
+  </main>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <p><strong>ShotVerdict v0.3.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+      <a href="#home">Back to top</a>
+    </nav>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
