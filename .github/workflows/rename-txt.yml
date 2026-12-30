@@ -1,0 +1,16 @@
+name: rename-txt
+on: push
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename txt copies
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git ls-files '*.txt' | while read f; do git mv -f "$f" "${f%.txt}"; done
+          git commit -m "feat: ShotVerdict v0.2.0 — complex-script checks, text expansion, GitHub Action"
+          git push
