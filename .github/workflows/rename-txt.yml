@@ -11,6 +11,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git ls-files '*.txt' | while read f; do git mv "$f" "${f%.txt}"; done
+          git ls-files '*.txt' | grep -v '^.github/' | while read f; do git mv "$f" "${f%.txt}"; done
           git commit -m "feat: ShotVerdict v0.1.0 — visual QA CLI for AI-built apps"
           git push
