@@ -1,6 +1,6 @@
 ---
 name: shotverdict
-description: Visual QA gate for web UI work. Run ShotVerdict before claiming any page, component, or layout change is done; fix every error-severity finding and re-run until clean. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion mode, console errors.
+description: Visual QA gate for web UI work (ShotVerdict v0.3.0, CLI or MCP). Run ShotVerdict before claiming any page, component, or layout change is done; fix every error-severity finding and re-run until clean. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion mode, console errors.
 ---
 
 # ShotVerdict: prove the UI, don't eyeball it
@@ -36,6 +36,18 @@ npx shotverdict check http://localhost:3000 --expand 40
   `routes`, then run `npx shotverdict check` with no URL.
 - Exit codes: `0` clean, `1` error findings present, `2` page/config problem
   (check the server is actually running before debugging anything else).
+
+## MCP (preferred when available)
+
+If the `shotverdict_check` MCP tool is available, call it instead of
+shelling out: `shotverdict_check({ url, routes?, viewports?, themes?,
+expand? })` returns a verdict (`pass`/`fail`/`incomplete`/`error`),
+findings with selectors/measured values/fix hints, and evidence paths.
+Fix every error and re-call until verdict is `pass`. If the tool errors
+or the browser will not launch, call `shotverdict_doctor` and report
+what it says (Node/Playwright/Chromium/config status). The app must
+already be running; the MCP server does not start your dev server.
+Register it with `npx shotverdict mcp` (stdio) if it is not configured.
 
 ## The fix loop
 
@@ -79,6 +91,19 @@ to `ignoreSelectors` in `shotverdict.config.json`, or adjust
 
 Never edit the report or evidence files to make a run look clean. Never
 delete a check, loosen a threshold, or add a blanket ignore to pass the gate.
+
+## Baseline and SARIF
+
+- Adopting ShotVerdict on an app with pre-existing findings:
+  `npx shotverdict check <url> --write-baseline shotverdict-baseline.json`
+  records them (exit 0, commit the file), then
+  `--baseline shotverdict-baseline.json` fails only on NEW findings.
+  Baselined findings are still real defects — report how many remain,
+  shrink the baseline when you fix them, and never add your own new
+  breakage to the baseline to make a run pass. Refreshing the baseline
+  after fixing findings (stale entries) is fine; say that you did.
+- `--sarif shotverdict.sarif` writes SARIF 2.1.0 for GitHub code
+  scanning. Locations are routes, not source files.
 
 ## Limits to keep in mind
 
