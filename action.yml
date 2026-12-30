@@ -3,7 +3,8 @@ description: >-
   Visual QA for AI-built apps: phone + desktop, light + dark.
   Deterministic layout and complex-script checks (overflow, clipping,
   contrast, tap targets, tofu glyphs, line-height clipping) with an
-  annotated HTML report. No baseline, no cloud, no API key.
+  annotated HTML report, optional baseline mode and SARIF output.
+  No cloud, no API key.
 author: hidecard
 branding:
   icon: check-square
@@ -31,6 +32,19 @@ inputs:
     description: 'Fail the job on findings at or above this severity: error, warn, or never.'
     required: false
     default: 'error'
+  baseline:
+    description: >-
+      Path to a ShotVerdict baseline file. When set, only findings NOT
+      in the baseline fail the job; known findings are reported as
+      baselined. Create one with: shotverdict check <url> --write-baseline <file>
+    required: false
+    default: ''
+  sarif:
+    description: >-
+      Path to also write SARIF 2.1.0 results to (e.g. shotverdict.sarif),
+      for upload to GitHub code scanning with github/codeql-action/upload-sarif.
+    required: false
+    default: ''
   report-dir:
     description: Directory the HTML report, evidence.json and screenshots are written to.
     required: false
@@ -84,12 +98,16 @@ runs:
         SV_CONFIG: ${{ inputs.config }}
         SV_EXPAND: ${{ inputs.expand }}
         SV_FAIL_ON: ${{ inputs.fail-on }}
+        SV_BASELINE: ${{ inputs.baseline }}
+        SV_SARIF: ${{ inputs.sarif }}
         SV_REPORT_DIR: ${{ inputs.report-dir }}
       run: |
         args=(check)
         if [ -n "$SV_URL" ]; then args+=("$SV_URL"); fi
         if [ -n "$SV_CONFIG" ]; then args+=(--config "$SV_CONFIG"); fi
         if [ -n "$SV_EXPAND" ]; then args+=(--expand "$SV_EXPAND"); fi
+        if [ -n "$SV_BASELINE" ]; then args+=(--baseline "$SV_BASELINE"); fi
+        if [ -n "$SV_SARIF" ]; then args+=(--sarif "$SV_SARIF"); fi
         args+=(--fail-on "$SV_FAIL_ON" --out "$SV_REPORT_DIR")
         set +e
         node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"
@@ -112,11 +130,14 @@ runs:
           let errors = 0, warnings = 0;
           if (fs.existsSync(evidencePath)) {
             const evidence = JSON.parse(fs.readFileSync(evidencePath, "utf8"));
-            errors = evidence.summary.errors;
-            warnings = evidence.summary.warnings;
+            errors = evidence.baseline ? evidence.baseline.newErrors : evidence.summary.errors;
+            warnings = evidence.baseline ? evidence.baseline.newWarnings : evidence.summary.warnings;
             lines.push(
               `Checked ${evidence.summary.routes} route(s) x ${evidence.summary.renders} render(s): ` +
-              `**${errors} error(s), ${warnings} warning(s)**.`
+              `**${errors} error(s), ${warnings} warning(s)**` +
+              (evidence.baseline
+                ? ` new (${evidence.baseline.baselinedFindings} known finding(s) baselined).`
+                : `.`)
             );
             const byCheck = Object.entries(evidence.summary.byCheck)
               .sort((a, b) => b[1] - a[1]);

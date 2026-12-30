@@ -12,7 +12,18 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-export function terminalSummary(result: RunResult, reportDir?: string): string {
+export interface SummaryOptions {
+  /** Baseline file the run was compared against (only new findings fail). */
+  baselineFile?: string;
+  /** Baseline file just written from this run. */
+  wroteBaselineFile?: string;
+  /** Baseline occurrences no longer produced. */
+  staleBaselineCount?: number;
+  /** SARIF file written for this run. */
+  sarifFile?: string;
+}
+
+export function terminalSummary(result: RunResult, reportDir?: string, options: SummaryOptions = {}): string {
   const lines: string[] = [];
   const { summary } = result;
   const expansion = result.renders.find((r) => r.expansionPercent)?.expansionPercent;
@@ -39,11 +50,15 @@ export function terminalSummary(result: RunResult, reportDir?: string): string {
       .join(', ');
     lines.push(`  ${summary.errors} error(s), ${summary.warnings} warning(s), ${summary.infos} info.`);
     lines.push(`  By check: ${byCheck}`);
-    const shown = result.findings.slice(0, 20);
+    const ordered = options.baselineFile
+      ? [...result.findings.filter((f) => !f.baselined), ...result.findings.filter((f) => f.baselined)]
+      : result.findings;
+    const shown = ordered.slice(0, 20);
     for (const f of shown) {
       lines.push(
         `  [${f.severity}] ${f.check} ${f.route} (${f.viewport.name} ${f.viewport.width}x${f.viewport.height}, ${f.theme}` +
-          `${f.expansionPercent ? `, +${f.expansionPercent}% text expansion` : ''}) ${f.selector}`
+          `${f.expansionPercent ? `, +${f.expansionPercent}% text expansion` : ''}) ${f.selector}` +
+          `${f.baselined ? ' (baselined)' : ''}`
       );
       lines.push(`      ${f.message}`);
     }
@@ -51,16 +66,41 @@ export function terminalSummary(result: RunResult, reportDir?: string): string {
       lines.push(`  ... and ${result.findings.length - shown.length} more (see report).`);
     }
   }
+  const newFindings = result.findings.filter((f) => !f.baselined);
+  const newErrors = newFindings.filter((f) => f.severity === 'error').length;
+  const newWarnings = newFindings.filter((f) => f.severity === 'warn').length;
+  const baselinedCount = result.findings.length - newFindings.length;
+  if (options.wroteBaselineFile) {
+    lines.push(
+      `Baseline written: ${options.wroteBaselineFile} (${result.findings.length} finding(s) recorded; future runs with --baseline only fail on new findings).`
+    );
+  } else if (options.baselineFile) {
+    lines.push(
+      `Baseline: ${options.baselineFile} — ${baselinedCount} known (baselined), ${newFindings.length} new ` +
+        `(${newErrors} error(s), ${newWarnings} warning(s))` +
+        (options.staleBaselineCount
+          ? `; ${options.staleBaselineCount} baseline entr${options.staleBaselineCount === 1 ? 'y' : 'ies'} no longer occur (fixed — refresh with --write-baseline).`
+          : '.')
+    );
+  }
   if (reportDir) {
     lines.push(`Report: ${path.join(reportDir, 'report.html')}`);
     lines.push(`Evidence: ${path.join(reportDir, 'evidence.json')}`);
   }
+  if (options.sarifFile) lines.push(`SARIF: ${options.sarifFile}`);
+  const failingErrors = options.baselineFile || options.wroteBaselineFile ? newErrors : summary.errors;
   lines.push(
-    summary.errors > 0
-      ? 'Result: FAIL (error-severity findings present)'
-      : loadErrors > 0
-        ? 'Result: INCOMPLETE (some renders failed to load)'
-        : 'Result: PASS'
+    options.wroteBaselineFile
+      ? 'Result: PASS (baseline recorded; no findings counted against this run)'
+      : failingErrors > 0
+        ? options.baselineFile
+          ? `Result: FAIL (${newErrors} new error-severity finding(s) not in the baseline)`
+          : 'Result: FAIL (error-severity findings present)'
+        : loadErrors > 0
+          ? 'Result: INCOMPLETE (some renders failed to load)'
+          : options.baselineFile && baselinedCount > 0
+            ? `Result: PASS (no new findings; ${baselinedCount} known finding(s) baselined)`
+            : 'Result: PASS'
   );
   return lines.join('\n');
 }
@@ -161,7 +201,18 @@ ${sections.join('\n')}
 `;
 }
 
-export function writeReport(result: RunResult, outputDir: string): { htmlPath: string; jsonPath: string } {
+export interface ReportMeta {
+  baselineFile?: string;
+  wroteBaselineFile?: string;
+  staleBaselineCount?: number;
+  sarifFile?: string;
+}
+
+export function writeReport(
+  result: RunResult,
+  outputDir: string,
+  meta: ReportMeta = {}
+): { htmlPath: string; jsonPath: string } {
   fs.mkdirSync(outputDir, { recursive: true });
   const htmlPath = path.join(outputDir, 'report.html');
   const jsonPath = path.join(outputDir, 'evidence.json');
@@ -181,6 +232,20 @@ export function writeReport(result: RunResult, outputDir: string): { htmlPath: s
       loadError: r.loadError || null,
     })),
     findings: result.findings,
+    ...(meta.baselineFile || meta.wroteBaselineFile
+      ? {
+          baseline: {
+            file: meta.baselineFile || meta.wroteBaselineFile,
+            written: Boolean(meta.wroteBaselineFile),
+            newFindings: result.findings.filter((f) => !f.baselined).length,
+            newErrors: result.findings.filter((f) => !f.baselined && f.severity === 'error').length,
+            newWarnings: result.findings.filter((f) => !f.baselined && f.severity === 'warn').length,
+            baselinedFindings: result.findings.filter((f) => f.baselined).length,
+            staleEntries: meta.staleBaselineCount || 0,
+          },
+        }
+      : {}),
+    ...(meta.sarifFile ? { sarif: meta.sarifFile } : {}),
   };
   fs.writeFileSync(jsonPath, JSON.stringify(evidence, null, 2) + '\n');
   return { htmlPath, jsonPath };

@@ -48,6 +48,8 @@ export interface Finding extends RawFinding {
   expansionPercent?: number;
   /** Path of the annotated screenshot crop, relative to the report dir. */
   screenshot?: string;
+  /** Set when a baseline was applied: true = known/baselined, false = new. */
+  baselined?: boolean;
 }
 
 export interface RenderResult {
@@ -97,6 +99,15 @@ export interface ShotVerdictConfig {
   failOn?: 'error' | 'warn' | 'never';
   /** Where report.html / evidence.json / screenshots are written. */
   outputDir?: string;
+  /**
+   * Path to a baseline file (see --write-baseline). When set, only
+   * findings NOT in the baseline count toward the exit code.
+   */
+  baseline?: string;
+  /** Write the current findings as a baseline to this path (exits 0). */
+  writeBaseline?: string;
+  /** Also write SARIF 2.1.0 results to this path. */
+  sarif?: string;
 }
 
 export const DEFAULT_VIEWPORTS: Viewport[] = [

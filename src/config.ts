@@ -14,6 +14,12 @@ export interface ResolvedOptions {
   expandPercent: number;
   failOn: 'error' | 'warn' | 'never';
   outputDir: string;
+  /** Baseline file to compare against; only new findings fail. */
+  baseline?: string;
+  /** Write current findings as a baseline to this path (exits 0). */
+  writeBaseline?: string;
+  /** Also write SARIF 2.1.0 results to this path. */
+  sarif?: string;
 }
 
 export function parseExpandPercent(value: unknown, source: string): number {
@@ -47,6 +53,11 @@ export function loadConfigFile(explicitPath?: string, cwd: string = process.cwd(
     throw new Error(`${configPath} must contain a JSON object.`);
   }
   return parsed as ShotVerdictConfig;
+}
+
+export function findConfigFile(explicitPath?: string, cwd: string = process.cwd()): string | undefined {
+  const configPath = explicitPath ? path.resolve(cwd, explicitPath) : path.join(cwd, CONFIG_FILE);
+  return fs.existsSync(configPath) ? configPath : undefined;
 }
 
 function isAbsoluteUrl(value: string): boolean {
@@ -124,6 +135,10 @@ export function resolveOptions(
           ? parseFailOn(config.failOn, '"failOn" in config')
           : 'error',
     outputDir: cliOverrides.outputDir || config.outputDir || DEFAULT_REPORT_DIR,
+    baseline: cliOverrides.baseline !== undefined ? cliOverrides.baseline : config.baseline,
+    writeBaseline:
+      cliOverrides.writeBaseline !== undefined ? cliOverrides.writeBaseline : config.writeBaseline,
+    sarif: cliOverrides.sarif !== undefined ? cliOverrides.sarif : config.sarif,
   };
 }
 

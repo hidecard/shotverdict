@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 import * as path from 'path';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
+import { applyBaseline, loadBaselineFile, writeBaselineFile } from './baseline';
 import { loadConfigFile, parseExpandPercent, parseFailOn, parseViewportFlag, resolveOptions } from './config';
+import { runMcpServer } from './mcp';
 import { runChecks } from './runner';
 import { terminalSummary, writeReport } from './report';
+import { writeSarifFile } from './sarif';
 import type { Theme, Viewport } from './types';
 
 function help(): string {
@@ -13,6 +16,9 @@ Phone + desktop, light + dark. Evidence, not opinions.
 Usage:
   ${CLI_NAME} check <url> [options]
   ${CLI_NAME} check [options]          (URL/routes from ${CONFIG_FILE})
+  ${CLI_NAME} mcp [--config <path>]    MCP server over stdio for coding
+                                       agents (tools: shotverdict_check,
+                                       shotverdict_doctor)
 
 Options:
   --config <path>     Config file (default: ./${CONFIG_FILE} if present)
@@ -25,6 +31,15 @@ Options:
                       translations); findings are tagged as expansion
   --fail-on <level>   Exit 1 on findings at or above: error (default),
                       warn, or never
+  --baseline <file>   Only findings NOT in this baseline file count
+                      toward the exit code; known findings are
+                      reported as baselined
+  --write-baseline <file>
+                      Record the current findings as a baseline file
+                      and exit 0 (adopt on an existing app, then gate
+                      on --baseline)
+  --sarif <file>      Also write SARIF 2.1.0 results (GitHub code
+                      scanning) to this file
   --no-screenshots    Skip annotated screenshot crops (faster)
   --help              Show this help
   --version           Show version
@@ -51,6 +66,8 @@ Config (${CONFIG_FILE}):
     "severityOverrides": { "tap-target": "error", "console-error": "off" },
     "expandPercent": 40,
     "failOn": "error",
+    "baseline": "shotverdict-baseline.json",
+    "sarif": "shotverdict.sarif",
     "outputDir": "shotverdict-report"
   }
 `;
@@ -65,6 +82,9 @@ interface CliArgs {
   ignoreSelectors: string[];
   expandPercent?: number;
   failOn?: 'error' | 'warn' | 'never';
+  baseline?: string;
+  writeBaseline?: string;
+  sarif?: string;
   screenshots: boolean;
 }
 
@@ -102,6 +122,15 @@ function parseArgs(argv: string[]): CliArgs {
       case '--fail-on':
         args.failOn = parseFailOn(next(), '--fail-on');
         break;
+      case '--baseline':
+        args.baseline = next();
+        break;
+      case '--write-baseline':
+        args.writeBaseline = next();
+        break;
+      case '--sarif':
+        args.sarif = next();
+        break;
       case '--no-screenshots':
         args.screenshots = false;
         break;
@@ -128,6 +157,21 @@ async function main(argv: string[]): Promise<number> {
     console.log(`${CLI_NAME} ${VERSION}`);
     return 0;
   }
+  if (command === 'mcp') {
+    let mcpConfig: string | undefined;
+    for (let i = 0; i < rest.length; i++) {
+      if (rest[i] === '--config' && rest[i + 1]) mcpConfig = rest[++i];
+      else if (rest[i] === '--help' || rest[i] === '-h') {
+        console.log(help());
+        return 0;
+      } else {
+        console.error(`Unknown option for mcp: ${rest[i]}\n\n${help()}`);
+        return 2;
+      }
+    }
+    await runMcpServer(mcpConfig);
+    return 0;
+  }
   if (command !== 'check') {
     console.error(`Unknown command: ${command}\n\n${help()}`);
     return 2;
@@ -146,6 +190,9 @@ async function main(argv: string[]): Promise<number> {
     expandPercent: args.expandPercent,
     failOn: args.failOn,
     outputDir: args.out,
+    baseline: args.baseline,
+    writeBaseline: args.writeBaseline,
+    sarif: args.sarif,
   });
   const outputDir = path.resolve(options.outputDir);
 
@@ -160,16 +207,46 @@ async function main(argv: string[]): Promise<number> {
   });
 
   const loadFailures = result.renders.filter((r) => r.loadError);
-  writeReport(result, outputDir);
-  console.log(terminalSummary(result, outputDir));
+  const allLoadFailed = loadFailures.length === result.renders.length && result.renders.length > 0;
 
-  if (loadFailures.length === result.renders.length && result.renders.length > 0) {
+  // Baseline: write mode records the current findings and passes;
+  // compare mode partitions findings into new vs baselined, and only
+  // new findings decide the exit code below.
+  let staleBaselineCount = 0;
+  if (options.writeBaseline && !allLoadFailed) {
+    writeBaselineFile(result.findings, options.writeBaseline);
+    for (const finding of result.findings) finding.baselined = true;
+  } else if (options.baseline) {
+    staleBaselineCount = applyBaseline(result.findings, loadBaselineFile(options.baseline)).staleCount;
+  }
+  const sarifFile = options.sarif ? writeSarifFile(result, options.sarif) : undefined;
+
+  writeReport(result, outputDir, {
+    baselineFile: options.baseline && !options.writeBaseline ? path.resolve(options.baseline) : undefined,
+    wroteBaselineFile:
+      options.writeBaseline && !allLoadFailed ? path.resolve(options.writeBaseline) : undefined,
+    staleBaselineCount,
+    sarifFile,
+  });
+  console.log(
+    terminalSummary(result, outputDir, {
+      baselineFile: options.baseline && !options.writeBaseline ? path.resolve(options.baseline) : undefined,
+      wroteBaselineFile:
+        options.writeBaseline && !allLoadFailed ? path.resolve(options.writeBaseline) : undefined,
+      staleBaselineCount,
+      sarifFile,
+    })
+  );
+
+  if (allLoadFailed) {
     console.error('Every render failed to load. Is the server running and the URL reachable?');
     return 2;
   }
+  if (options.writeBaseline) return 0;
   if (options.failOn === 'never') return 0;
-  if (result.summary.errors > 0) return 1;
-  if (options.failOn === 'warn' && result.summary.warnings > 0) return 1;
+  const counted = options.baseline ? result.findings.filter((f) => !f.baselined) : result.findings;
+  if (counted.some((f) => f.severity === 'error')) return 1;
+  if (options.failOn === 'warn' && counted.some((f) => f.severity === 'warn')) return 1;
   return 0;
 }
 

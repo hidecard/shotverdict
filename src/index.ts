@@ -1,8 +1,14 @@
 export { runChecks, launchBrowser } from './runner';
 export type { RunOptions } from './runner';
-export { loadConfigFile, resolveOptions, resolveTargets, parseViewportFlag, parseExpandPercent, parseFailOn } from './config';
+export { loadConfigFile, findConfigFile, resolveOptions, resolveTargets, parseViewportFlag, parseExpandPercent, parseFailOn } from './config';
+export type { ResolvedOptions } from './config';
 export { expandText } from './expand';
 export { terminalSummary, htmlReport, writeReport } from './report';
+export type { SummaryOptions, ReportMeta } from './report';
+export { fingerprintFinding, routePath, buildBaseline, parseBaseline, loadBaselineFile, writeBaselineFile, applyBaseline } from './baseline';
+export type { BaselineEntry, BaselineFile, BaselineOutcome } from './baseline';
+export { buildSarif, writeSarifFile, sarifUri } from './sarif';
+export { runMcpServer, handleMcpMessage, mcpCheck, mcpDoctor, MCP_TOOLS } from './mcp';
 export { probe } from './probe';
 export * from './types';
 export { PRODUCT_NAME, CLI_NAME, CONFIG_FILE, VERSION } from './branding';
