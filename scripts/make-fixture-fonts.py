@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Regenerate the embedded fixture fonts in fixtures/*.html.
+
+Two fonts are embedded as base64 data URIs so the complex-script
+fixtures render identically on every machine (including CI runners
+with no Myanmar/Thai/Arabic system fonts):
+
+1. PadaukSub — a subset of Padauk (OFL, https://software.sil.org/padauk/)
+   covering exactly the Myanmar text used in the fixtures, so the
+   "clean Myanmar" page renders real glyphs everywhere.
+2. TofuBox — a DejaVu Sans subset (permissive license) whose cmap maps
+   Myanmar/Thai/Arabic/Devanagari/Ethiopic/Khmer/Lao codepoints (and
+   U+FFFF) to the hollow-box glyph. On a machine with full system-font
+   coverage a Latin-only stack does NOT produce tofu (the browser
+   falls back per-glyph), so this synthetic font reproduces the
+   rendered outcome of "no font in the chain has the glyph"
+   deterministically.
+
+Requires: pip install fonttools brotli, a Padauk-Regular.ttf and a
+DejaVuSans.ttf (paths below, override with PADAUK_TTF / DEJAVU_TTF).
+
+Usage: python3 scripts/make-fixture-fonts.py
+"""
+
+import base64
+import io
+import os
+import re
+import sys
+from pathlib import Path
+
+from fontTools import subset
+from fontTools.ttLib import TTFont
+
+ROOT = Path(__file__).resolve().parent.parent
+FIXTURES = ROOT / "fixtures"
+
+PADAUK = os.environ.get(
+    "PADAUK_TTF", str(Path.home() / ".fonts" / "Padauk-Regular.ttf")
+)
+DEJAVU = os.environ.get(
+    "DEJAVU_TTF", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+)
+
+LATIN = (
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    " .,;:!?'-()&"
+)
+
+# Ranges the tofu-glyph check covers; keep in sync with src/probe.ts.
+SCRIPT_RANGES = [
+    (0x1000, 0x109F), (0xA9E0, 0xA9FF), (0xAA60, 0xAA7F),  # Myanmar
+    (0x0E00, 0x0E7F),                                      # Thai
+    (0x1780, 0x17FF),                                      # Khmer
+    (0x0E80, 0x0EFF),                                      # Lao
+    (0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF),  # Arabic
+    (0xFB50, 0xFDFF), (0xFE70, 0xFEFF),
+    (0x0900, 0x097F), (0xA8E0, 0xA8FF),                    # Devanagari
+    (0x1200, 0x137F), (0x1380, 0x139F),                    # Ethiopic
+    (0x2D80, 0x2DDF), (0xAB00, 0xAB2F),
+]
+
+
+def myanmar_text_from_fixtures() -> str:
+    """All Myanmar-range characters used anywhere in the fixtures."""
+    chars = set()
+    for html in FIXTURES.glob("*.html"):
+        for ch in html.read_text(encoding="utf-8"):
+            cp = ord(ch)
+            if 0x1000 <= cp <= 0x109F or 0xA9E0 <= cp <= 0xA9FF or 0xAA60 <= cp <= 0xAA7F:
+                chars.add(ch)
+    return "".join(sorted(chars))
+
+
+def subset_to_b64(font: TTFont, text: str, layout_features) -> str:
+    opts = subset.Options()
+    opts.flavor = "woff2"
+    opts.layout_features = layout_features
+    opts.name_IDs = []
+    opts.notdef_outline = True
+    opts.hinting = False
+    ss = subset.Subsetter(options=opts)
+    ss.populate(text=text)
+    ss.subset(font)
+    font.flavor = "woff2"
+    buf = io.BytesIO()
+    font.save(buf)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def padauk_subset_b64() -> str:
+    font = TTFont(PADAUK)
+    text = myanmar_text_from_fixtures() + LATIN
+    return subset_to_b64(
+        font,
+        text,
+        ["abvm", "blwm", "dist", "kern", "mark", "mkmk",
+         "pref", "pres", "pstf", "psts", "ccmp", "locl", "liga"],
+    )
+
+
+def tofu_box_b64() -> str:
+    font = TTFont(DEJAVU)
+    opts = subset.Options()
+    opts.flavor = "woff2"
+    opts.layout_features = []
+    opts.name_IDs = []
+    opts.notdef_outline = True
+    opts.hinting = False
+    ss = subset.Subsetter(options=opts)
+    ss.populate(text=LATIN + "□")  # U+25A1 hollow box
+    ss.subset(font)
+    box_glyph = font.getBestCmap()[0x25A1]
+    mapping = dict(font.getBestCmap())
+    for lo, hi in SCRIPT_RANGES:
+        for cp in range(lo, hi + 1):
+            mapping[cp] = box_glyph
+    # The .notdef reference the check compares against must render
+    # as the same box, as it does when no fallback font has the
+    # character either.
+    mapping[0xFFFF] = box_glyph
+    # Rebuild the cmap: one format 12 subtable (full range, incl.
+    # U+FFFF) plus the original format 4 for BMP-only consumers.
+    # (Converting a format 4 table in place produces a header OTS
+    # rejects.)
+    from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
+
+    fmt12 = CmapSubtable.newSubtable(12)
+    fmt12.platformID = 3
+    fmt12.platEncID = 10
+    fmt12.language = 0
+    fmt12.cmap = dict(mapping)
+    tables = [fmt12]
+    for table in font["cmap"].tables:
+        if table.isUnicode() and table.format == 4:
+            table.cmap = {cp: g for cp, g in mapping.items() if cp < 0xFFFF}
+            tables.append(table)
+            break
+    font["cmap"].tables = tables
+    font.flavor = "woff2"
+    buf = io.BytesIO()
+    font.save(buf)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def inject(marker: str, b64: str) -> None:
+    pattern = re.compile(
+        r"(/\*" + re.escape(marker) + r"\*/url\(data:font/woff2;base64,)"
+        r"[A-Za-z0-9+/=_]+"
+    )
+    for html in FIXTURES.glob("*.html"):
+        text = html.read_text(encoding="utf-8")
+        new, n = pattern.subn(r"\g<1>" + b64, text)
+        if n:
+            html.write_text(new, encoding="utf-8")
+            print(f"{html.name}: injected {marker} ({len(b64)} b64 chars x{n})")
+
+
+def main() -> int:
+    for path, label in [(PADAUK, "Padauk"), (DEJAVU, "DejaVu Sans")]:
+        if not Path(path).exists():
+            print(f"missing {label} font: {path}", file=sys.stderr)
+            return 1
+    inject("padauk-subset", padauk_subset_b64())
+    inject("tofu-box", tofu_box_b64())
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
