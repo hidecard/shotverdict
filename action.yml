@@ -1,5 +1,5 @@
 name: ShotVerdict
-description: Visual QA for AI-built apps: deterministic layout, accessibility and security checks. No cloud, no API key.
+description: 'Visual QA for AI-built apps: deterministic layout, accessibility and security checks. No cloud, no API key.'
 author: hidecard
 branding:
   icon: check-square
