@@ -57,7 +57,7 @@
     {
       "check": "sri",
       "selector": "#cdn-script",
-      "reason": "Vendor pins this file and rotates the hash weekly (example — replace with your real reason)"
+      "reason": "Vendor pins this file and rotates the hash weekly (example \u2014 replace with your real reason)"
     }
   ],
   "scenarios": [
@@ -88,5 +88,6 @@
       ]
     }
   ],
-  "stressScripts": false
+  "stressScripts": false,
+  "reducedMotion": true
 }

@@ -1,14 +1,17 @@
 name: ShotVerdict
 description: >-
   Visual QA for AI-built apps: phone + desktop, light + dark.
-  Deterministic layout, focus-visible, complex-script and passive web
+  Deterministic layout, focus-visible, reduced-motion (opt-in
+  prefers-reduced-motion renders), complex-script and passive web
   security checks (overflow, clipping, contrast, tap targets, tofu
   glyphs, line-height clipping, bidi-overflow, security headers incl.
   Permissions-Policy/COOP/CORP, SRI, mixed content, insecure forms,
   cookies; passive only, not a pentest) with auto-fix suggestions,
   interactive scenarios and script-stress renders from config, a
   job-summary table with security + third-party risk summary, an
-  annotated HTML report, optional baseline mode and SARIF output.
+  a network inventory summary (requests by type/domain,
+  first- vs third-party), an annotated HTML report, optional
+  baseline mode and SARIF output.
   No cloud, no API key.
 author: hidecard
 branding:
@@ -118,6 +121,13 @@ inputs:
       Interactive scenarios come from the config file ("scenarios").
     required: false
     default: ''
+  reduced-motion:
+    description: >-
+      'true' also renders with prefers-reduced-motion: reduce
+      emulated and flags animations, transitions and smooth
+      scrolling that still run (reduced-motion check, warn).
+    required: false
+    default: ''
   report-dir:
     description: Directory the HTML report, evidence.json and screenshots are written to.
     required: false
@@ -161,6 +171,12 @@ outputs:
   third-party-risk:
     description: Third-party risk score 0-100 (documented formula; triage signal, not a security rating).
     value: ${{ steps.summary.outputs.third-party-risk }}
+  network-requests:
+    description: Total requests observed in the network inventory (first normal render per route).
+    value: ${{ steps.summary.outputs.network-requests }}
+  third-party-requests:
+    description: Third-party (cross-origin) requests observed in the network inventory.
+    value: ${{ steps.summary.outputs.third-party-requests }}
 
 runs:
   using: composite
@@ -214,6 +230,7 @@ runs:
         SV_SECURITY_ONLY: ${{ inputs.security-only }}
         SV_NETWORK_POLICY: ${{ inputs.network-policy }}
         SV_STRESS_SCRIPTS: ${{ inputs.stress-scripts }}
+        SV_REDUCED_MOTION: ${{ inputs.reduced-motion }}
         SV_REPORT_DIR: ${{ inputs.report-dir }}
       run: |
         if [ -n "$SV_FLUTTER_DIR" ]; then
@@ -235,6 +252,7 @@ runs:
         if [ "$SV_SECURITY_ONLY" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--security-only); fi
         if [ -n "$SV_NETWORK_POLICY" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--network-policy "$SV_NETWORK_POLICY"); fi
         if [ "$SV_STRESS_SCRIPTS" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--stress-scripts); fi
+        if [ "$SV_REDUCED_MOTION" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--reduced-motion); fi
         args+=(--fail-on "$SV_FAIL_ON" --out "$SV_REPORT_DIR")
         set +e
         node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"
@@ -254,7 +272,7 @@ runs:
           const path = require("path");
           const evidencePath = path.join(process.env.SV_REPORT_DIR, "evidence.json");
           let lines = ["## ShotVerdict", ""];
-          let errors = 0, warnings = 0, risk = 0;
+          let errors = 0, warnings = 0, risk = 0, networkRequests = 0, thirdPartyRequests = 0;
           const cell = (v) => String(v).replace(/\|/g, "\\|").replace(/\n/g, " ");
           if (fs.existsSync(evidencePath)) {
             const evidence = JSON.parse(fs.readFileSync(evidencePath, "utf8"));
@@ -312,6 +330,29 @@ runs:
               }
               lines.push("", `Risk formula: ${cell(sec.thirdPartyRisk.formula)}. A triage signal, not a security rating.`);
             }
+            const net = evidence.summary.network;
+            if (net && net.routes > 0 && !evidence.flutter) {
+              networkRequests = net.totalRequests;
+              thirdPartyRequests = net.thirdParty.requests;
+              const byType = Object.entries(net.byType).sort((a, b) => b[1] - a[1])
+                .map(([t, n]) => `${t} ${n}`).join(', ');
+              lines.push(
+                "", "### Network inventory (first normal render per route)", "",
+                "| Network | Count |", "|---|---:|",
+                `| Requests | ${net.totalRequests} (${cell(byType)}) |`,
+                `| First-party | ${net.firstPartyRequests} |`,
+                `| Third-party | ${net.thirdParty.requests} from ${net.thirdParty.domains} domain(s)${net.thirdParty.domainList.length ? `: ${cell(net.thirdParty.domainList.slice(0, 10).join(', '))}` : ''} |`,
+                `| Responses | ${net.responses} |`,
+                `| Failed requests | ${net.failedRequests} |`
+              );
+              const topDomains = (net.byDomain || []).slice(0, 10);
+              if (topDomains.length) {
+                lines.push("", "| Domain | Requests | Party |", "|---|---:|---|");
+                for (const d of topDomains) {
+                  lines.push(`| ${cell(d.domain)} | ${d.requests} | ${d.thirdParty ? 'third-party' : 'first-party'} |`);
+                }
+              }
+            }
             const byCheck = Object.entries(evidence.summary.byCheck)
               .sort((a, b) => b[1] - a[1]);
             if (byCheck.length) {
@@ -326,7 +367,8 @@ runs:
                   (f.expansionPercent ? `, +${f.expansionPercent}% text` : "") +
                   (f.fontScale ? `, font scale ${f.fontScale}%` : "") +
                   (f.scenario ? `, scenario "${f.scenario}"` : "") +
-                  (f.stressScript ? `, script stress ${f.stressScript}` : "");
+                  (f.stressScript ? `, script stress ${f.stressScript}` : "") +
+                  (f.reducedMotion ? ", reduced motion" : "");
                 lines.push(`| ${f.severity} | \`${f.check}\` | ${cell(where)} | \`${cell(f.selector)}\` |`);
               }
               if (evidence.findings.length > shown.length) {
@@ -344,7 +386,7 @@ runs:
           }
           lines.push("", `Full report: download the **shotverdict-report** artifact and open \`report.html\`.`);
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `errors=${errors}\nwarnings=${warnings}\nthird-party-risk=${risk}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `errors=${errors}\nwarnings=${warnings}\nthird-party-risk=${risk}\nnetwork-requests=${networkRequests}\nthird-party-requests=${thirdPartyRequests}\n`);
         '
 
     - name: Upload ShotVerdict report

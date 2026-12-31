@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broken fixture: motion ignores prefers-reduced-motion</title>
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 24px 20px 48px; background: #ffffff; color: #111827; line-height: 1.6; }
+  main { max-width: 720px; margin: 0 auto; }
+  .spinner { width: 48px; height: 48px; border-radius: 50%; border: 6px solid #cbd5e1; border-top-color: #1d4ed8; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .pulse { animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; border-radius: 10px; border: 2px solid #1d4ed8; background: #1d4ed8; color: #ffffff; font-size: 16px; cursor: pointer; transition: transform 300ms ease, background-color 300ms ease; }
+  .btn:hover { transform: translateY(-2px); }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f172a; color: #f1f5f9; }
+    .btn { background: #2563eb; border-color: #2563eb; }
+  }
+</style></head>
+<body>
+<main>
+  <h1>Motion that ignores reduced-motion</h1>
+  <p>This fixture keeps animating even when the user asked their system for reduced motion. The spinner rotates forever, the note pulses, the button transitions on hover, the page smooth-scrolls, and a script starts a Web Animation without checking the preference.</p>
+  <div class="spinner" role="img" aria-label="Loading spinner"></div>
+  <p class="pulse" id="pulse-note">A pulsing note that never settles down for reduced-motion users.</p>
+  <p><button class="btn" id="animated-button" type="button">Animated button</button></p>
+  <p id="waapi-note">This paragraph is animated from JavaScript with element.animate().</p>
+  <p>Run with --reduced-motion: every motion above should be flagged by the reduced-motion check. Without the flag, this page is otherwise clean.</p>
+</main>
+<script>
+  document.querySelector('#waapi-note').animate(
+    [{ transform: 'translateX(0)' }, { transform: 'translateX(12px)' }, { transform: 'translateX(0)' }],
+    { duration: 1600, iterations: Infinity }
+  );
+</script>
+</body>
+</html>

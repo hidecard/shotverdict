@@ -1,7 +1,7 @@
 {
   "name": "shotverdict",
-  "version": "1.4.0",
-  "description": "Visual QA + passive web security QA for AI-built apps: phone + desktop, light + dark, Chromium/Firefox/WebKit, Storybook mode with interactive scenarios (click/hover/fill), Flutter golden + semantics checks, deterministic layout, focus-visible, font-scale, text-expansion and Arabic-RTL/Devanagari script-stress renders, complex-script (tofu glyphs, line-height clipping, bidi-overflow) and passive security checks (headers incl. Permissions-Policy/COOP/CORP, SRI, sensitive-route Cache-Control, mixed content, insecure forms, cookies) with security profiles, third-party risk score, SSRF network policy, auto-fix suggestions (css/diff) on every finding, annotated evidence, MCP server (check/doctor/suggest-fix/security-summary/diff-baseline), baseline and SARIF. Passive only \u2014 not a pentest. No cloud, no API key.",
+  "version": "1.5.0",
+  "description": "Visual QA + passive web security QA for AI-built apps: phone + desktop, light + dark, Chromium/Firefox/WebKit, Storybook mode with interactive scenarios (click/hover/fill), Flutter golden + semantics checks, deterministic layout, focus-visible, reduced-motion (prefers-reduced-motion renders), network inventory (requests by type/domain/third-party), font-scale, text-expansion and Arabic-RTL/Devanagari script-stress renders, complex-script (tofu glyphs, line-height clipping, bidi-overflow) and passive security checks (headers incl. Permissions-Policy/COOP/CORP, SRI, sensitive-route Cache-Control, mixed content, insecure forms, cookies) with security profiles, third-party risk score, SSRF network policy, auto-fix suggestions (css/diff) on every finding, annotated evidence, MCP server (check/doctor/suggest-fix/security-summary/diff-baseline), baseline and SARIF. Passive only \u2014 not a pentest. No cloud, no API key.",
   "license": "MIT",
   "bin": {
     "shotverdict": "dist/cli.js"
@@ -12,6 +12,7 @@
     "dist",
     "skills",
     "fixtures",
+    "examples",
     "README.md",
     "LICENSE",
     "shotverdict.config.schema.json",
@@ -60,7 +61,11 @@
     "arabic",
     "devanagari",
     "storybook-scenarios",
-    "third-party-risk"
+    "third-party-risk",
+    "reduced-motion",
+    "prefers-reduced-motion",
+    "network-inventory",
+    "nextjs"
   ],
   "dependencies": {
     "playwright": "1.55.1"

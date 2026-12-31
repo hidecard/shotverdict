@@ -1,6 +1,6 @@
 ---
 name: shotverdict
-description: Visual QA gate for web and Flutter UI work (ShotVerdict v1.4.0, CLI or MCP). HARD RULE: run ShotVerdict before claiming any page, component, or layout change is done; error count must be 0 (exit 0 / MCP verdict pass) and you must report the counts — never claim UI done from a screenshot alone. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, no visible focus indicator when tabbing (focus-visible), tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion, font-scale and Arabic-RTL/Devanagari script-stress renders (--stress-scripts, bidi-overflow check), interactive scenarios (config click/hover/fill, labelled renders), auto-fix suggestions (suggestedFix css/diff on every finding; MCP shotverdict_suggest_fix, shotverdict_security_summary with third-party risk score, shotverdict_diff_baseline), console errors, and passive web security checks (response headers incl. Permissions-Policy/COOP/CORP, SRI, sensitive-route Cache-Control, mixed content, insecure forms, target=_blank without noopener, inline handlers/javascript: URLs, cookie flags; profiles relaxed/balanced/strict/owasp-baseline, --security-only, SSRF --network-policy public-only). Passive only — not a pentest: no endpoint probing, auth testing or SQLi/XSS execution. Chromium/Firefox/WebKit engines, Storybook story checks, and Flutter golden + semantics checks (tap targets, tappable overlap, missing-label, estimated text overflow, blank-image).
+description: Visual QA gate for web and Flutter UI work (ShotVerdict v1.5.0, CLI or MCP). HARD RULE: run ShotVerdict before claiming any page, component, or layout change is done; error count must be 0 (exit 0 / MCP verdict pass) and you must report the counts — never claim UI done from a screenshot alone. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, no visible focus indicator when tabbing (focus-visible), tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion, font-scale, Arabic-RTL/Devanagari script-stress renders (--stress-scripts, bidi-overflow check) and reduced-motion renders (--reduced-motion: animations/transitions/smooth scrolling still running under prefers-reduced-motion: reduce), network inventory summary (requests by type/domain, first- vs third-party), interactive scenarios (config click/hover/fill, labelled renders), auto-fix suggestions (suggestedFix css/diff on every finding; MCP shotverdict_suggest_fix, shotverdict_security_summary with third-party risk score, shotverdict_diff_baseline), console errors, and passive web security checks (response headers incl. Permissions-Policy/COOP/CORP, SRI, sensitive-route Cache-Control, mixed content, insecure forms, target=_blank without noopener, inline handlers/javascript: URLs, cookie flags; profiles relaxed/balanced/strict/owasp-baseline, --security-only, SSRF --network-policy public-only). Passive only — not a pentest: no endpoint probing, auth testing or SQLi/XSS execution. Chromium/Firefox/WebKit engines, Storybook story checks, and Flutter golden + semantics checks (tap targets, tappable overlap, missing-label, estimated text overflow, blank-image).
 ---
 
 # ShotVerdict: prove the UI, don't eyeball it
@@ -66,6 +66,10 @@ npx shotverdict check --storybook http://localhost:6006
 # Script stress: Arabic-RTL + Devanagari sample-text renders:
 npx shotverdict check http://localhost:3000 --stress-scripts
 
+# Reduced motion: flag animation/transition/smooth-scroll still
+# running under prefers-reduced-motion: reduce (use when UI animates):
+npx shotverdict check http://localhost:3000 --reduced-motion
+
 # Which engines are installed and actually launch on this machine?
 npx shotverdict doctor
 
@@ -115,6 +119,24 @@ npx shotverdict flutter ./shotverdict-goldens
   labelled `stressScript`. Catches tofu, line-clipping,
   `bidi-overflow` and fixed-box overflow in those scripts. The sample
   is a stress fixture, not a translation.
+- **Reduced motion** (`--reduced-motion`, config `reducedMotion`,
+  MCP `reducedMotion`): extra renders with
+  `prefers-reduced-motion: reduce` emulated before navigation,
+  labelled `reducedMotion`. The `reduced-motion` check (warn) flags
+  CSS/WAAPI animations still running, transitions over 50ms still
+  defined, and `scroll-behavior: smooth`. Fix by gating motion
+  behind `@media (prefers-reduced-motion: no-preference)` (Tailwind
+  `motion-safe:`) or a reduce reset (0.01ms durations pass); check
+  `matchMedia` before JS animation. rAF/canvas, SMIL, animated
+  images and video are not judged. Run it whenever the UI animates.
+- **Network inventory**: every web run reports request counts by
+  type/domain and first- vs third-party (terminal, report,
+  `evidence.json` `networkInventory` + `summary.network`, Action job
+  summary) from the first normal render per route. Counts only, no
+  budget/findings; use it to spot surprise third-party origins.
+- **Next.js**: `examples/nextjs/` in the ShotVerdict repo has a
+  runnable config + CI workflow + `next.config.js` security-header
+  snippet; copy and adjust routes.
 - **Storybook mode** (`--storybook <url>`): stories are discovered from
   `index.json` (Storybook 7+, docs entries skipped) or `stories.json`
   (v6), each story iframe is checked, and findings carry the story
@@ -153,11 +175,12 @@ npx shotverdict flutter ./shotverdict-goldens
 
 If the `shotverdict_check` MCP tool is available, call it instead of
 shelling out: `shotverdict_check({ url, routes?, viewports?, themes?,
-expand?, fontScale?, scenarios?, stressScripts?, proxy?, browser?, storybook?, maxStories?, securityProfile?, securityOnly?, networkPolicy? })` returns a verdict (`pass`/`fail`/`incomplete`/`error`;
+expand?, fontScale?, scenarios?, stressScripts?, reducedMotion?, proxy?, browser?, storybook?, maxStories?, securityProfile?, securityOnly?, networkPolicy? })` returns a verdict (`pass`/`fail`/`incomplete`/`error`;
 `incomplete` includes a block/error page loaded instead of the app — never
 treat it as clean),
 findings with selectors/measured values/fix hints/`suggestedFix`, a
-`securitySummary` (incl. third-party risk score), and evidence paths.
+`securitySummary` (incl. third-party risk score), a network inventory
+(requests by type/domain/third-party), and evidence paths.
 Fix every error and re-call until verdict is `pass` with error count
 0, then report the counts. Companion tools (no page load):
 `shotverdict_suggest_fix({ finding })` or `({ check, selector,
@@ -191,7 +214,7 @@ Register it with `npx shotverdict mcp` (stdio) if it is not configured.
 
 ## What it checks
 
-26 checks in total. Per web render: `horizontal-overflow` (with the
+27 checks in total. Per web render: `horizontal-overflow` (with the
 culprit element), `text-clipped`, `text-overflow` (button/card),
 `contrast` (WCAG AA, per theme), `tap-target` (<44x44 on phone),
 `overlap` (interactive elements), `broken-image`, `stretched-image`,
@@ -201,7 +224,9 @@ only),
 `tofu-glyph` (complex-script characters rendering as □ because no font
 in the stack has them), `line-clipping` (stacked Myanmar/Thai marks
 taller than the line box), `bidi-overflow` (RTL text overflowing its
-container, error), `console-error`. Once per route, the eleven
+container, error), `console-error`. In `--reduced-motion` renders
+only: `reduced-motion` (animation/transition/smooth scrolling still
+running under prefers-reduced-motion: reduce, warn). Once per route, the eleven
 passive security checks: `security-header` (main-document CSP / nosniff /
 Referrer-Policy / framing / HSTS-on-https missing or weak, warn),
 `permissions-policy` (missing, or camera/microphone/geolocation/payment/
@@ -309,7 +334,11 @@ delete a check, loosen a threshold, or add a blanket ignore to pass the gate.
   section is not "this app is secure". Network-policy host checks are
   lexical; DNS rebinding is not detected.
 - Font-scale scales the root font-size only (rem/em grows, px text
-  does not; it is not browser zoom). Focus-visible judges
+  does not; it is not browser zoom). Reduced-motion judges
+  CSS/WAAPI animations, transitions and smooth scrolling only —
+  rAF/canvas, SMIL, animated images and video are not judged.
+  Network inventory is one page load per route (first normal
+  render), counts only. Focus-visible judges
   outline/box-shadow on the first 50 focusable elements per normal
   render; iframe/shadow-DOM focus is not judged.
 - Flutter mode measures the export, not the running app: stale goldens,

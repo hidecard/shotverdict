@@ -365,7 +365,7 @@ test('init generates config+workflow+gitignore, never overwrites without --force
     assert.equal(config.security.profile, 'balanced');
     assert.ok(config.ignore[0].reason.length > 10, 'ignore example shows the required reason');
     const workflow = fs.readFileSync(path.join(dir, '.github/workflows/shotverdict.yml'), 'utf8');
-    assert.match(workflow, /hidecard\/shotverdict@v1\.4\.0/);
+    assert.match(workflow, /hidecard\/shotverdict@v1\.5\.0/);
     assert.match(workflow, /security-profile: balanced/);
     assert.match(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), /shotverdict-report\//);
 
@@ -411,13 +411,13 @@ test('config JSON schema exists, example config references it and covers the new
 
 // ---------- 2. scope docs on every surface ----------
 
-test('v1.4.0 scope + profiles + network policy documented EN/MM, README, skill, changelog', () => {
+test('v1.5.0 scope + profiles + network policy documented EN/MM, README, skill, changelog', () => {
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
   const docs = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
   const skill = fs.readFileSync(path.join(root, 'skills/shotverdict/SKILL.md'), 'utf8');
   const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
   for (const [name, text] of [['README', readme], ['docs', docs], ['skill', skill]]) {
-    assert.ok(text.includes('1.4.0'), `${name} mentions 1.4.0`);
+    assert.ok(text.includes('1.5.0'), `${name} mentions 1.5.0`);
     for (const token of [
       'permissions-policy', 'coop', 'corp', 'sri', 'cache-control',
       'owasp-baseline', '--security-only', '--network-policy', 'public-only',
@@ -427,10 +427,10 @@ test('v1.4.0 scope + profiles + network policy documented EN/MM, README, skill, 
     }
     assert.match(text, /not a penetration test|not a pentest/i, `${name} states passive scope`);
   }
-  assert.match(readme, /26 checks in total/);
-  assert.match(docs, /The 26 checks/);
-  assert.match(docs, /စစ်ဆေးမှု ၂၆ မျိုး/);
-  assert.match(skill, /26 checks in total/);
+  assert.match(readme, /27 checks in total/);
+  assert.match(docs, /The 27 checks/);
+  assert.match(docs, /စစ်ဆေးမှု ၂၇ မျိုး/);
+  assert.match(skill, /27 checks in total/);
   assert.match(changelog, /## v1\.3\.0/);
   // DNS-rebinding limit is documented, not hidden.
   assert.match(readme, /DNS rebinding/i);

@@ -94,7 +94,8 @@ export type CheckId =
   | 'missing-label'
   | 'blank-image'
   | 'focus-visible'
-  | 'bidi-overflow';
+  | 'bidi-overflow'
+  | 'reduced-motion';
 
 export interface Viewport {
   name: string;
@@ -223,6 +224,8 @@ export interface Finding extends RawFinding {
   scenario?: string;
   /** Set when found in a script-stress render. */
   stressScript?: StressScript;
+  /** Set when found in a reduced-motion render (prefers-reduced-motion: reduce emulated). */
+  reducedMotion?: boolean;
   /** Path of the annotated screenshot crop, relative to the report dir. */
   screenshot?: string;
   /** Set when a baseline was applied: true = known/baselined, false = new. */
@@ -243,6 +246,8 @@ export interface RenderResult {
   scenario?: string;
   /** Set for script-stress renders (text replaced, dir/lang set). */
   stressScript?: StressScript;
+  /** Set for reduced-motion renders (prefers-reduced-motion: reduce emulated). */
+  reducedMotion?: boolean;
   findings: Finding[];
   /** Set when the page itself could not be loaded/rendered. */
   loadError?: string;
@@ -252,6 +257,101 @@ export interface RenderResult {
    * The render was NOT checked and must never read as clean.
    */
   incomplete?: string;
+}
+
+/** One observed request during a route's first normal render (v1.5.0). */
+export interface NetworkRequestRecord {
+  url: string;
+  method: string;
+  /** Playwright resource type: document, script, stylesheet, image, font, xhr, fetch… */
+  resourceType: string;
+  /** Hostname (with non-default port), or "(data:)"-style scheme label. */
+  domain: string;
+  origin: string;
+  /** http(s)/ws(s) origin different from the document origin. */
+  thirdParty: boolean;
+  /** False for data:/blob:/about: etc. (counted, but not network traffic). */
+  network: boolean;
+  status?: number;
+  failure?: string;
+  /** Response body bytes when the browser reported a size. */
+  responseBytes?: number;
+}
+
+export interface NetworkDomainCount {
+  domain: string;
+  requests: number;
+  thirdParty: boolean;
+  responseBytes?: number;
+}
+
+export interface NetworkFailedRequest {
+  /** Origin + path only; query/fragment stripped (tokens stay out). */
+  url: string;
+  method: string;
+  resourceType: string;
+  domain: string;
+  thirdParty: boolean;
+  failure: string;
+}
+
+/**
+ * Network inventory for one route (issue #11, v1.5.0): requests
+ * observed during its first successful normal render (navigation,
+ * load, auto-scroll, checks). Aggregates only — individual request
+ * URLs are not stored. An inventory, not a budget: no findings.
+ */
+export interface RouteNetworkInventory {
+  route: string;
+  routeName?: string;
+  totalRequests: number;
+  networkRequests: number;
+  /** data:/blob:/about: requests (not network traffic). */
+  nonNetworkRequests: number;
+  byType: Record<string, number>;
+  byMethod: Record<string, number>;
+  /** Sorted by request count desc, capped (see domainsTruncated). */
+  byDomain: NetworkDomainCount[];
+  domainsTruncated: number;
+  firstParty: { requests: number; domains: number };
+  thirdParty: {
+    requests: number;
+    domains: number;
+    domainList: string[];
+    byType: Record<string, number>;
+  };
+  responses: number;
+  statusClasses: Record<string, number>;
+  failedRequests: number;
+  /** First failed requests (capped; failedRequests is complete). */
+  failed: NetworkFailedRequest[];
+  /** Sum of response body bytes the browser reported sizes for. */
+  responseBytes: number;
+  responsesWithSize: number;
+}
+
+/** Run-level network inventory aggregate (summary.network). */
+export interface NetworkInventorySummary {
+  routes: number;
+  totalRequests: number;
+  networkRequests: number;
+  nonNetworkRequests: number;
+  byType: Record<string, number>;
+  byMethod: Record<string, number>;
+  byDomain: NetworkDomainCount[];
+  domainsTruncated: number;
+  firstPartyRequests: number;
+  thirdParty: {
+    requests: number;
+    domains: number;
+    domainList: string[];
+    byType: Record<string, number>;
+  };
+  responses: number;
+  statusClasses: Record<string, number>;
+  failedRequests: number;
+  responseBytes: number;
+  responsesWithSize: number;
 }
 
 export interface ThirdPartyRiskFactor {
@@ -305,6 +405,8 @@ export interface RunResult {
   networkPolicy?: NetworkPolicyName;
   /** Cross-origin subresources per route (external inventory). */
   externalResources?: RouteExternalResources[];
+  /** Observed requests per route (network inventory, v1.5.0). */
+  networkInventory?: RouteNetworkInventory[];
   /**
    * Browser engine the renders ran in, or "flutter" when the renders
    * are Flutter golden screenshots + semantics (no browser involved).
@@ -334,6 +436,8 @@ export interface RunResult {
     externalResources?: { total: number; origins: number };
     /** Passive-security summary incl. third-party risk score. */
     securitySummary?: SecuritySummary;
+    /** Network inventory aggregate (requests by type/domain/third-party). */
+    network?: NetworkInventorySummary;
   };
 }
 
@@ -433,6 +537,14 @@ export interface ShotVerdictConfig {
    * stress fixture, not a translation.
    */
   stressScripts?: boolean;
+  /**
+   * Also render every route with `prefers-reduced-motion: reduce`
+   * emulated (labelled reducedMotion renders) and flag animations,
+   * transitions and smooth scrolling that still run
+   * (`reduced-motion` check, warn). Like fontScale, this simulates a
+   * user preference, so it is opt-in.
+   */
+  reducedMotion?: boolean;
 }
 
 export const DEFAULT_VIEWPORTS: Viewport[] = [
@@ -469,4 +581,5 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   'blank-image': 'Golden image is blank or near-blank',
   'focus-visible': 'No visible focus indicator',
   'bidi-overflow': 'RTL (bidi) text overflowing its container',
+  'reduced-motion': 'Animation/transition still runs under prefers-reduced-motion: reduce',
 };

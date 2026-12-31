@@ -69,6 +69,8 @@ export interface ResolvedOptions {
   scenarios: Scenario[];
   /** Add Arabic-RTL + Devanagari script-stress renders. */
   stressScripts: boolean;
+  /** Add prefers-reduced-motion: reduce renders (reduced-motion check). */
+  reducedMotion: boolean;
 }
 
 export function parseExpandPercent(value: unknown, source: string): number {
@@ -267,6 +269,11 @@ export function parseStressScripts(value: unknown, source: string): boolean {
   throw new Error(`Invalid ${source} "${String(value)}": expected true or false.`);
 }
 
+export function parseReducedMotion(value: unknown, source: string): boolean {
+  if (typeof value === 'boolean') return value;
+  throw new Error(`Invalid ${source} "${String(value)}": expected true or false.`);
+}
+
 export function loadConfigFile(explicitPath?: string, cwd: string = process.cwd()): ShotVerdictConfig {
   const configPath = explicitPath ? path.resolve(cwd, explicitPath) : path.join(cwd, CONFIG_FILE);
   if (!fs.existsSync(configPath)) {
@@ -421,6 +428,12 @@ export function resolveOptions(
         ? parseStressScripts(cliOverrides.stressScripts, '--stress-scripts')
         : config.stressScripts !== undefined
           ? parseStressScripts(config.stressScripts, '"stressScripts" in config')
+          : false,
+    reducedMotion:
+      cliOverrides.reducedMotion !== undefined
+        ? parseReducedMotion(cliOverrides.reducedMotion, '--reduced-motion')
+        : config.reducedMotion !== undefined
+          ? parseReducedMotion(config.reducedMotion, '"reducedMotion" in config')
           : false,
   };
 }

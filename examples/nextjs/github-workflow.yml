@@ -1,0 +1,42 @@
+# Copy to .github/workflows/shotverdict.yml in your Next.js repo.
+# Builds the app, starts the production server, waits for it, then
+# runs ShotVerdict against the routes in shotverdict.config.json
+# (copy examples/nextjs/shotverdict.config.json to your repo root and
+# adjust routes/baseUrl; remove the baseline line until you have
+# recorded one with --write-baseline).
+name: ShotVerdict
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  shotverdict:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Start Next.js
+        run: |
+          npm run start &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3000/ > /dev/null; then
+              echo "Next.js is up"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Next.js did not start on http://localhost:3000"
+          exit 1
+      - uses: hidecard/shotverdict@v1.5.0
+        with:
+          url: http://localhost:3000
+          config: shotverdict.config.json
+          reduced-motion: 'true'
+          sarif: shotverdict.sarif
+          fail-on: error

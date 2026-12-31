@@ -417,23 +417,23 @@ test('action.yml: stress-scripts input, summary tables, security + risk output',
   assert.match(action, /third-party-risk=\$\{risk\}/);
 });
 
-test('v1.4.0 documented: README agent workflow, docs EN+MM, skill hard rule, changelog', () => {
+test('v1.5.0 documented: README agent workflow, docs EN+MM, skill hard rule, changelog', () => {
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
   const docs = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
   const skill = fs.readFileSync(path.join(root, 'skills/shotverdict/SKILL.md'), 'utf8');
   const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
   for (const [name, text] of [['README', readme], ['docs', docs], ['skill', skill], ['changelog', changelog]]) {
-    assert.ok(text.includes('1.4.0'), `${name} mentions 1.4.0`);
+    assert.ok(text.includes('1.5.0'), `${name} mentions 1.5.0`);
     assert.ok(text.includes('suggestedFix'), `${name} mentions suggestedFix`);
     assert.ok(text.includes('bidi-overflow'), `${name} mentions bidi-overflow`);
     assert.ok(text.includes('stress-scripts') || text.includes('stressScripts'), `${name} mentions stress scripts`);
     assert.ok(text.includes('scenarios'), `${name} mentions scenarios`);
   }
-  assert.match(readme, /26 checks in total/);
+  assert.match(readme, /27 checks in total/);
   assert.match(readme, /Agent workflow/);
   assert.match(readme, /error count (must be )?0/);
-  assert.match(docs, /The 26 checks/);
-  assert.match(skill, /26 checks in total/);
+  assert.match(docs, /The 27 checks/);
+  assert.match(skill, /27 checks in total/);
   assert.match(skill, /hard gate/i);
   assert.match(skill, /Report the counts/);
   // Myanmar docs carry the agent workflow too (not EN-only).

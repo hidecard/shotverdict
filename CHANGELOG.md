@@ -1,5 +1,48 @@
 # Changelog
 
+## v1.5.0
+
+Accessibility preference + network visibility release. 27 checks in
+total (was 26).
+
+- **Reduced-motion check (issue #10):** `--reduced-motion` (config
+  `"reducedMotion": true`, MCP `reducedMotion`, Action
+  `reduced-motion: 'true'`) adds labelled renders per viewport/theme
+  with `prefers-reduced-motion: reduce` emulated at the browser
+  context level, before navigation, so CSS media queries and
+  load-time `matchMedia` checks both see the preference. The new
+  `reduced-motion` check (warn; promote with `severityOverrides`)
+  flags CSS animations and Web Animations (`element.animate`) still
+  running, transitions still defined over 50ms (they animate on
+  hover/focus/state change), and `scroll-behavior: smooth`.
+  Durations at or under 50ms count as effectively instant, so the
+  common `0.01ms` reduced-motion reset passes. Findings carry
+  `reducedMotion: true`, a media-query `suggestedFix`, and are part
+  of the baseline fingerprint (pre-1.5 baselines still match base
+  renders). If emulation does not apply, the render is INCOMPLETE,
+  never a silent pass. Limits: requestAnimationFrame/canvas motion,
+  SMIL, animated images and video are not judged.
+- **Network inventory summary (issue #11):** every web run records
+  what each route actually fetched during its first successful
+  normal render (navigation, load, auto-scroll, checks): request
+  counts by resource type and domain, first- vs third-party split
+  (with third-party domains and types), response status classes,
+  failed requests and browser-reported response bytes. Shown in the
+  terminal, `report.html` (by-type/by-domain/per-route/failed
+  tables), `evidence.json` (`networkInventory` + `summary.network`),
+  the MCP check result and the GitHub Action job summary
+  (`network-requests` / `third-party-requests` outputs). Aggregates
+  only — individual request URLs are not stored (query strings can
+  carry tokens); failed requests show origin + path. An inventory,
+  not a performance budget: no thresholds, no findings.
+- **Next.js example (issue #13):** `examples/nextjs/` — a runnable
+  `shotverdict.config.json` (routes, expansion + reduced-motion
+  renders, focus-visible/reduced-motion as errors, sensitive routes,
+  SARIF), a copy-ready GitHub Actions workflow (build, start, wait,
+  check) and a README covering local/CI runs, baseline adoption and
+  security headers via `next.config.js`. Examples now ship in the
+  npm package.
+
 ## v1.4.0
 
 Agent workflow release. 26 checks in total (was 25).

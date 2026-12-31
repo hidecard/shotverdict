@@ -1,43 +1,51 @@
 {
-  "$schema": "../../shotverdict.config.schema.json",
+  "$schema": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.config.schema.json",
   "baseUrl": "http://localhost:3000",
+  "expandPercent": 40,
+  "failOn": "error",
+  "ignoreSelectors": [
+    "nextjs-portal"
+  ],
+  "network": {
+    "allowPrivateAddresses": true,
+    "allowedHosts": [],
+    "blockedHosts": []
+  },
   "outputDir": "shotverdict-report",
+  "reducedMotion": true,
   "routes": [
     "/",
     "/pricing",
-    "/login"
+    "/docs"
   ],
-  "viewports": [
-    {
-      "name": "phone",
-      "width": 390,
-      "height": 844
-    },
-    {
-      "name": "desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
+  "sarif": "shotverdict.sarif",
+  "security": {
+    "profile": "balanced",
+    "sensitiveRoutes": [
+      "/account",
+      "/admin/*",
+      "/checkout"
+    ]
+  },
+  "severityOverrides": {
+    "focus-visible": "error",
+    "reduced-motion": "error"
+  },
+  "stressScripts": false,
   "themes": [
     "light",
     "dark"
   ],
-  "failOn": "error",
-  "browser": "chromium",
-  "security": {
-    "profile": "balanced",
-    "sensitiveRoutes": [
-      "/login",
-      "/account",
-      "/admin/*"
-    ]
-  },
-  "severityOverrides": {
-    "security-header": "warn"
-  },
-  "ignoreSelectors": [
-    "#__next-build-watcher",
-    "nextjs-portal"
+  "viewports": [
+    {
+      "height": 844,
+      "name": "phone",
+      "width": 390
+    },
+    {
+      "height": 800,
+      "name": "desktop",
+      "width": 1280
+    }
   ]
 }

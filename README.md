@@ -21,6 +21,17 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v1.5.0:** a **reduced-motion check** (`--reduced-motion`:
+renders with `prefers-reduced-motion: reduce` emulated, flagging
+animations, transitions and smooth scrolling that still run —
+27 checks in total); a **network inventory summary** on every web
+run (request counts by type and domain, first- vs third-party,
+status classes and failed requests, in terminal, report, evidence
+and the Action job summary); and a **Next.js example**
+([`examples/nextjs/`](examples/nextjs/README.md): runnable config,
+CI workflow, security-headers snippet). See
+[CHANGELOG.md](CHANGELOG.md).
+
 **New in v1.4.0:** every finding carries an **auto-fix suggestion**
 (`suggestedFix {css?, diff?, note?}` from the measured values);
 **interactive scenarios** (config `scenarios`: click/hover/fill actions
@@ -89,6 +100,7 @@ shotverdict check http://localhost:3000 --ignore ".marquee" --ignore "#cookie-ba
 shotverdict check http://localhost:3000 --expand 40        # +40% text length (longer translations)
 shotverdict check http://localhost:3000 --font-scale 130   # also render at 130% root font size
 shotverdict check http://localhost:3000 --stress-scripts   # + Arabic-RTL & Devanagari sample-text renders
+shotverdict check http://localhost:3000 --reduced-motion   # + prefers-reduced-motion: reduce renders
 shotverdict check http://localhost:3000 --fail-on warn     # warnings fail too (error|warn|never)
 shotverdict check http://localhost:3000 --no-screenshots   # faster, no crops
 shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json  # record known findings, exit 0
@@ -147,6 +159,12 @@ Result: FAIL (error-severity findings present)
 
 A clean page prints `No findings. Clean.` and exits 0.
 
+**Next.js?** [`examples/nextjs/`](examples/nextjs/README.md) has a
+runnable config (routes, expansion + reduced-motion renders,
+sensitive routes, SARIF), a copy-ready GitHub Actions workflow
+(build → start → wait → check) and security-header snippets for
+`next.config.js`.
+
 ## Checks
 
 | Check | What it catches | Default severity |
@@ -164,6 +182,7 @@ A clean page prints `No findings. Clean.` and exits 0.
 | `bidi-overflow` | RTL text overflowing its container (spills on the left, missed in LTR testing) | error |
 | `console-error` | Console errors and uncaught exceptions during load | warn |
 | `focus-visible` | Focusable element with no visible outline/box-shadow change when tabbed to (first 50 focusable elements, real Tab presses) | warn |
+| `reduced-motion` | Animation, transition or smooth scrolling still runs under `prefers-reduced-motion: reduce` (`--reduced-motion` renders only) | warn |
 | `security-header` | Main document missing CSP / `nosniff` / Referrer-Policy / framing protection (HSTS on https), or sending a value that does not protect | warn |
 | `mixed-content` | HTTPS page loading an http subresource (`img`, `script`, stylesheet/icon `link`, `iframe`) | error |
 | `insecure-form` | Form posting over http from https, password sent to a non-https action, or password submitted with `method=get` | error |
@@ -178,10 +197,11 @@ A clean page prints `No findings. Clean.` and exits 0.
 | `missing-label` | Flutter: tappable semantics node with no label/text/hint/tooltip | error |
 | `blank-image` | Flutter: golden is blank (error) or near-blank (warn) | error/warn |
 
-26 checks in total. The first 13 run on every web render (`focus-visible`
+27 checks in total. The first 13 run on every web render (`focus-visible`
 tabs on the normal render only — the indicator does not depend on text
 length or root font size, so the `--expand`/`--font-scale`/scenario/
-script-stress renders do not duplicate it); the 11 passive security
+script-stress renders do not duplicate it); `reduced-motion` runs only
+in its own `--reduced-motion` renders; the 11 passive security
 checks run **once per route** (they do not depend on viewport or theme, so
 they are not repeated across the 4 renders). `tap-target`, `overlap` and
 `text-overflow` also run in Flutter mode, joined by `missing-label` and
@@ -368,6 +388,31 @@ job summary + `third-party-risk` output, MCP
 `shotverdict_security_summary`). A low score means little unpinned
 third-party surface — it does not mean the page is secure.
 
+### Network inventory summary
+
+Every web run also records a **network inventory**: what each route
+actually fetched during its first successful normal render
+(navigation, load, auto-scroll and checks — scenario/stress/expansion
+renders are not re-counted, so counts are per page load). Request
+counts **by resource type** (document/script/stylesheet/image/font/
+xhr/fetch/…) and **by domain**, the **first- vs third-party** split
+(third-party = cross-origin, with its domains and types), response
+**status classes**, **failed requests**, and browser-reported
+response bytes. It is printed in the terminal, tabulated in
+`report.html` (by type, by domain, per route, failed), stored in
+`evidence.json` (`networkInventory` per route + `summary.network`),
+returned by the MCP check tool, and summarized in the GitHub Action
+job summary (`network-requests` / `third-party-requests` outputs).
+Aggregates only: individual request URLs are not stored (query
+strings can carry tokens); failed requests show origin + path with
+the query stripped. Requests blocked by the SSRF network policy
+appear as failed (`blockedbyclient`). `data:`/`blob:` subresources
+may not surface as request events at all (Chromium does not emit
+them), so they can be absent from the counts. This is an inventory, not a
+performance budget — no thresholds and no findings; it answers "what
+did this page load, and from where?" next to the external-resource
+inventory and third-party risk score above.
+
 ### Per-finding ignore (reason required)
 
 Suppress one accepted finding without disabling a whole check:
@@ -483,6 +528,57 @@ focus change is still flagged — give keyboard focus an outline or a
 box-shadow ring, e.g. `:focus-visible { outline: 3px solid currentColor;
 outline-offset: 2px; }`. Promote it with
 `"severityOverrides": { "focus-visible": "error" }` to gate CI on it.
+
+## Reduced-motion check
+
+`--reduced-motion` (config `"reducedMotion": true`, MCP
+`reducedMotion`, Action `reduced-motion: 'true'`) adds one labelled
+render per viewport/theme with `prefers-reduced-motion: reduce`
+emulated **before navigation** — at the browser-context level, so CSS
+media queries and load-time `matchMedia()` checks in page script both
+see the preference (emulating after load would false-flag JS that
+correctly gates on load). Only the `reduced-motion` check runs in
+these renders; findings/renders are labelled `reducedMotion` in the
+terminal, report and `evidence.json`, and the baseline fingerprint
+includes it (pre-1.5 baselines still match base renders). If the
+emulation does not apply in the browser, the render is INCOMPLETE
+(exit 2), never a silent pass. Like `--font-scale`, this simulates a
+user preference, so it is opt-in.
+
+Flagged (warn; promote with
+`"severityOverrides": { "reduced-motion": "error" }`):
+
+- CSS animations and Web Animations (`element.animate()`) still
+  running or pending, with name, duration and iterations measured;
+- transitions still defined over 50ms on visible elements — idle at
+  load, but they animate on hover/focus/state change;
+- `scroll-behavior: smooth` on the root element.
+
+Durations at or under 50ms count as effectively instant, so the
+common reset passes:
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+```
+
+Better still, define motion only under
+`@media (prefers-reduced-motion: no-preference)` (Tailwind:
+`motion-safe:` variants), and check
+`matchMedia('(prefers-reduced-motion: reduce)')` before starting JS
+animation. Fixtures: `fixtures/broken-reduced-motion.html` (spinner,
+pulse, hover transition, smooth scroll, ungated `element.animate`)
+and `fixtures/clean-reduced-motion.html` (same motion, gated).
+Honest limits: `requestAnimationFrame`-driven motion (canvas,
+GSAP-style tickers), SMIL, animated images (GIF/WebP) and video
+autoplay are not visible to `getAnimations()`/computed style and are
+not judged; animations inside iframes/shadow DOM are not reached.
 
 ## Browser engines: Chromium, Firefox, WebKit
 
@@ -826,13 +922,14 @@ so an agent can call the checks as a tool instead of shelling out and
 parsing terminal output:
 
 - **`shotverdict_check`** — `{ url, routes?, viewports?, themes?, expand?,
-  fontScale?, scenarios?, stressScripts?, ignoreSelectors?, configPath?,
+  fontScale?, scenarios?, stressScripts?, reducedMotion?, ignoreSelectors?, configPath?,
   baseline?, sarif?, proxy?, browser?, storybook?, maxStories?,
   securityProfile?, securityOnly?, networkPolicy?, outDir?, screenshots? }`.
   Returns a verdict (`pass` / `fail` / `incomplete` / `error` — `incomplete`
   includes a render that loaded a block/error page instead of the app, or a
   scenario action that could not be applied), the summary counts, a
-  `securitySummary` (with third-party risk score), findings with
+  `securitySummary` (with third-party risk score), `networkInventory` +
+  `network` summary, findings with
   selector/measured values/fix hint/`suggestedFix`, and evidence
   paths (`report.html`, `evidence.json`, annotated crops). `routes` are
   paths resolved against `url`; `viewports` items are `"phone:390x844"`
@@ -848,7 +945,8 @@ parsing terminal output:
 - **`shotverdict_security_summary`** — `{ evidencePath }` or
   `{ findings, externalResources }` → passive-security counts by
   severity/check, external inventory, and the third-party risk score
-  with its factors/formula. No page is loaded.
+  with its factors/formula (plus the network inventory when the
+  evidence carries one). No page is loaded.
 - **`shotverdict_diff_baseline`** — `{ baselinePath, evidencePath }`
   (or `findings`) → new / baselined / stale counts and lists against a
   baseline file, plus a pass/fail verdict on new errors. No page is
@@ -891,9 +989,10 @@ shotverdict check http://localhost:3000 --baseline shotverdict-baseline.json
 
 A finding's fingerprint is check + route path + viewport + theme +
 expansion percent + font scale + scenario + script-stress kind +
-selector — deliberately **not** the measured values (baselines written
-before v1.4.0 have no scenario/stress fields and still match base
-renders),
+reduced-motion flag + selector — deliberately **not** the measured
+values (baselines written before v1.4.0 have no scenario/stress
+fields, and pre-1.5 baselines no reduced-motion field; both still
+match base renders),
 so a known overflow growing from 172px to 201px stays baselined, while a
 new element breaking (or the same check on a new route/viewport/theme)
 is new and fails. The route origin is ignored, so a baseline written
@@ -936,7 +1035,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.4.0
+      - uses: hidecard/shotverdict@v1.5.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -977,7 +1076,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v1.4.0
+      - uses: hidecard/shotverdict@v1.5.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1006,7 +1105,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.4.0
+      - uses: hidecard/shotverdict@v1.5.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1023,12 +1122,13 @@ jobs:
           # security-only: 'true'                 # optional: passive security checks only
           # network-policy: public-only           # optional: SSRF guard for public URLs
           # stress-scripts: 'true'                # optional: Arabic-RTL + Devanagari renders (scenarios come from config)
+          # reduced-motion: 'true'                # optional: flag motion still running under prefers-reduced-motion: reduce
 ```
 
 Inputs: `url`, `config` (path to `shotverdict.config.json` with routes),
 `expand`, `font-scale`, `fail-on`, `baseline`, `sarif`, `proxy`, `browser` (default
 `chromium`), `storybook`, `max-stories`, `security-profile`,
-`security-only`, `network-policy`, `stress-scripts`, `flutter-dir` (Flutter goldens
+`security-only`, `network-policy`, `stress-scripts`, `reduced-motion`, `flutter-dir` (Flutter goldens
 directory; skips the browser install and the web-only inputs),
 `report-dir` (default
 `shotverdict-report`), `node-version` (default 22). Interactive
@@ -1038,11 +1138,14 @@ the `errors`/`warnings` outputs and the job summary count only new
 findings. The action installs ShotVerdict from its own
 checkout, installs the chosen Playwright engine, runs the check, writes
 job-summary tables (result counts, findings by check, top findings,
-and a **security summary**: profile, security counts, external
-inventory, third-party risk score with factors), and uploads
+a **security summary**: profile, security counts, external
+inventory, third-party risk score with factors, and a **network
+inventory** table: requests by type, first- vs third-party, top
+domains, failed), and uploads
 `report.html` + `evidence.json` + annotated crops as the
 `shotverdict-report` artifact — even when the check fails. Outputs:
-`report-dir`, `errors`, `warnings`, `third-party-risk`.
+`report-dir`, `errors`, `warnings`, `third-party-risk`,
+`network-requests`, `third-party-requests`.
 
 ## Configuration
 
@@ -1074,12 +1177,12 @@ Optional `shotverdict.config.json` in the working directory:
   "ignore": [{ "check": "sri", "selector": "#cdn-script", "reason": "Vendor rotates the hash weekly (ticket 123)" }],
   "scenarios": [{ "name": "menu open", "routes": ["/"], "actions": [{ "type": "click", "selector": "#menu-button" }] }],
   "stressScripts": false,
+  "reducedMotion": false,
   "outputDir": "shotverdict-report"
 }
 ```
 
 - `routes` may be paths (resolved against the CLI URL or `baseUrl`) or absolute URLs.
-- For a copy-paste Next.js setup (dev server, production build, and GitHub Actions CI), see [`examples/nextjs/`](examples/nextjs/README.md).
 - `ignoreSelectors` excludes whole subtrees — use it for intentional design
   (marquees, clipped hero art, floating action buttons).
 - `severityOverrides` promotes/demotes a check, or turns it `"off"` — for
@@ -1099,8 +1202,10 @@ Optional `shotverdict.config.json` in the working directory:
 - `security.profile` / `security.sensitiveRoutes`, `securityOnly`,
   `network` (SSRF guard) and `ignore` (per-finding, reason required)
   are documented under Security checks.
-- `scenarios` adds interactive click/hover/fill renders and
-  `stressScripts` adds Arabic-RTL/Devanagari renders (see above). `shotverdict init` scaffolds
+- `scenarios` adds interactive click/hover/fill renders,
+  `stressScripts` adds Arabic-RTL/Devanagari renders and
+  `reducedMotion` adds prefers-reduced-motion renders (see above).
+  `shotverdict init` scaffolds
   this file with a `$schema` pointing at
   `shotverdict.config.schema.json` for editor validation.
 - `shotverdict flutter` reads the mode-neutral keys from the same config
@@ -1123,9 +1228,10 @@ The rule for coding agents (and humans) shipping UI:
    goldens checked, renders, error/warning counts before → after.
    Name any remaining warnings. INCOMPLETE or could-not-run means
    **not verified**, not done — say so plainly.
-4. Cover interaction states with config `scenarios` and complex
+4. Cover interaction states with config `scenarios`, complex
    scripts with `--stress-scripts` / `--expand` when the UI will be
-   translated or contains Myanmar/Thai/Arabic/Devanagari text.
+   translated or contains Myanmar/Thai/Arabic/Devanagari text, and
+   motion with `--reduced-motion` when the UI animates.
 
 `skills/shotverdict/SKILL.md` ships in this repo: an agent skill that
 encodes exactly this hard gate for Claude Code / Codex / Cursor-style
@@ -1149,6 +1255,7 @@ const result = await runChecks({
   browser: 'firefox', // optional engine: 'chromium' (default) | 'firefox' | 'webkit'
   scenarios: [{ name: 'menu open', actions: [{ type: 'click', selector: '#menu-button' }] }], // optional
   stressScripts: true, // optional: Arabic-RTL + Devanagari renders
+  reducedMotion: true, // optional: prefers-reduced-motion: reduce renders
   securityProfile: 'strict', // optional: relaxed|balanced|strict|owasp-baseline
   // securityOnly: true, // optional: passive security checks only
   // sensitiveRoutes: ['/account'], // optional: must send Cache-Control: no-store
@@ -1162,6 +1269,7 @@ const { discoverStories } = require('shotverdict');
 const { targets, info } = await discoverStories('http://localhost:6006', { maxStories: 50 });
 const storyResult = await runChecks({ targets, storybook: info, viewports: [...], themes: ['light', 'dark'] });
 console.log(result.summary, result.findings);
+console.log(result.summary.network, result.networkInventory); // requests by type/domain/third-party
 
 // Flutter: goldens + semantics from a directory, same RunResult shape.
 const { runFlutterChecks } = require('shotverdict');
@@ -1235,6 +1343,16 @@ console.log(flutterResult.flutter, flutterResult.findings);
   presses. A background-only focus change is flagged; elements inside
   iframes or shadow DOM, and focus styles that only appear after
   interaction (menus opening on focus), are not judged.
+- **Reduced-motion judges CSS/WAAPI motion only.** Animations and
+  transitions via `getAnimations()`/computed style and smooth
+  scrolling are flagged under emulated `prefers-reduced-motion:
+  reduce`; `requestAnimationFrame`/canvas motion, SMIL, animated
+  images and video autoplay are not judged.
+- **Network inventory is one page load per route** (first normal
+  render: navigation, load, auto-scroll, checks). Later interaction
+  traffic, scenario/stress renders and service-worker cache hits are
+  not separately counted, and response bytes are only summed where
+  the browser reported a size. Counts, not a budget.
 - **Expansion is pseudo-localization**, not translation: text is padded
   with its own words to the target length. It proves layout headroom, not
   that real translated strings fit.
@@ -1278,6 +1396,12 @@ console.log(flutterResult.flutter, flutterResult.findings);
 
 ## Roadmap
 
+- **V1.5** ✅ — Reduced-motion check (`--reduced-motion`
+  prefers-reduced-motion renders, animations/transitions/smooth
+  scrolling still running), network inventory summary (requests by
+  type/domain, first- vs third-party, status classes, failed — in
+  terminal/report/evidence/Action summary), Next.js example
+  (`examples/nextjs/` config + workflow + README). 27 checks in total.
 - **V1.4** ✅ — Auto-fix suggestions (`suggestedFix` css/diff on every
   finding), interactive scenarios (config click/hover/fill, labelled
   renders per route/story), script-stress renders (`--stress-scripts`
@@ -1331,7 +1455,8 @@ npm test        # builds, serves fixtures locally, runs the full suite
 
 Fixtures live in `fixtures/` (`broken-*.html`, `clean*.html`,
 `thai-khmer-clean.html`, `clean-arabic-hindi.html`, `broken-bidi.html`,
-`interactive-scenario.html`, plus fake
+`interactive-scenario.html`, `broken-reduced-motion.html`,
+`clean-reduced-motion.html`, plus fake
 Storybooks in `fixtures/storybook/` and `fixtures/storybook-v6/`; Flutter
 goldens/semantics are generated in `test/flutter.test.mjs`, clean and
 broken, so no binary fixtures are committed); tests in

@@ -12,6 +12,20 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function topCounts(counts: Record<string, number>, limit: number): string {
+  return Object.entries(counts)
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+    .slice(0, limit)
+    .map(([key, n]) => `${key} ${n}`)
+    .join(', ');
+}
+
 export interface SummaryOptions {
   /** Baseline file the run was compared against (only new findings fail). */
   baselineFile?: string;
@@ -30,6 +44,7 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
   const fontScale = result.renders.find((r) => r.fontScale)?.fontScale;
   const scenarioNames = [...new Set(result.renders.map((r) => r.scenario).filter(Boolean))];
   const stressKinds = [...new Set(result.renders.map((r) => r.stressScript).filter(Boolean))];
+  const reducedMotionRenders = result.renders.some((r) => r.reducedMotion);
   if (result.flutter) {
     lines.push(
       `${PRODUCT_NAME} checked ${result.flutter.goldens} Flutter golden(s) ` +
@@ -55,6 +70,7 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
         (fontScale ? `, plus font-scale ${fontScale}% renders` : '') +
         (scenarioNames.length ? `, plus scenario renders (${scenarioNames.join(', ')})` : '') +
         (stressKinds.length ? `, plus script-stress renders (${stressKinds.join(', ')})` : '') +
+        (reducedMotionRenders ? ', plus reduced-motion renders' : '') +
         `).`
     );
   }
@@ -105,6 +121,48 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
           ' Simple documented score, not a security rating.'
       );
     }
+    const network = summary.network;
+    if (network && network.routes > 0) {
+      lines.push(
+        `  Network inventory (first normal render per route, ${network.routes} route(s)): ` +
+          `${network.totalRequests} request(s)` +
+          (network.nonNetworkRequests ? ` (${network.nonNetworkRequests} non-network data:/blob:)` : '') +
+          ` — by type: ${topCounts(network.byType, 8) || 'none'}.`
+      );
+      lines.push(
+        network.thirdParty.requests === 0
+          ? `    Third-party: none. First-party: ${network.firstPartyRequests} request(s). ` +
+            `Responses: ${network.responses} (${topCounts(network.statusClasses, 5) || 'none'}), failed: ${network.failedRequests}.`
+          : `    Third-party: ${network.thirdParty.requests} request(s) from ${network.thirdParty.domains} domain(s): ` +
+            `${network.thirdParty.domainList.slice(0, 10).join(', ')}${network.thirdParty.domainList.length > 10 ? `, +${network.thirdParty.domainList.length - 10} more` : ''} ` +
+            `(by type: ${topCounts(network.thirdParty.byType, 6)}). First-party: ${network.firstPartyRequests} request(s). ` +
+            `Responses: ${network.responses} (${topCounts(network.statusClasses, 5) || 'none'}), failed: ${network.failedRequests}.`
+      );
+      const topDomains = network.byDomain.slice(0, 8);
+      if (topDomains.length) {
+        lines.push(
+          `    Top domains: ${topDomains.map((d) => `${d.domain} ${d.requests}${d.thirdParty ? ' (third-party)' : ''}`).join(', ')}` +
+            `${network.domainsTruncated ? `, +${network.domainsTruncated} more domain(s) in evidence.json` : ''}.`
+        );
+      }
+      if (network.responsesWithSize > 0) {
+        lines.push(
+          `    Response bytes (browser-reported sizes, ${network.responsesWithSize} response(s)): ${formatBytes(network.responseBytes)}.`
+        );
+      }
+      for (const routeNetwork of result.networkInventory || []) {
+        for (const failed of routeNetwork.failed.slice(0, 5)) {
+          lines.push(
+            `    failed ${failed.method} ${failed.url} (${failed.resourceType}${failed.thirdParty ? ', third-party' : ''}): ${failed.failure}`
+          );
+        }
+        if (routeNetwork.failedRequests > 5) {
+          lines.push(
+            `    ... and ${routeNetwork.failedRequests - 5} more failed request(s) on ${routeNetwork.routeName || routeNetwork.route} (see evidence.json).`
+          );
+        }
+      }
+    }
     if (summary.ignored) {
       lines.push(
         `  Ignored: ${summary.ignored} finding(s) suppressed by config "ignore" rules (each with a written reason).`
@@ -113,10 +171,10 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
   }
   for (const render of result.renders) {
     if (render.loadError) {
-      lines.push(`  LOAD ERROR ${render.routeName || render.route} (${render.viewport.name}, ${render.theme}${render.scenario ? `, scenario "${render.scenario}"` : ''}${render.stressScript ? `, script stress ${render.stressScript}` : ''}): ${render.loadError}`);
+      lines.push(`  LOAD ERROR ${render.routeName || render.route} (${render.viewport.name}, ${render.theme}${render.scenario ? `, scenario "${render.scenario}"` : ''}${render.stressScript ? `, script stress ${render.stressScript}` : ''}${render.reducedMotion ? ', reduced motion' : ''}): ${render.loadError}`);
     }
     if (render.incomplete) {
-      lines.push(`  INCOMPLETE ${render.routeName || render.route} (${render.viewport.name}, ${render.theme}${render.scenario ? `, scenario "${render.scenario}"` : ''}${render.stressScript ? `, script stress ${render.stressScript}` : ''}): ${render.incomplete}`);
+      lines.push(`  INCOMPLETE ${render.routeName || render.route} (${render.viewport.name}, ${render.theme}${render.scenario ? `, scenario "${render.scenario}"` : ''}${render.stressScript ? `, script stress ${render.stressScript}` : ''}${render.reducedMotion ? ', reduced motion' : ''}): ${render.incomplete}`);
     }
   }
   const loadErrors = result.renders.filter((r) => r.loadError).length;
@@ -145,7 +203,8 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
           `${f.expansionPercent ? `, +${f.expansionPercent}% text expansion` : ''}` +
           `${f.fontScale ? `, font scale ${f.fontScale}%` : ''}` +
           `${f.scenario ? `, scenario "${f.scenario}"` : ''}` +
-          `${f.stressScript ? `, script stress ${f.stressScript}` : ''}) ${f.selector}` +
+          `${f.stressScript ? `, script stress ${f.stressScript}` : ''}` +
+          `${f.reducedMotion ? ', reduced motion' : ''}) ${f.selector}` +
           `${f.baselined ? ' (baselined)' : ''}`
       );
       lines.push(`      ${f.message}`);
@@ -219,7 +278,7 @@ function findingCard(f: Finding): string {
       <code>${escapeHtml(f.check)}</code>
     </header>
     <p class="where">${escapeHtml(f.routeName ? `${f.routeName} — ${f.route}` : f.route)} &middot; ${escapeHtml(f.viewport.name)}
-      ${f.viewport.width}x${f.viewport.height} &middot; ${escapeHtml(f.theme)} theme${f.expansionPercent ? ` &middot; +${f.expansionPercent}% text expansion` : ''}${f.fontScale ? ` &middot; font scale ${f.fontScale}%` : ''}${f.scenario ? ` &middot; scenario &quot;${escapeHtml(f.scenario)}&quot;` : ''}${f.stressScript ? ` &middot; script stress ${escapeHtml(f.stressScript)}` : ''}</p>
+      ${f.viewport.width}x${f.viewport.height} &middot; ${escapeHtml(f.theme)} theme${f.expansionPercent ? ` &middot; +${f.expansionPercent}% text expansion` : ''}${f.fontScale ? ` &middot; font scale ${f.fontScale}%` : ''}${f.scenario ? ` &middot; scenario &quot;${escapeHtml(f.scenario)}&quot;` : ''}${f.stressScript ? ` &middot; script stress ${escapeHtml(f.stressScript)}` : ''}${f.reducedMotion ? ' &middot; reduced motion' : ''}</p>
     <p><code class="selector">${escapeHtml(f.selector)}</code></p>
     ${f.confidence || f.source ? `<p class="where">Confidence: ${escapeHtml(f.confidence || '—')} &middot; Source: ${escapeHtml(f.source || '—')}</p>` : ''}
     <p>${escapeHtml(f.message)}</p>
@@ -266,13 +325,64 @@ export function htmlReport(result: RunResult): string {
         `</section>`
     );
   }
+  if (!result.flutter && summary.network && summary.network.routes > 0) {
+    const network = summary.network;
+    const typeRows = Object.entries(network.byType)
+      .sort((a, b) => b[1] - a[1])
+      .map(([type, n]) => `<tr><td>${escapeHtml(type)}</td><td>${n}</td><td>${network.thirdParty.byType[type] || 0}</td></tr>`)
+      .join('');
+    const domainRows = network.byDomain
+      .slice(0, 50)
+      .map(
+        (d) =>
+          `<tr><td>${escapeHtml(d.domain)}</td><td>${d.requests}</td><td>${d.thirdParty ? 'third-party' : 'first-party'}</td><td>${d.responseBytes ? formatBytes(d.responseBytes) : '—'}</td></tr>`
+      )
+      .join('');
+    const failedRows = (result.networkInventory || [])
+      .flatMap((routeNetwork) =>
+        routeNetwork.failed.map(
+          (failed) =>
+            `<tr><td>${escapeHtml(failed.method)}</td><td>${escapeHtml(failed.url)}</td><td>${escapeHtml(failed.resourceType)}</td><td>${failed.thirdParty ? 'third-party' : 'first-party'}</td><td>${escapeHtml(failed.failure)}</td><td>${escapeHtml(routeNetwork.routeName || routeNetwork.route)}</td></tr>`
+        )
+      )
+      .join('');
+    const routeRows = (result.networkInventory || [])
+      .map(
+        (r) =>
+          `<tr><td>${escapeHtml(r.routeName || r.route)}</td><td>${r.totalRequests}</td><td>${r.firstParty.requests}</td><td>${r.thirdParty.requests} (${r.thirdParty.domains} domain(s))</td><td>${r.failedRequests}</td><td>${r.responsesWithSize ? formatBytes(r.responseBytes) : '—'}</td></tr>`
+      )
+      .join('');
+    sections.push(
+      `<section><h2>Network inventory</h2>` +
+        `<p>${network.totalRequests} request(s) across ${network.routes} route(s) (first normal render per route: navigation, load, auto-scroll, checks)` +
+        `${network.nonNetworkRequests ? `, including ${network.nonNetworkRequests} non-network (data:/blob:)` : ''}. ` +
+        `First-party: ${network.firstPartyRequests}. Third-party: ${network.thirdParty.requests} request(s) from ${network.thirdParty.domains} domain(s)` +
+        `${network.thirdParty.domainList.length ? ` (${network.thirdParty.domainList.map(escapeHtml).join(', ')})` : ''}. ` +
+        `Responses: ${network.responses} (${escapeHtml(topCounts(network.statusClasses, 5) || 'none')}); failed: ${network.failedRequests}.` +
+        `${network.responsesWithSize ? ` Response bytes (browser-reported, ${network.responsesWithSize} response(s)): ${formatBytes(network.responseBytes)}.` : ''}</p>` +
+        `<p class="sub">An inventory, not a performance budget: counts only, no thresholds and no findings. ` +
+        `Individual request URLs are not stored (query strings can carry tokens); failed requests show origin + path only. ` +
+        `Scenario/stress/expansion renders are not re-counted.</p>` +
+        `<h3>Requests by type</h3><table><tr><td><strong>Type</strong></td><td><strong>Requests</strong></td><td><strong>Third-party</strong></td></tr>${typeRows}</table>` +
+        `<h3>Requests by domain</h3><table><tr><td><strong>Domain</strong></td><td><strong>Requests</strong></td><td><strong>Party</strong></td><td><strong>Response bytes</strong></td></tr>${domainRows}</table>` +
+        (network.domainsTruncated
+          ? `<p class="sub">+${network.domainsTruncated} more domain(s) in evidence.json.</p>`
+          : '') +
+        `<h3>Per route</h3><table><tr><td><strong>Route</strong></td><td><strong>Requests</strong></td><td><strong>First-party</strong></td><td><strong>Third-party</strong></td><td><strong>Failed</strong></td><td><strong>Response bytes</strong></td></tr>${routeRows}</table>` +
+        (failedRows
+          ? `<h3>Failed requests</h3><table><tr><td><strong>Method</strong></td><td><strong>URL (origin + path)</strong></td><td><strong>Type</strong></td><td><strong>Party</strong></td><td><strong>Failure</strong></td><td><strong>Route</strong></td></tr>${failedRows}</table>`
+          : '<p class="clean">No failed requests.</p>') +
+        `</section>`
+    );
+  }
   for (const render of result.renders) {
     const title =
       `${render.routeName ? `${render.routeName} (${render.route})` : render.route} — ${render.viewport.name} ${render.viewport.width}x${render.viewport.height}, ${render.theme}` +
       (render.expansionPercent ? `, +${render.expansionPercent}% text expansion` : '') +
       (render.fontScale ? `, font scale ${render.fontScale}%` : '') +
       (render.scenario ? `, scenario "${render.scenario}"` : '') +
-      (render.stressScript ? `, script stress ${render.stressScript}` : '');
+      (render.stressScript ? `, script stress ${render.stressScript}` : '') +
+      (render.reducedMotion ? ', reduced motion' : '');
     if (render.loadError) {
       sections.push(
         `<section><h2>${escapeHtml(title)}</h2><p class="load-error">Page failed to load: ${escapeHtml(render.loadError)}</p></section>`
@@ -371,6 +481,7 @@ export function writeReport(
     ...(result.securityOnly !== undefined ? { securityOnly: result.securityOnly } : {}),
     ...(result.networkPolicy ? { networkPolicy: result.networkPolicy } : {}),
     ...(result.externalResources ? { externalResources: result.externalResources } : {}),
+    ...(result.networkInventory ? { networkInventory: result.networkInventory } : {}),
     ...(result.summary.securitySummary
       ? { securitySummary: result.summary.securitySummary }
       : {}),
@@ -386,6 +497,7 @@ export function writeReport(
       fontScale: r.fontScale || null,
       scenario: r.scenario || null,
       stressScript: r.stressScript || null,
+      reducedMotion: Boolean(r.reducedMotion),
       findingCount: r.findings.length,
       loadError: r.loadError || null,
       incomplete: r.incomplete || null,

@@ -317,6 +317,46 @@ export function suggestFix(input: FixInput): SuggestedFix | undefined {
         ['outline: 3px solid currentColor;', 'outline-offset: 2px;'],
         'Keyboard users must see where focus is. Never outline: none without a replacement ring (box-shadow works too; a background-only change is still flagged).'
       );
+    case 'reduced-motion': {
+      const kind = str(measured, 'kind');
+      if (kind === 'scroll-behavior') {
+        return {
+          css:
+            '@media (prefers-reduced-motion: reduce) {\n' +
+            '  html { scroll-behavior: auto; }\n' +
+            '}',
+          diff:
+            '--- a/styles.css\n+++ b/styles.css\n@@\n' +
+            '+@media (prefers-reduced-motion: reduce) {\n' +
+            '+  html { scroll-behavior: auto; }\n' +
+            '+}',
+          note: 'Keep smooth scrolling for no-preference users; under reduce, anchor/programmatic scrolls jump instantly.',
+        };
+      }
+      const sel = isCssSelector(selector) ? selector.replace(/::(before|after)$/, '') : '/* your selector */';
+      return {
+        css:
+          '@media (prefers-reduced-motion: reduce) {\n' +
+          `  ${sel} {\n` +
+          '    animation-duration: 0.01ms !important;\n' +
+          '    animation-iteration-count: 1 !important;\n' +
+          '    transition-duration: 0.01ms !important;\n' +
+          '  }\n' +
+          '}',
+        diff:
+          '--- a/styles.css\n+++ b/styles.css\n@@\n' +
+          '+@media (prefers-reduced-motion: reduce) {\n' +
+          `+  ${sel} {\n` +
+          '+    animation-duration: 0.01ms !important;\n' +
+          '+    animation-iteration-count: 1 !important;\n' +
+          '+    transition-duration: 0.01ms !important;\n' +
+          '+  }\n' +
+          '+}',
+        note:
+          'Better still: define the motion only under @media (prefers-reduced-motion: no-preference) so reduced-motion users never get it. ' +
+          'For JS/WAAPI animation, check matchMedia("(prefers-reduced-motion: reduce)") before starting. Re-run with --reduced-motion to confirm.',
+      };
+    }
     case 'console-error':
       return {
         note:

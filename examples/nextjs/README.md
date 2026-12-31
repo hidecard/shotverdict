@@ -1,112 +1,127 @@
 # ShotVerdict with Next.js
 
-A copy-paste setup for running **ShotVerdict** against a Next.js App Router or Pages Router app (local dev server, production build, and GitHub Actions CI).
+Example config + CI workflow for checking a Next.js app (App Router or
+Pages Router — ShotVerdict checks the running app over HTTP, so the
+router does not matter) on phone + desktop, light + dark, with
+text-expansion and reduced-motion renders, passive security checks and
+a network inventory. Requires ShotVerdict v1.5.0+.
 
-> **Note:** Security checks in ShotVerdict are **passive** (headers, cookie flags, rendered DOM). They complement—and do not replace—application security testing.
+Files here:
 
-## 1. Install
+- [`shotverdict.config.json`](shotverdict.config.json) — copy to your
+  repo root, adjust `routes` (and `baseUrl` if you do not run on
+  port 3000).
+- [`github-workflow.yml`](github-workflow.yml) — copy to
+  `.github/workflows/shotverdict.yml`.
 
-Requires Node.js 18+:
+## Local run
 
 ```bash
 npm install -D shotverdict
-npx playwright install chromium
-```
+npx playwright install chromium   # Linux: npx playwright install --with-deps chromium
 
-## 2. Copy the Config
-
-Copy [`shotverdict.config.json`](./shotverdict.config.json) into your Next.js project root and update `routes` (and `security.sensitiveRoutes`) to match your app.
-
-The example checks **3 routes × 2 viewports (`phone` 390×844, `desktop` 1280×800) × 2 themes (`light`, `dark`)** with:
-
-- `ignoreSelectors`: skips Next.js dev overlay elements (`#__next-build-watcher`, `nextjs-portal`).
-- `severityOverrides`: sets `security-header` to `warn` while iterating locally (raise it to `"error"` when testing a production build with headers configured in `next.config.*`).
-- `security.profile`: `"balanced"` with common sensitive routes prelisted.
-
-## 3. Run Against Local Dev Server
-
-In terminal 1:
-
-```bash
-npm run dev
-```
-
-In terminal 2:
-
-```bash
-npx shotverdict check
-```
-
-To fail on warnings too (strict check):
-
-```bash
-npx shotverdict check --fail-on warn
-```
-
-## 4. Run Against a Production Build
-
-Testing `next build && next start` matches real asset bundling, `next/image` optimization, and response headers configured in `next.config.*` much more closely than `next dev`:
-
-```bash
+# Terminal 1: production build is the honest target (dev mode adds
+# overlays and unoptimized assets; the config ignores nextjs-portal,
+# the dev overlay element, so dev works too)
 npm run build
-npx next start -p 3000 &
-SERVER_PID=$!
+npm run start                     # http://localhost:3000
 
-# Wait until Next.js responds, then run ShotVerdict
-for i in $(seq 1 30); do
-  curl -sf http://localhost:3000 >/dev/null && break
-  sleep 1
-done
-
-npx shotverdict check --fail-on error
-EXIT_CODE=$?
-kill $SERVER_PID
-exit $EXIT_CODE
+# Terminal 2:
+npx shotverdict check --config shotverdict.config.json
 ```
 
-## 5. GitHub Actions CI Example
+Or against the dev server: `npm run dev`, then the same check command.
+Exit codes: `0` clean, `1` error-severity findings, `2` page/config
+problem (including INCOMPLETE renders — e.g. the app was not running).
 
-Add `.github/workflows/visual-qa.yml`:
+What the example config turns on, and why:
 
-```yaml
-name: Visual QA
-on:
-  pull_request:
+- `routes: ["/", "/pricing", "/docs"]` — replace with your real
+  routes. Auth-walled routes need a session ShotVerdict does not have;
+  check public routes, or run against a preview/staging deployment
+  with test data. A login redirect page is checked as the page it is,
+  not as your app — watch for that in the report.
+- `expandPercent: 40` — also renders with visible text lengthened 40%
+  (longer translations). Drop it if you ship one language only.
+- `reducedMotion: true` + `"reduced-motion": "error"` — renders with
+  `prefers-reduced-motion: reduce` emulated and fails on animations,
+  transitions or smooth scrolling that still run. Gate motion behind
+  `@media (prefers-reduced-motion: no-preference)` (Tailwind:
+  `motion-safe:` variants) to pass.
+- `"focus-visible": "error"` — keyboard focus must be visible.
+- `security.sensitiveRoutes` — document routes that must send
+  `Cache-Control: no-store`. These are page routes; API routes
+  (`/api/*`) are not documents and are not checked by this rule.
+- `sarif` — writes `shotverdict.sarif` for GitHub code scanning.
 
-jobs:
-  shotverdict:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - name: Start Next.js production server
-        run: |
-          npx next start -p 3000 &
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:3000 >/dev/null && exit 0
-            sleep 1
-          done
-          echo "Server failed to start" >&2
-          exit 1
-      - uses: hidecard/shotverdict@main
-        with:
-          url: http://localhost:3000
-          config: shotverdict.config.json
-          fail-on: error
+Renders per route with this config: phone/desktop × light/dark ×
+(normal + expanded + reduced-motion) = 12. Add `"fontScale": 130` for
+bigger-user-font renders, `"stressScripts": true` for Arabic-RTL /
+Devanagari sample-text renders, and interactive states with
+`scenarios` (a missing selector marks that render INCOMPLETE, exit 2 —
+only add selectors that exist on the listed routes):
+
+```json
+"scenarios": [
+  { "name": "mobile menu open", "routes": ["/"],
+    "actions": [{ "type": "click", "selector": "#menu-button" }] }
+]
 ```
 
-*(Optionally add `sarif: shotverdict.sarif` to upload findings to GitHub code scanning, or `baseline: shotverdict-baseline.json` when adopting on an existing app.)*
+## Baseline (adopt on an existing app)
 
-## Next.js-Specific Tips
+If the first run reports known findings you accept for now, record
+them once and gate CI on new findings only:
 
-- **Fonts & hydration:** Prefer `next/font` so web fonts load locally without network flake or layout shift between renders.
-- **Dev overlay noise:** Keep `ignoreSelectors` for `nextjs-portal` and `#__next-build-watcher` when running against `next dev`; test `next build && next start` in CI so dev tooling is absent.
-- **Images (`next/image`):** Always provide accurate `width`/`height` (or `fill` with a sized parent) and `alt` text to avoid `stretched-image`, `broken-image`, and layout-shift findings.
-- **Fixed / sticky headers & safe areas:** Check mobile (`390×844`) reports closely for fixed navbars overlapping anchor targets or tight bottom spacing. Add `padding-bottom: env(safe-area-inset-bottom)` for fixed bottom bars.
-- **Security headers in production:** Configure `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy` via `headers()` in `next.config.*` (or middleware), then set `"security-header": "error"` in `severityOverrides`.
-- **Add to `.gitignore`:** Ignore `shotverdict-report/` so generated HTML reports and screenshot crops aren't committed.
+```bash
+npx shotverdict check --config shotverdict.config.json \
+  --write-baseline shotverdict-baseline.json   # review + commit this file
+```
+
+Then add `"baseline": "shotverdict-baseline.json"` to the config.
+Refresh the baseline as findings get fixed so it shrinks.
+
+## Security headers in Next.js
+
+The passive security checks judge the main document's headers. Set
+them in `next.config.js` (adjust the CSP to what your app loads —
+start from `report-only` if you are unsure):
+
+```js
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'" },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+          { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
+        ],
+      },
+      {
+        source: '/account/:path*',
+        headers: [{ key: 'Cache-Control', value: 'no-store' }],
+      },
+    ];
+  },
+};
+module.exports = nextConfig;
+```
+
+Notes:
+
+- HSTS is only judged on https; your hosting platform (Vercel etc.)
+  usually adds it in production. Local http runs will not warn for it.
+- The network inventory in the terminal/report/evidence shows what
+  each route actually fetched (by type and domain, first- vs
+  third-party) — useful for spotting a surprise analytics/font/script
+  origin. It is counts only, not a performance budget.
+- `next/image`, `next/font` and streaming/RSC need no special config:
+  ShotVerdict waits for load + fonts and auto-scrolls to trigger
+  lazy content before checking.
