@@ -35,6 +35,15 @@ const CHECK_DESCRIPTIONS: Record<CheckId, string> = {
   'console-error': 'A console error or uncaught exception occurred during page load.',
   'missing-label': 'A tappable Flutter semantics node has no label, text, hint or tooltip for assistive technology.',
   'blank-image': 'A Flutter golden image is blank or near-blank (one dominant colour), so the screen rendered nothing.',
+  'zawgyi-encoding': 'Zawgyi encoding detected in rendered text.',
+  'font-fallback': 'Missing font fallback for a complex script.',
+  'keyboard-navigation': 'Keyboard navigation issue.',
+  'focus-visibility': 'Focus not visible.',
+  'heading-structure': 'Heading structure issue.',
+  'aria-attributes': 'ARIA attribute issue.',
+  'screen-reader': 'Screen reader issue.',
+  'visual-diff': 'Visual difference detected.',
+  'pixel-difference': 'Pixel difference detected.',
 };
 
 const DEFAULT_LEVEL: Record<CheckId, 'error' | 'warning'> = {
@@ -51,6 +60,15 @@ const DEFAULT_LEVEL: Record<CheckId, 'error' | 'warning'> = {
   'console-error': 'warning',
   'missing-label': 'error',
   'blank-image': 'error',
+  'zawgyi-encoding': 'warning',
+  'font-fallback': 'warning',
+  'keyboard-navigation': 'warning',
+  'focus-visibility': 'warning',
+  'heading-structure': 'warning',
+  'aria-attributes': 'warning',
+  'screen-reader': 'warning',
+  'visual-diff': 'warning',
+  'pixel-difference': 'warning',
 };
 
 function sarifLevel(severity: Severity): 'error' | 'warning' | 'note' {

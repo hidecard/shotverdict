@@ -3,10 +3,9 @@ import * as path from 'path';
 import { CONFIG_FILE, DEFAULT_REPORT_DIR } from './branding';
 import { resolveProxy } from './proxy';
 import type { ProxyInput, ProxySettings } from './proxy';
-import type { BrowserEngine, ShotVerdictConfig, Theme, Viewport } from './types';
-import { BROWSER_ENGINES } from './types';
+import type { BrowserEngine, ShotVerdictConfig, Theme, Viewport, Scenario } from './types';
+import { BROWSER_ENGINES, DEFAULT_THEMES, DEFAULT_VIEWPORTS } from './types';
 import { DEFAULT_MAX_STORIES, storybookBaseUrl } from './storybook';
-import { DEFAULT_THEMES, DEFAULT_VIEWPORTS } from './types';
 
 export interface ResolvedOptions {
   targets: string[];
@@ -31,6 +30,12 @@ export interface ResolvedOptions {
   proxy?: ProxySettings;
   /** Browser engine to render with. Default "chromium". */
   browser: BrowserEngine;
+  /** Interaction scenarios (click/wait/type/screenshot) run per route before probing. */
+  scenarios?: Scenario[];
+  /** Directory of baseline screenshots for visual regression comparison. */
+  visualBaseline?: string;
+  /** Write current full-page screenshots as visual baseline to this dir (exits 0). */
+  writeVisualBaseline?: string;
   /**
    * Storybook base URL when Storybook mode is on. `targets` is then
    * empty until the caller discovers stories (discoverStories) and
@@ -146,6 +151,9 @@ export function resolveOptions(
     if (!vp.name || !(vp.width > 0) || !(vp.height > 0)) {
       throw new Error(`Invalid viewport in config: ${JSON.stringify(vp)} (need name, width, height).`);
     }
+    if (vp.orientation && vp.orientation !== 'portrait' && vp.orientation !== 'landscape') {
+      throw new Error(`Invalid viewport orientation "${vp.orientation}" in ${JSON.stringify(vp)}: expected "portrait" or "landscape".`);
+    }
   }
   const themes =
     cliOverrides.themes && cliOverrides.themes.length > 0
@@ -201,14 +209,22 @@ export function resolveOptions(
         : config.maxStories !== undefined
           ? parseMaxStories(config.maxStories, '"maxStories" in config')
           : DEFAULT_MAX_STORIES,
+    scenarios: config.scenarios,
+    visualBaseline:
+      cliOverrides.visualBaseline !== undefined ? cliOverrides.visualBaseline : config.visualBaseline,
+    writeVisualBaseline:
+      cliOverrides.writeVisualBaseline !== undefined ? cliOverrides.writeVisualBaseline : config.writeVisualBaseline,
   };
 }
 
 export function parseViewportFlag(value: string): Viewport {
-  // Accepts "390x844" or "phone:390x844".
-  const match = value.match(/^(?:([A-Za-z0-9_-]+):)?(\d+)x(\d+)$/);
-  if (!match) throw new Error(`Invalid --viewport "${value}". Use WxH or name:WxH, e.g. phone:390x844.`);
+  // Accepts "390x844", "phone:390x844", or "phone:390x844:landscape".
+  const match = value.match(/^(?:([A-Za-z0-9_-]+):)?(\d+)x(\d+)(?::(portrait|landscape))?$/);
+  if (!match) throw new Error(`Invalid --viewport "${value}". Use WxH or name:WxH[:orientation], e.g. phone:390x844:landscape.`);
   const width = parseInt(match[2], 10);
   const height = parseInt(match[3], 10);
-  return { name: match[1] || `${width}x${height}`, width, height };
+  const orientation = match[4] === 'portrait' || match[4] === 'landscape' ? match[4] : undefined;
+  const result: Viewport = { name: match[1] || `${width}x${height}`, width, height };
+  if (orientation) result.orientation = orientation;
+  return result;
 }

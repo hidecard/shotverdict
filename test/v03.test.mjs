@@ -321,7 +321,7 @@ test('MCP: initialize, tools/list, doctor, check against fixture, errors', async
   assert.ok(init.capabilities.tools);
 
   const tools = byId.get(2).result.tools;
-  assert.deepEqual(tools.map((t) => t.name), ['shotverdict_check', 'shotverdict_doctor']);
+  assert.deepEqual(tools.map((t) => t.name), ['shotverdict_check', 'shotverdict_analyze', 'shotverdict_doctor']);
   for (const tool of tools) {
     assert.equal(tool.inputSchema.type, 'object');
     assert.ok(tool.description.length > 20);

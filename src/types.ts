@@ -59,12 +59,23 @@ export type CheckId =
   | 'line-clipping'
   | 'console-error'
   | 'missing-label'
-  | 'blank-image';
+  | 'blank-image'
+  | 'zawgyi-encoding'
+  | 'font-fallback'
+  | 'keyboard-navigation'
+  | 'focus-visibility'
+  | 'heading-structure'
+  | 'aria-attributes'
+  | 'screen-reader'
+  | 'visual-diff'
+  | 'pixel-difference';
 
 export interface Viewport {
   name: string;
   width: number;
   height: number;
+  /** "portrait" | "landscape" — passed to the browser context. Defaults to portrait when width < height. */
+  orientation?: 'portrait' | 'landscape';
 }
 
 export interface BBox {
@@ -146,7 +157,21 @@ export interface RunResult {
   };
 }
 
+export interface ScenarioStep {
+  action: 'click' | 'wait' | 'type' | 'screenshot' | 'scroll';
+  selector?: string;
+  value?: string;
+  timeout?: number;
+}
+
+export interface Scenario {
+  name: string;
+  steps: ScenarioStep[];
+}
+
 export interface ShotVerdictConfig {
+  /** Interaction scenarios run per route before probing (click/wait/screenshot). */
+  scenarios?: Scenario[];
   /** Base URL that relative routes resolve against. */
   baseUrl?: string;
   /** Routes (paths like "/pricing" or absolute URLs) to check. */
@@ -176,6 +201,10 @@ export interface ShotVerdictConfig {
   writeBaseline?: string;
   /** Also write SARIF 2.1.0 results to this path. */
   sarif?: string;
+  /** Directory of baseline screenshots for visual regression comparison. */
+  visualBaseline?: string;
+  /** Write current full-page screenshots as visual baseline to this dir (exits 0). */
+  writeVisualBaseline?: string;
   /**
    * Proxy for the browser, e.g. "http://host:3128" or
    * "socks5://host:1080" (credentials may be embedded in the URL), or
@@ -216,4 +245,13 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   'console-error': 'Console error during load',
   'missing-label': 'Tappable element has no label',
   'blank-image': 'Golden image is blank or near-blank',
+  'zawgyi-encoding': 'Zawgyi encoding detected',
+  'font-fallback': 'Missing font fallback',
+  'keyboard-navigation': 'Keyboard navigation issue',
+  'focus-visibility': 'Focus not visible',
+  'heading-structure': 'Heading structure issue',
+  'aria-attributes': 'ARIA attribute issue',
+  'screen-reader': 'Screen reader issue',
+  'visual-diff': 'Visual difference detected',
+  'pixel-difference': 'Pixel difference detected',
 };
