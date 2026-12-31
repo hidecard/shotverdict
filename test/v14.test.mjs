@@ -309,7 +309,7 @@ test('CLI --stress-scripts exits and labels evidence', async () => {
     cli, 'check', `${server.baseUrl}/clean.html`,
     '--viewport', 'phone:390x844', '--theme', 'light',
     '--stress-scripts', '--no-screenshots', '--out', dir, '--fail-on', 'never',
-  ]).catch((err) => err);
+  ], { timeout: 300000 }).catch((err) => err);
   assert.equal(run.code ?? 0, 0, run.stderr || '');
   const evidence = JSON.parse(fs.readFileSync(path.join(dir, 'evidence.json'), 'utf8'));
   assert.deepEqual(

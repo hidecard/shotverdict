@@ -112,7 +112,7 @@ test('runChecks refuses a metadata target before launching; CLI public-only exit
   );
   const run = await execFileAsync(process.execPath, [
     cli, 'check', 'http://127.0.0.1:9/', '--network-policy', 'public-only',
-  ]).catch((err) => err);
+  ], { timeout: 300000 }).catch((err) => err);
   assert.equal(run.code, 2);
   assert.match(run.stderr, /public-only/);
 });
@@ -365,7 +365,7 @@ test('init generates config+workflow+gitignore, never overwrites without --force
     assert.equal(config.security.profile, 'balanced');
     assert.ok(config.ignore[0].reason.length > 10, 'ignore example shows the required reason');
     const workflow = fs.readFileSync(path.join(dir, '.github/workflows/shotverdict.yml'), 'utf8');
-    assert.match(workflow, /hidecard\/shotverdict@v1\.7\.0/);
+    assert.match(workflow, /hidecard\/shotverdict@v1\.7\.1/);
     assert.match(workflow, /security-profile: balanced/);
     assert.match(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), /shotverdict-report\//);
 
@@ -381,7 +381,7 @@ test('init generates config+workflow+gitignore, never overwrites without --force
 
     // CLI surface in a fresh dir.
     const cliDir = fs.mkdtempSync(path.join(os.tmpdir(), 'shotverdict-init-cli-'));
-    const { stdout } = await execFileAsync(process.execPath, [cli, 'init', 'http://localhost:3000'], { cwd: cliDir });
+    const { stdout } = await execFileAsync(process.execPath, [cli, 'init', 'http://localhost:3000'], { cwd: cliDir, timeout: 300000 });
     assert.match(stdout, /Wrote shotverdict\.config\.json/);
     assert.ok(fs.existsSync(path.join(cliDir, '.github/workflows/shotverdict.yml')));
     fs.rmSync(cliDir, { recursive: true, force: true });

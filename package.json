@@ -1,6 +1,6 @@
 {
   "name": "shotverdict",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "Visual QA + passive web security QA for AI-built apps: phone + desktop, light + dark, Chromium/Firefox/WebKit, Storybook mode with interactive scenarios (click/hover/fill/waitForSelector/waitForText/pressKey/assertVisible), framework adapters (generic + Laravel route discovery, confirm-before-start), evidence schemaVersion 1.0 contract, secret URL redaction, timing summary, route workers, authenticated storageState checks, Flutter golden + semantics checks, deterministic layout, focus-visible, reduced-motion (prefers-reduced-motion renders), network inventory (requests by type/domain/third-party), font-scale, text-expansion and Arabic-RTL/Devanagari script-stress renders, complex-script (tofu glyphs, line-height clipping, bidi-overflow) and passive security checks (headers incl. Permissions-Policy/COOP/CORP, SRI, sensitive-route Cache-Control, mixed content, insecure forms, cookies) with security profiles, third-party risk score, SSRF network policy, auto-fix suggestions (css/diff) on every finding, annotated evidence, MCP server (check/doctor/suggest-fix/security-summary/diff-baseline), baseline and SARIF. Passive only \u2014 not a pentest. No cloud, no API key.",
   "license": "MIT",
   "bin": {
@@ -37,7 +37,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test \"test/*.test.mjs\"",
+    "test": "npm run build && node --test --test-concurrency=2 --test-timeout=600000 \"test/*.test.mjs\"",
     "prepublishOnly": "npm run build"
   },
   "keywords": [

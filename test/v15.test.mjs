@@ -351,22 +351,22 @@ test('CLI --reduced-motion: labelled evidence, network inventory, warn gate', as
     '--reduced-motion', '--viewport', 'phone:390x844', '--theme', 'light',
     '--no-screenshots', '--out', dir,
   ];
-  const { stdout } = await execFileAsync(process.execPath, [cli, ...args]);
+  const { stdout } = await execFileAsync(process.execPath, [cli, ...args], { timeout: 300000 });
   assert.match(stdout, /plus reduced-motion renders/);
   assert.match(stdout, /Network inventory/);
   assert.match(stdout, /\[warn\] reduced-motion .*reduced motion\)/);
   const evidence = JSON.parse(fs.readFileSync(path.join(dir, 'evidence.json'), 'utf8'));
-  assert.equal(evidence.version, '1.7.0');
+  assert.equal(evidence.version, '1.7.1');
   assert.ok(evidence.renders.some((r) => r.reducedMotion === true));
   assert.ok(evidence.findings.some((f) => f.check === 'reduced-motion' && f.reducedMotion));
   assert.ok(evidence.networkInventory.length === 1);
   assert.ok(evidence.summary.network.totalRequests >= 1);
   await assert.rejects(
-    execFileAsync(process.execPath, [cli, ...args, '--fail-on', 'warn']),
+    execFileAsync(process.execPath, [cli, ...args, '--fail-on', 'warn'], { timeout: 300000 }),
     (err) => err.code === 1,
     '--fail-on warn gates on reduced-motion warnings'
   );
-  const { stdout: help } = await execFileAsync(process.execPath, [cli, 'check', '--help']);
+  const { stdout: help } = await execFileAsync(process.execPath, [cli, 'check', '--help'], { timeout: 300000 });
   assert.match(help, /--reduced-motion/);
   assert.match(help, /Checks \(27\)/);
   assert.match(help, /network inventory/);
@@ -400,7 +400,7 @@ test('init scaffolds reducedMotion; action.yml input, outputs and network summar
   const config = JSON.parse(initConfig('http://localhost:3000'));
   assert.equal(config.reducedMotion, false);
   assert.match(initWorkflow('http://localhost:3000'), /# reduced-motion: 'true'/);
-  assert.match(initWorkflow('http://localhost:3000'), /hidecard\/shotverdict@v1\.7\.0/);
+  assert.match(initWorkflow('http://localhost:3000'), /hidecard\/shotverdict@v1\.7\.1/);
   const action = fs.readFileSync(path.join(root, 'action.yml'), 'utf8');
   assert.match(action, /^ {2}reduced-motion:$/m);
   assert.match(action, /--reduced-motion/);
@@ -427,7 +427,7 @@ test('examples/nextjs: runnable config, workflow and README', () => {
   assert.ok(config.ignoreSelectors.includes('nextjs-portal'));
   assert.ok(config.security.sensitiveRoutes.includes('/account'));
   const workflow = fs.readFileSync(path.join(dir, 'github-workflow.yml'), 'utf8');
-  assert.match(workflow, /uses: hidecard\/shotverdict@v1\.7\.0/);
+  assert.match(workflow, /uses: hidecard\/shotverdict@v1\.7\.1/);
   assert.match(workflow, /npm run build/);
   assert.match(workflow, /npm run start/);
   assert.match(workflow, /curl -sf http:\/\/localhost:3000\//, 'waits for Next.js');
@@ -453,11 +453,11 @@ test('examples/nextjs: runnable config, workflow and README', () => {
 test('v1.5.0 documented: README, docs EN+MM, skill, changelog, 27 checks', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(pkg.version, '1.7.0');
-  assert.equal(lock.version, '1.7.0');
-  assert.equal(lock.packages[''].version, '1.7.0');
-  const { stdout } = await execFileAsync(process.execPath, [cli, '--version']);
-  assert.equal(stdout.trim(), 'shotverdict 1.7.0');
+  assert.equal(pkg.version, '1.7.1');
+  assert.equal(lock.version, '1.7.1');
+  assert.equal(lock.packages[''].version, '1.7.1');
+  const { stdout } = await execFileAsync(process.execPath, [cli, '--version'], { timeout: 300000 });
+  assert.equal(stdout.trim(), 'shotverdict 1.7.1');
   const surfaces = {
     readme: fs.readFileSync(path.join(root, 'README.md'), 'utf8'),
     docs: fs.readFileSync(path.join(root, 'docs', 'index.html'), 'utf8'),

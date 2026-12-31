@@ -1156,7 +1156,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.7.0
+      - uses: hidecard/shotverdict@v1.7.1
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1197,7 +1197,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v1.7.0
+      - uses: hidecard/shotverdict@v1.7.1
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1226,7 +1226,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.7.0
+      - uses: hidecard/shotverdict@v1.7.1
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1529,7 +1529,7 @@ finding details with measured values and suggested fixes, and
 **Open Report** for the annotated `report.html`. It shells out to
 the CLI — preferring the workspace-local
 `node_modules/.bin/shotverdict`, else **pinned** `npx
-shotverdict@1.7.0` (never `@latest`; `shotverdict.command` /
+shotverdict@1.7.1` (never `@latest`; `shotverdict.command` /
 `cliVersion` / `preferLocalBinary` settings) — so config files,
 scenarios and custom-check plugins in your workspace apply exactly
 as on the command line. A **status bar** item shows PASS / error

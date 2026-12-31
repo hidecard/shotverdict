@@ -464,13 +464,14 @@ export interface StartedApp {
 /** Poll a URL until it answers (any status < 500 counts as up). */
 export async function waitForUrl(
   url: string,
-  options: { timeoutMs?: number; intervalMs?: number } = {}
+  options: { timeoutMs?: number; intervalMs?: number; signal?: AbortSignal } = {}
 ): Promise<void> {
   const timeoutMs = options.timeoutMs ?? 60000;
   const intervalMs = options.intervalMs ?? 500;
   const deadline = Date.now() + timeoutMs;
   let lastError = 'no response';
   for (;;) {
+    if (options.signal?.aborted) return;
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), Math.min(5000, intervalMs * 4));
@@ -545,35 +546,72 @@ export async function startApp(
   child.stdout?.on('data', forward);
   child.stderr?.on('data', forward);
 
+  let stopped = false;
   const stop = async (): Promise<void> => {
-    if (exited !== null || child.pid === undefined) return;
-    try {
-      if (process.platform !== 'win32') process.kill(-child.pid, 'SIGTERM');
-      else child.kill('SIGTERM');
-    } catch {
-      child.kill('SIGTERM');
-    }
+    if (stopped || child.pid === undefined) return;
+    stopped = true;
+    // Windows: a shell start command (`node server.js`, `npm run
+    // dev`) runs under cmd.exe, and child.kill() only terminates
+    // cmd.exe — the real server (grandchild) keeps the port and
+    // inherits our stdout/stderr pipes, so the CLI then hangs
+    // until the caller's timeout (Windows CI v1.7.0). Kill the
+    // whole process tree with taskkill /T, gracefully first,
+    // then forced. Run it even if cmd.exe already exited: the
+    // grandchild may still be alive (taskkill on a dead tree is
+    // a harmless no-op failure).
+    const killTree = (force: boolean): void => {
+      if (process.platform === 'win32') {
+        spawnSync('taskkill', ['/PID', String(child.pid), '/T', ...(force ? ['/F'] : [])], {
+          stdio: 'ignore',
+          timeout: 10000,
+        });
+      } else {
+        try {
+          process.kill(-(child.pid as number), force ? 'SIGKILL' : 'SIGTERM');
+        } catch {
+          try {
+            child.kill(force ? 'SIGKILL' : 'SIGTERM');
+          } catch {
+            /* already gone */
+          }
+        }
+      }
+    };
+    killTree(false);
     const deadline = Date.now() + 5000;
     while (exited === null && Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    if (exited === null) {
-      try {
-        if (process.platform !== 'win32' && child.pid) process.kill(-child.pid, 'SIGKILL');
-        else child.kill('SIGKILL');
-      } catch {
-        /* already gone */
-      }
+    // Force-kill the tree regardless of the shell's exit state:
+    // on Windows the grandchild server can outlive cmd.exe.
+    killTree(true);
+    const forceDeadline = Date.now() + 5000;
+    while (exited === null && Date.now() < forceDeadline) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
     }
+    // Release the pipes so a surviving grandchild holding them
+    // cannot keep this process's event loop (and the CLI) alive.
+    child.stdout?.destroy();
+    child.stderr?.destroy();
+    child.unref();
   };
 
   try {
     // Race the wait against an early exit so a crashing start
-    // command fails fast with its output already forwarded.
+    // command fails fast with its output already forwarded. The
+    // settled flag stops the losing branch: without it the
+    // exit-watcher kept polling and later threw an unhandled
+    // rejection after a normal stop().
+    let settled = false;
+    const waitAbort = new AbortController();
     await Promise.race([
-      waitForUrl(waitUrl, { timeoutMs: options.timeoutMs ?? 60000 }),
+      waitForUrl(waitUrl, { timeoutMs: options.timeoutMs ?? 60000, signal: waitAbort.signal }).then(() => {
+        settled = true;
+      }),
       (async () => {
-        while (exited === null) await new Promise((r) => setTimeout(r, 200));
+        while (exited === null && !settled) await new Promise((r) => setTimeout(r, 200));
+        if (settled) return;
+        waitAbort.abort();
         throw new Error(
           `Start command exited (code ${exited}) before ${redactText(waitUrl)} answered. ` +
             'See the [start] output above.'

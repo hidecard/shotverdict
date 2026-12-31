@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.7.1
+
+Windows robustness patch (Windows CI was 194/196 on v1.7.0 while
+Linux/local passed 196/196). No check changes; 27 built-in checks.
+
+- **`--start` stop on Windows kills the whole process tree**
+  (`taskkill /PID <pid> /T`, then `/T /F`). Previously
+  `child.kill()` terminated only the `cmd.exe` shell, leaving the
+  real server (e.g. `node server.js`, `npm run dev`) holding the
+  port and the inherited stdout/stderr pipes — the CLI then hung
+  until the caller's timeout and the app kept running after
+  "Stopped". Stop now also releases the pipes/unrefs the child,
+  and the start wait/exit race cleans up its losing branch (no
+  polling left behind, no unhandled rejection after a normal
+  stop).
+- **Test suite Windows-robust:** CLI/MCP subprocess timeouts
+  raised to 300s (was 60–180s; several had none), test files run
+  with `--test-concurrency=2` so parallel Playwright browsers do
+  not starve each other on smaller Windows runners,
+  `--test-timeout=600000`, and the `--start` test uses an
+  ephemeral port with a brief port-closed retry instead of a
+  fixed port.
+
 ## v1.7.0
 
 Master-plan release: framework adapters, evidence contract,
