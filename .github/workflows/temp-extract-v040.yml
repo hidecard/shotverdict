@@ -15,7 +15,6 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/shotverdict-extract
-          tar -tzf shotverdict-v040.tgz | head -n 100
           tar -xzf shotverdict-v040.tgz -C /tmp/shotverdict-extract
           src=/tmp/shotverdict-extract
           if [ ! -f "$src/package.json" ]; then
