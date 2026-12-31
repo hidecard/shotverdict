@@ -43,6 +43,7 @@ jobs:
           rm -f shotverdict-v200.tgz .github/workflows/extract-release.yml
           grep -q '"version": "2.0.0"' package.json
           npm ci
+          npx playwright install --with-deps chromium
           npm test
           rm -rf node_modules shotverdict-output
           git config user.name "github-actions[bot]"
