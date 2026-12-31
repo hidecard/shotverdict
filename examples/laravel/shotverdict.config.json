@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.config.schema.json",
+  "framework": "laravel",
+  "baseUrl": "http://127.0.0.1:8000",
+  "routes": [
+    "/"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "security": {
+    "profile": "balanced",
+    "sensitiveRoutes": [
+      "/admin/*",
+      "/login"
+    ]
+  },
+  "failOn": "error"
+}

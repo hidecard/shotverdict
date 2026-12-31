@@ -1,0 +1,24 @@
+# Copy to .github/workflows/shotverdict.yml — start your app first,
+# then point url at it.
+name: ShotVerdict
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  shotverdict:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      # - run: <install + build + start your app on :3000>
+      - uses: hidecard/shotverdict@v2.1.0
+        with:
+          url: http://localhost:3000
+          sarif: shotverdict.sarif
+          fail-on: error
+      - if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: shotverdict.sarif

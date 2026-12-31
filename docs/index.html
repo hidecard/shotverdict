@@ -31,7 +31,7 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v2.0.0</span>
+    <span class="ver">v2.1.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -62,6 +62,7 @@
     <a href="#framework">Framework, evidence &amp; timing</a>
       <a href="#plugins-vite">Plugins, Vite &amp; VS Code</a>
     <a href="#agent-skill">Agent workflow</a>
+    <a href="#community">Community &amp; examples</a>
     <a href="#faq">FAQ &amp; limits</a>
     <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
     <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
@@ -85,6 +86,7 @@
     <a href="#mm-framework">Framework၊ evidence နှင့် timing</a>
     <a href="#mm-plugins-vite">Plugin များ၊ Vite နှင့် VS Code</a>
     <a href="#agent-skill">Agent workflow</a>
+    <a href="#mm-community">Community နှင့် ဥပမာများ</a>
     <a href="#faq">မေးလေ့ရှိသော မေးခွန်းများနှင့် ကန့်သတ်ချက်များ</a>
     <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
     <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
@@ -113,7 +115,8 @@
       <a href="#framework">Framework, evidence &amp; timing</a>
       <a href="#plugins-vite">Plugins, Vite &amp; VS Code</a>
       <a href="#agent-skill">Agent workflow</a>
-      <a href="#faq">FAQ &amp; limits</a>
+      <a href="#community">Community &amp; examples</a>
+    <a href="#faq">FAQ &amp; limits</a>
     </nav>
   </aside>
   <aside class="sidebar" data-lang-panel="mm" lang="my" hidden>
@@ -136,7 +139,8 @@
       <a href="#mm-framework">Framework၊ evidence နှင့် timing</a>
       <a href="#mm-plugins-vite">Plugin များ၊ Vite နှင့် VS Code</a>
       <a href="#agent-skill">Agent workflow</a>
-      <a href="#faq">မေးလေ့ရှိသော မေးခွန်းများနှင့် ကန့်သတ်ချက်များ</a>
+      <a href="#mm-community">Community နှင့် ဥပမာများ</a>
+    <a href="#faq">မေးလေ့ရှိသော မေးခွန်းများနှင့် ကန့်သတ်ချက်များ</a>
     </nav>
   </aside>
 
@@ -164,6 +168,10 @@ npx shotverdict check http://localhost:3000</code></pre>
   </section>
 
   <section id="problem">
+    <div class="callout callout-tip">
+      <p class="callout-label">New in v2.1.0</p>
+      <p><strong>Community + examples:</strong> an examples index with new <strong>Laravel, GitHub Action (basic / changed-only / SARIF), MCP, plugin, Storybook and Flutter</strong> examples, plus community assets — ways to help, honest share templates, a real-projects showcase and seeded good-first-issues. See <a href="#community">Community &amp; examples</a>. 27 checks, no behaviour changes.</p>
+    </div>
     <div class="callout callout-tip">
       <p class="callout-label">New in v2.0.0</p>
       <p><strong>Performance:</strong> <strong>parallel renders within a route</strong> (<code>--render-workers</code>), <strong>browser-context reuse</strong> (<code>--reuse-contexts</code>), an <strong>in-memory static-asset cache</strong> (<code>--cache</code>) and a <strong>timing budget</strong> (<code>--timing-budget &lt;ms&gt;</code> — exceeding it fails the run even when checks pass). All opt-in; defaults unchanged, output order and once-per-route security/network capture deterministic at any worker count. See <a href="#framework">Performance</a>.</p>
@@ -978,7 +986,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.0.0
+      - uses: hidecard/shotverdict@v2.1.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -993,7 +1001,7 @@ jobs:
     <p><strong>The idea:</strong> send ShotVerdict findings to GitHub code scanning, so they appear in the Security tab next to your other scanning results.</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>This writes <strong>SARIF 2.1.0</strong>: one rule per check type, one result per finding, with viewport/theme/selector/measured values in <code>properties</code> and a stable fingerprint for deduplication. Baselined findings are included as suppressed, not dropped. In GitHub Actions, upload it like this:</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.0.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.1.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1077,7 +1085,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.0.0
+      - uses: hidecard/shotverdict@v2.1.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1247,6 +1255,13 @@ export default defineConfig({
     <p>The skill also forbids the cheats: never edit the report to look clean, never delete a check or loosen a threshold to pass, never add your own new breakage to the baseline. Deliberate design goes in <code>ignoreSelectors</code> with a stated reason. Get the skill: <a href="https://github.com/hidecard/shotverdict/blob/main/skills/shotverdict/SKILL.md">skills/shotverdict/SKILL.md on GitHub</a>.</p>
   </section>
 
+  <section id="community">
+    <h2>Community &amp; examples</h2>
+    <p>Copy-paste starting points for your stack live in the repository <a href="https://github.com/hidecard/shotverdict/tree/main/examples">examples/</a> folder: Next.js, Laravel, Django, Rails, GitHub Action recipes (basic, changed-only, SARIF), MCP agent config, a custom-check plugin, Storybook and Flutter. Example configs and workflow pins are validated by the test suite, so they do not silently rot.</p>
+    <p>Ways to help, honest share templates, a real-projects showcase and seeded starter tasks live in <a href="https://github.com/hidecard/shotverdict/tree/main/community">community/</a>. Smallest first step: run ShotVerdict on your app and report a wrong or missing finding with the evidence values; or fix a broken example command — a perfect first PR. Native-speaker review of these Myanmar docs is an open good-first-issue.</p>
+    <pre data-lang="bash"><code>npx shotverdict check http://localhost:3000</code></pre>
+  </section>
+
   <section id="faq">
     <h2>FAQ &amp; limits</h2>
     <p>ShotVerdict is honest about what it cannot see. A clean report means “nothing checkable was wrong” — not “the UI is perfect”.</p>
@@ -1365,6 +1380,10 @@ npx shotverdict check http://localhost:3000</code></pre>
   </section>
 
   <section id="mm-problem">
+    <div class="callout callout-tip">
+      <p class="callout-label">v2.1.0 အသစ်များ</p>
+      <p><strong>Community + ဥပမာများ:</strong> <strong>Laravel, GitHub Action (basic / changed-only / SARIF), MCP, plugin, Storybook နှင့် Flutter</strong> ဥပမာအသစ်များ ပါဝင်သော examples index နှင့် community assets — ကူညီနိုင်သောနည်းများ၊ ရိုးသားသော share template များ၊ တကယ့် project showcase နှင့် good-first-issue seed များ ပါလာပါတယ်။ <a href="#mm-community">Community နှင့် ဥပမာများ</a> ကို ကြည့်ပါ။ စစ်ဆေးမှု ၂၇ မျိုး၊ အပြုအမူ မပြောင်းပါ။</p>
+    </div>
     <div class="callout callout-tip">
       <p class="callout-label">v2.0.0 အသစ်များ</p>
       <p><strong>Performance:</strong> route တစ်ခုအတွင်း <strong>render များကို တစ်ပြိုင်နက်</strong> run ခြင်း (<code>--render-workers</code>)၊ <strong>browser context ပြန်သုံးခြင်း</strong> (<code>--reuse-contexts</code>)၊ <strong>static asset cache</strong> (<code>--cache</code>) နှင့် <strong>timing budget</strong> (<code>--timing-budget &lt;ms&gt;</code> — ကျော်လွန်ရင် စစ်ဆေးမှု အောင်သော်လည်း run က fail ဖြစ်ပါတယ်) ပါလာပါတယ်။ အားလုံး opt-in ဖြစ်ပြီး default မပြောင်းပါ၊ output အစဉ်နှင့် route တစ်ခုလျှင် တစ်ကြိမ်သာ security/network ဖမ်းယူမှုက worker အရေအတွက် မည်မျှဖြစ်စေ တည်ငြိမ်ပါတယ်။</p>
@@ -2109,7 +2128,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.0.0
+      - uses: hidecard/shotverdict@v2.1.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # တွေ့ရှိချက်အသစ်တွေပဲ fail
@@ -2125,7 +2144,7 @@ jobs:
     <p><strong>အယူအဆ —</strong> ShotVerdict တွေ့ရှိချက်တွေကို GitHub code scanning ဆီ ပို့ပါ။ ဒါဆို သင့် တခြား scanning ရလဒ်တွေနဲ့အတူ Security tab မှာ ပေါ်လာပါမယ်။</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>ဒါက <strong>SARIF 2.1.0</strong> ကို ရေးပါတယ် — စစ်ဆေးမှုအမျိုးအစားတိုင်းအတွက် rule တစ်ခု၊ တွေ့ရှိချက်တိုင်းအတွက် ရလဒ်တစ်ခု၊ viewport/theme/selector/တိုင်းတာထားသော တန်ဖိုးများ <code>properties</code> ထဲမှာ၊ ထပ်နေတာတွေ ဖယ်ဖို့ တည်ငြိမ်တဲ့ fingerprint နဲ့အတူပါ။ Baseline ထဲက တွေ့ရှိချက်တွေကို ချန်မထားဘဲ suppressed အဖြစ် ထည့်ထားပါတယ်။ GitHub Actions မှာ ဒီလို upload လုပ်ပါ —</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.0.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.1.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -2201,7 +2220,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.0.0
+      - uses: hidecard/shotverdict@v2.1.0
         with:
           url: http://localhost:3000
           expand: '40'        # ရွေးချယ်နိုင် — စာ 40% ပိုရှည်တာကိုပါ စစ်ပါ
@@ -2364,6 +2383,13 @@ export default defineConfig({
     <p>Skill က လှည့်ဖျားမှုတွေကိုလည်း တားမြစ်ပါတယ် — သန့်ရှင်းပုံရအောင် အစီရင်ခံစာကို ဘယ်တော့မှ မပြင်ပါနဲ့၊ အောင်ဖို့အတွက် စစ်ဆေးမှုကို ဘယ်တော့မှ မဖျက်ပါနဲ့ ဒါမှမဟုတ် threshold ကို မလျှော့ပါနဲ့၊ ကိုယ့် ပျက်စီးမှုအသစ်ကို baseline ထဲ ဘယ်တော့မှ မထည့်ပါနဲ့။ တမင် design က အကြောင်းပြချက် ဖော်ပြထားပြီး <code>ignoreSelectors</code> ထဲမှာ ရှိရပါမယ်။ Skill ကို ရယူရန် — <a href="https://github.com/hidecard/shotverdict/blob/main/skills/shotverdict/SKILL.md">GitHub ပေါ်က skills/shotverdict/SKILL.md</a>။</p>
   </section>
 
+  <section id="mm-community">
+    <h2>Community နှင့် ဥပမာများ</h2>
+    <p>သင့် stack အတွက် copy-paste စတင်နိုင်သော ဥပမာများက repository ရဲ့ <a href="https://github.com/hidecard/shotverdict/tree/main/examples">examples/</a> folder ထဲမှာ ရှိပါတယ် — Next.js, Laravel, Django, Rails, GitHub Action recipe များ (basic, changed-only, SARIF), MCP agent config, custom-check plugin, Storybook နှင့် Flutter ပါ။ ဥပမာ config များနှင့် workflow pin များကို test suite က စစ်ဆေးပေးလို့ တိတ်တဆိတ် ပျက်မသွားပါ။</p>
+    <p>ကူညီနိုင်သောနည်းများ၊ ရိုးသားသော share template များ၊ တကယ့် project showcase နှင့် စတင်ရန် task seed များက <a href="https://github.com/hidecard/shotverdict/tree/main/community">community/</a> ထဲမှာ ရှိပါတယ်။ အသေးဆုံး ပထမခြေလှမ်း — သင့် app မှာ ShotVerdict run ပြီး မှားနေသော သို့မဟုတ် ပျောက်နေသော တွေ့ရှိချက်ကို evidence တန်ဖိုးများနှင့် report လုပ်ပါ၊ ဒါမှမဟုတ် ပျက်နေသော ဥပမာ command ကို ပြင်ပါ။ ဒီ မြန်မာ docs ကို native-speaker review လုပ်ခြင်းက open good-first-issue ပါ။</p>
+    <pre data-lang="bash"><code>npx shotverdict check http://localhost:3000</code></pre>
+  </section>
+
   <section id="mm-faq">
     <h2>မေးလေ့ရှိသော မေးခွန်းများနှင့် ကန့်သတ်ချက်များ</h2>
     <p>ShotVerdict က သူ မမြင်နိုင်တာတွေအကြောင်း ရိုးသားပါတယ်။ သန့်ရှင်းတဲ့ အစီရင်ခံစာဆိုတာ “စစ်ဆေးနိုင်တာတွေထဲမှာ မှားတာ မရှိဘူး” လို့ ဆိုလိုတာပါ — “UI က ပြည့်စုံတယ်” လို့ မဟုတ်ပါ။</p>
@@ -2461,7 +2487,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
 
 <footer>
   <div class="footer-inner" data-lang-panel="en">
-    <p><strong>ShotVerdict v2.0.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v2.1.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
@@ -2471,7 +2497,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
     </nav>
   </div>
   <div class="footer-inner" data-lang-panel="mm" lang="my" hidden>
-    <p><strong>ShotVerdict v2.0.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <p><strong>ShotVerdict v2.1.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
     <nav class="footer-links" aria-label="အောက်ခြေ">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

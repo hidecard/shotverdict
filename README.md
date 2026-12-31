@@ -4,6 +4,10 @@
 
 📖 Documentation: https://hidecard.github.io/shotverdict/ · 🧩 VS Code extension: https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict
 
+[![npm](https://img.shields.io/npm/v/shotverdict)](https://www.npmjs.com/package/shotverdict)
+[![CI](https://github.com/hidecard/shotverdict/actions/workflows/ci.yml/badge.svg)](https://github.com/hidecard/shotverdict/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 AI coding agents ship UI that looks right in one screenshot and breaks on a real phone:
 text overflow, clipped labels, white-on-white in dark mode, 28px tap targets,
 horizontal scroll, broken images — and, for Myanmar, Thai, Arabic and other
@@ -20,6 +24,17 @@ with the route, viewport, theme, CSS selector, measured values, a fix hint, and
 an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
+
+**New in v2.1.0:** **community + examples** — an
+[`examples/`](examples/README.md) index with new Laravel, GitHub
+Action (basic / changed-only / SARIF), MCP, plugin, Storybook and
+Flutter examples (configs and workflow pins test-validated), plus
+[`community/`](community/README.md) growth assets: ways to help,
+honest share templates, a real-projects
+[showcase](community/SHOWCASE.md) and seeded
+[good-first-issues](community/GOOD-FIRST-ISSUES.md). 27 built-in
+checks (unchanged), no behaviour changes. See
+[CHANGELOG.md](CHANGELOG.md).
 
 **New in v2.0.0:** **performance** — **parallel renders within a
 route** (`--render-workers <n>`, config `"renderWorkers"`: the
@@ -1279,7 +1294,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.0.0
+      - uses: hidecard/shotverdict@v2.1.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1320,7 +1335,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v2.0.0
+      - uses: hidecard/shotverdict@v2.1.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1349,7 +1364,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.0.0
+      - uses: hidecard/shotverdict@v2.1.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1790,8 +1805,21 @@ explicit confirmation before executing workspace code (as does
   running app; it does not start your dev server, and a long check delays
   later requests (including ping) until it finishes.
 
+## Community & examples
+
+Copy-paste starting points live in [`examples/`](examples/README.md)
+(Next.js, Laravel, Django, Rails, GitHub Action recipes, MCP, plugin,
+Storybook, Flutter). Ways to help, share templates and the showcase
+live in [`community/`](community/README.md) — real projects and real
+evidence only.
+
 ## Roadmap
 
+- **V2.1** ✅ — Community + examples: examples index, Laravel/Action/
+  MCP/plugin/Storybook/Flutter examples, community showcase +
+  good-first-issue seeds, docs EN/MM community section.
+- **V2.0** ✅ — Performance: parallel renders, context reuse, asset
+  cache, timing budget (all opt-in).
 - **V1.9** ✅ — Django + Rails adapters (source-only route
   discovery, confirm-before-start), examples, VS Code 0.1.2
   Problems diagnostics.
@@ -1889,6 +1917,8 @@ install command is reported instead of silently skipping.
 - [@itshussainsprojects](https://github.com/itshussainsprojects) — clean
   Thai/Khmer fixture (`fixtures/thai-khmer-clean.html`, PR #5, closing
   issue #2), the first community contribution. Thank you!
+- [@simran611](https://github.com/simran611) — Next.js example
+  (`examples/nextjs/`, PR #14, closing issue #13). Thank you!
 
 ## License
 

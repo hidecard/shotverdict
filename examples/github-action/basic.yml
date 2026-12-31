@@ -1,0 +1,16 @@
+# Copy to .github/workflows/shotverdict.yml — start your app first,
+# then point url at it.
+name: ShotVerdict
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  shotverdict:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # - run: <install + build + start your app on :3000>
+      - uses: hidecard/shotverdict@v2.1.0
+        with:
+          url: http://localhost:3000
+          fail-on: error

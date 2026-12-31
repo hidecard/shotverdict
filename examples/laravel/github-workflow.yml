@@ -1,0 +1,30 @@
+# Copy to .github/workflows/shotverdict.yml in your Laravel repo.
+# Adjust PHP version / .env / database steps to your app.
+name: ShotVerdict
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  shotverdict:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - run: composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Start Laravel
+        run: |
+          php artisan serve --host=127.0.0.1 --port=8000 &
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8000/ > /dev/null && exit 0
+            sleep 2
+          done
+          echo "Laravel did not start" && exit 1
+      - uses: hidecard/shotverdict@v2.1.0
+        with:
+          url: http://127.0.0.1:8000
+          config: shotverdict.config.json
+          framework: laravel
+          fail-on: error

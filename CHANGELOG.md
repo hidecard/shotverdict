@@ -1,5 +1,25 @@
 # Changelog
 
+## v2.1.0
+
+Community + examples release. 27 checks (unchanged); no behaviour
+changes, defaults untouched.
+
+- **Examples index + new examples:** `examples/README.md` indexes
+  every example; new `examples/laravel/` (config + CI workflow),
+  `examples/github-action/` (basic / changed-only / SARIF recipes),
+  `examples/mcp/` (agent MCP config, pinned), `examples/plugin/`
+  (runnable custom-check config), `examples/storybook/` and
+  `examples/flutter/`. Example configs and workflow pins are
+  validated by the test suite.
+- **Community assets:** `community/README.md` (ways to help, honest
+  share templates, badge snippet), `community/SHOWCASE.md` (real
+  projects only) and `community/GOOD-FIRST-ISSUES.md` (seeded
+  starter tasks). Shipped in the npm package.
+- **Docs:** Community & examples section in EN + MM, nav links,
+  v2.1.0 callouts; README badges, community section and contributor
+  list updated (Next.js example contributor credited).
+
 ## v2.0.0
 
 Performance release. 27 checks (unchanged); all new behaviour is

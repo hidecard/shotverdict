@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.config.schema.json",
+  "storybook": "http://localhost:6006",
+  "maxStories": 50,
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "failOn": "error",
+  "scenarios": [
+    {
+      "name": "menu open",
+      "actions": [
+        {
+          "type": "click",
+          "selector": "#menu-button"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+# Good-first-issue seeds
+
+Maintainers: copy a seed into a labelled issue (`good first issue`)
+when ready. Contributors: if no issue exists yet, claim the seed in
+a Discussion so two people do not duplicate work. Each seed should
+land with a test or a docs/example change the suite can verify.
+
+1. **Myanmar docs review** (already issue #12) — native-speaker pass
+   over the MM half of `docs/index.html`.
+2. **Example: SvelteKit** — `examples/sveltekit/` README + config +
+   workflow, following `examples/laravel/` shape.
+3. **Example: Nuxt** — same shape; note SSR/prerender start command.
+4. **Example: Astro** — same shape; note static preview port.
+5. **Fixture: clean Khmer-only page** — like the Thai/Khmer fixture,
+   proving no false tofu/clipping on correct Khmer text.
+6. **Fixture: clean Lao page** — same, for Lao stacked marks.
+7. **Docs: baseline-in-CI walkthrough screenshot-free recipe** —
+   expand the Action recipes with a baseline example.
+8. **Flutter exporter on a real SDK** — run the README Dart snippet
+   against a real Flutter project and report/fix what differs.
+9. **Windows path audit** — grep tests/docs for POSIX-only path
+   assumptions; fix one, with a Windows-safe assertion.
+10. **Showcase first entry** — add your own real project to
+    `SHOWCASE.md` (maintainer merges after a quick link check).

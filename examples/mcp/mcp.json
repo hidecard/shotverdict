@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "shotverdict": {
+      "command": "npx",
+      "args": [
+        "shotverdict@2.1.0",
+        "mcp"
+      ]
+    }
+  }
+}

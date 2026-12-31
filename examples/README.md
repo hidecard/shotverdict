@@ -1,0 +1,28 @@
+# ShotVerdict examples
+
+Copy the folder that matches your stack, adjust `baseUrl`/routes, and
+run. Every config here is validated by the test suite
+(`test/v21.test.mjs`): JSON parses, keys exist in
+`shotverdict.config.schema.json`, and workflow pins match the current
+release.
+
+| Example | What it shows |
+| --- | --- |
+| [`nextjs/`](nextjs/README.md) | Next.js config + CI workflow + security headers (community-contributed) |
+| [`laravel/`](laravel/README.md) | Laravel adapter: safe-route discovery from `routes/web.php`, CI workflow |
+| [`django/`](django/README.md) | Django adapter: `urls.py` source-only discovery |
+| [`rails/`](rails/README.md) | Rails adapter: `config/routes.rb` source-only discovery |
+| [`github-action/`](github-action/README.md) | Action recipes: basic gate, changed-only PRs, SARIF to code scanning |
+| [`mcp/`](mcp/README.md) | MCP server config for coding agents (`.mcp.json` shape) |
+| [`plugin/`](plugin/README.md) | Custom-check plugin in a JavaScript config |
+| [`storybook/`](storybook/README.md) | Storybook mode config + command |
+| [`flutter/`](flutter/README.md) | Flutter golden + semantics mode |
+| [`shotverdict.config.example.json`](shotverdict.config.example.json) | Annotated JSON config |
+| [`shotverdict.config.example.cjs`](shotverdict.config.example.cjs) | JavaScript config with a plugin |
+| [`vite.config.example.ts`](vite.config.example.ts) | Vite plugin |
+
+New here? Start with the basic Action recipe or
+`npx shotverdict check http://localhost:3000`. Using ShotVerdict in a
+real project? Add it to the [community showcase](../community/SHOWCASE.md).
+Found a bug in an example? That is a great first contribution — see
+[community](../community/README.md).
