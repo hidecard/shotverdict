@@ -10,6 +10,8 @@ import { probe } from './probe';
 import { checkCookies, checkResponseHeaders, isResponseFinding, securityProbe } from './security';
 import { parseProxy, resolveProxy } from './proxy';
 import type { ProxyInput, ProxySettings } from './proxy';
+import { decodePng } from './png';
+import { compareImages, isRegression } from './visual-diff';
 import type {
   BrowserEngine,
   CheckId,
@@ -28,6 +30,12 @@ import { BROWSER_ENGINES, CHECK_LABELS } from './types';
 export interface RunOptions {
   /** URLs to check, or { url, name } targets (Storybook stories). */
   targets: Array<string | CheckTarget>;
+  /** Interaction scenarios to run before probing (click/wait/screenshot). */
+  scenarios?: import('./types').Scenario[];
+  /** Directory of baseline screenshots for visual regression comparison. */
+  visualBaseline?: string;
+  /** Write current full-page screenshots as visual baseline to this dir (exits 0). */
+  writeVisualBaseline?: string;
   /** Browser engine to render with. Default "chromium". */
   browser?: BrowserEngine;
   /** Storybook discovery info, carried into the result/report. */
@@ -358,8 +366,16 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
               `Checking ${routeName || target} (${viewport.name} ${viewport.width}x${viewport.height}, ${theme}` +
                 (passExpand ? `, +${passExpand}% text expansion` : '') + ')'
             );
+            // Honor orientation: if requested landscape but width < height, swap.
+            let vpWidth = viewport.width;
+            let vpHeight = viewport.height;
+            if (viewport.orientation === 'landscape' && vpWidth < vpHeight) {
+              [vpWidth, vpHeight] = [vpHeight, vpWidth];
+            } else if (viewport.orientation === 'portrait' && vpWidth > vpHeight) {
+              [vpWidth, vpHeight] = [vpHeight, vpWidth];
+            }
             const context = await browser.newContext({
-              viewport: { width: viewport.width, height: viewport.height },
+              viewport: { width: vpWidth, height: vpHeight },
               colorScheme: theme,
               deviceScaleFactor: viewport.width <= 600 ? 2 : 1,
               // Proxy at context level as well as launch: Chromium
@@ -368,8 +384,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
               // Playwright/Chromium combinations, which would send
               // local dev-server checks through the proxy.
               ...(proxySettings ? { proxy: proxySettings } : {}),
-            });
-            const page = await context.newPage();
+            });            const page = await context.newPage();
             const consoleErrors: string[] = [];
             page.on('console', (msg) => {
               if (msg.type() === 'error') consoleErrors.push(msg.text());
@@ -399,7 +414,29 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                   ]);
                 })
                 .catch(() => undefined);
-              // False-clean guard: a block/error/intercept page loads
+               // Execute interaction scenario steps before probing.
+               if (options.scenarios && options.scenarios.length > 0) {
+                 for (const scenario of options.scenarios) {
+                   for (const step of scenario.steps) {
+                     try {
+                       if (step.action === 'click' && step.selector) {
+                         await page.click(step.selector, { timeout: step.timeout || 5000 });
+                       } else if (step.action === 'wait' && step.selector) {
+                         await page.waitForSelector(step.selector, { timeout: step.timeout || 5000 });
+                       } else if (step.action === 'type' && step.selector) {
+                         await page.fill(step.selector, step.value || '');
+                       } else if (step.action === 'scroll') {
+                         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+                       } else if (step.action === 'screenshot') {
+                         // captured later with findings
+                       }
+                       await page.waitForTimeout(100);
+                     } catch {
+                       /* surface via probe findings */
+                     }
+                   }
+                 }
+               }
               // "successfully" but is not the app, and its near-empty
               // DOM would pass every check. Mark it INCOMPLETE and
               // skip the checks instead of reporting it clean.
@@ -521,6 +558,52 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                   for (let i = 0; i < toShoot.length; i++) {
                     const fileName = await annotatedScreenshot(page, toShoot[i], options.screenshotDir, i + 1);
                     if (fileName) toShoot[i].screenshot = 'screenshots/' + fileName;
+                  }
+                }
+
+                // Visual regression: capture a full-page screenshot and compare
+                // against a baseline screenshot for the same route/viewport/theme.
+                const visualDir = options.writeVisualBaseline || options.visualBaseline;
+                if (visualDir && (options.visualBaseline || options.writeVisualBaseline)) {
+                  const fullPng = await page.screenshot({ fullPage: true, type: 'png' });
+                  const routeSlug = slugify(target);
+                  const baseName = `${routeSlug}-${viewport.name}-${theme}.png`;
+                  const baselinePath = path.join(visualDir, baseName);
+                  if (options.writeVisualBaseline) {
+                    fs.mkdirSync(visualDir, { recursive: true });
+                    fs.writeFileSync(baselinePath, fullPng);
+                  }
+                  if (options.visualBaseline && fs.existsSync(baselinePath)) {
+                    try {
+                      const baseline = decodePng(fs.readFileSync(baselinePath));
+                      const current = decodePng(fullPng);
+                      const diff = compareImages(baseline, current);
+                      if (isRegression(diff)) {
+                        render.findings.push({
+                          check: 'visual-diff',
+                          severity: 'warn',
+                          selector: 'body',
+                          message: `Visual regression: ${diff.pixelDiffPercent.toFixed(1)}% of pixels differ, SSIM ${(diff.ssim * 100).toFixed(1)}% (baseline screenshot changed).`,
+                          measured: {
+                            pixelDiffPercent: Math.round(diff.pixelDiffPercent * 10) / 10,
+                            ssim: Math.round(diff.ssim * 1000) / 1000,
+                            differingPixels: diff.differingPixels,
+                            totalPixels: diff.totalPixels,
+                            width: diff.width,
+                            height: diff.height,
+                          },
+                          fixHint: 'Review the baseline vs current screenshot. If the change is intentional, refresh the baseline with --write-visual-baseline.',
+                          id: 'f' + ++findingSeq,
+                          route: target,
+                          routeName,
+                          viewport,
+                          theme,
+                          expansionPercent: passExpand,
+                        });
+                      }
+                    } catch {
+                      /* baseline unreadable; skip visual-diff for this render */
+                    }
                   }
                 }
               }

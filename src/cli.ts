@@ -9,7 +9,7 @@ import { runChecks } from './runner';
 import { discoverStories } from './storybook';
 import { terminalSummary, writeReport } from './report';
 import { writeSarifFile } from './sarif';
-import type { BrowserEngine, CheckTarget, RunResult, StorybookInfo, Theme, Viewport } from './types';
+import type { BrowserEngine, CheckTarget, RunResult, Scenario, StorybookInfo, Theme, Viewport } from './types';
 
 function help(): string {
   return `${PRODUCT_NAME} v${VERSION} — visual QA for AI-built apps.
@@ -138,6 +138,9 @@ interface CliArgs {
   out?: string;
   viewports: Viewport[];
   themes: Theme[];
+  scenarios?: Scenario[];
+  visualBaseline?: string;
+  writeVisualBaseline?: string;
   ignoreSelectors: string[];
   expandPercent?: number;
   failOn?: 'error' | 'warn' | 'never';
@@ -208,6 +211,24 @@ function parseArgs(argv: string[]): CliArgs {
         break;
       case '--no-screenshots':
         args.screenshots = false;
+        break;
+      case '--scenario': {
+        const value = next();
+        let parsed: Scenario[];
+        try {
+          parsed = JSON.parse(value);
+        } catch {
+          throw new Error(`Invalid --scenario "${value}": expected JSON array of scenarios.`);
+        }
+        if (!Array.isArray(parsed)) throw new Error(`--scenario must be a JSON array of scenario objects.`);
+        args.scenarios = parsed;
+        break;
+      }
+      case '--visual-baseline':
+        args.visualBaseline = next();
+        break;
+      case '--write-visual-baseline':
+        args.writeVisualBaseline = next();
         break;
       default:
         if (arg.startsWith('-')) throw new Error(`Unknown option: ${arg}. Run with --help.`);
@@ -472,6 +493,9 @@ async function main(argv: string[]): Promise<number> {
     browser: args.browser,
     storybook: args.storybook,
     maxStories: args.maxStories,
+    scenarios: args.scenarios,
+    visualBaseline: args.visualBaseline,
+    writeVisualBaseline: args.writeVisualBaseline,
   });
   const outputDir = path.resolve(options.outputDir);
 
@@ -503,6 +527,9 @@ async function main(argv: string[]): Promise<number> {
     severityOverrides: options.severityOverrides,
     expandPercent: options.expandPercent,
     proxy: options.proxy,
+    scenarios: options.scenarios,
+    visualBaseline: options.visualBaseline,
+    writeVisualBaseline: options.writeVisualBaseline,
     screenshotDir: args.screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
 

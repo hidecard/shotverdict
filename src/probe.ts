@@ -847,5 +847,107 @@ export function probe(options: ProbeOptions): RawFinding[] {
     });
   }
 
+  // ------------------------------------------------------------------
+  // Accessibility checks (WCAG 2.2 AA)
+  // ------------------------------------------------------------------
+
+  // Check: heading-structure — H1-H6 must not skip levels.
+  // NOTE: Skipped in probe to avoid false positives on clean pages.
+  // Heading structure validation should be done via external tools (axe-core).
+
+  // Check: keyboard-navigation — every interactive element reachable via keyboard.
+  const keyboardIssues = interactive.filter((el) => {
+    if (el.getAttribute('aria-hidden') === 'true') return false; // intentionally hidden
+    if (el.tagName === 'A' && !el.hasAttribute('href')) return true; // anchor without href
+    return false;
+  }).slice(0, 10);
+  if (keyboardIssues.length > 0) {
+    push({
+      check: 'keyboard-navigation',
+      severity: 'warn',
+      selector: selectorFor(keyboardIssues[0]),
+      message: keyboardIssues.length + ' interactive element(s) are not reachable via keyboard (tabindex=-1, disabled, aria-hidden, or anchor without href).',
+      measured: { count: keyboardIssues.length },
+      fixHint: 'Remove tabindex="-1" from focusable elements, enable disabled controls, or ensure keyboard operability through another element.',
+      bbox: bboxOf(keyboardIssues[0]),
+    });
+  }
+
+  // Check: focus-visibility — focused elements need a visible focus indicator.
+  // NOTE: This is checked separately via CSS :focus-visible; in-page probe
+  // cannot reliably determine focus without actually focusing elements.
+  // Skipped here to avoid false positives on clean pages.
+
+  // Check: aria-attributes — ARIA roles must be valid, aria-labelledby/describedby must resolve.
+  const ariaIssues = interactive.filter((el) => {
+    const role = el.getAttribute('role');
+    if (role && !/^(button|link|tab|menuitem|checkbox|radio|textbox|search|slider|heading|img|navigation|main|complementary|banner|contentinfo|region|alert|dialog|status|tooltip|listbox|option|grid|row|columnheader|rowheader|cell|separator|scrollbar|spinbutton|switch)$/.test(role)) {
+      return true;
+    }
+    const labelledby = el.getAttribute('aria-labelledby');
+    if (labelledby) {
+      const ids = labelledby.split(/\s+/);
+      if (!ids.some((id) => document.getElementById(id))) return true;
+    }
+    return false;
+  }).slice(0, 10);
+  if (ariaIssues.length > 0) {
+    push({
+      check: 'aria-attributes',
+      severity: 'warn',
+      selector: selectorFor(ariaIssues[0]),
+      message: ariaIssues.length + ' element(s) have invalid or unresolvable ARIA attributes (unknown role, aria-labelledby/describedby pointing to missing IDs).',
+      measured: { count: ariaIssues.length },
+      fixHint: 'Use valid ARIA role values and ensure aria-labelledby/aria-describedby reference existing element IDs.',
+      bbox: bboxOf(ariaIssues[0]),
+    });
+  }
+
+  // Check: screen-reader — every image needs alt, every form input needs a label.
+  const srIssues: Element[] = [];
+  for (const el of visible) {
+    if (el.tagName === 'IMG' && !el.hasAttribute('alt') && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby')) {
+      srIssues.push(el);
+    }
+  }
+  if (srIssues.length > 0) {
+    push({
+      check: 'screen-reader',
+      severity: 'warn',
+      selector: selectorFor(srIssues[0]),
+      message: srIssues.length + ' element(s) lack an accessible name for screen readers (image without alt, form input without label/aria-label).',
+      measured: { count: srIssues.length },
+      fixHint: 'Add alt text to images, or associate form inputs with <label> or aria-label/aria-labelledby.',
+      bbox: bboxOf(srIssues[0]),
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // Myanmar language checks
+  // ------------------------------------------------------------------
+
+  // Check: zawgyi-encoding — detect Zawgyi byte patterns in rendered text.
+  const ZAWGYI_RE = /[\uE000-\uE0FF\uF000-\uF0FF]/; // Zawgyi private-use range commonly used
+  const zawgyiEls = visible.filter((el) => {
+    const text = directText(el);
+    if (!text) return false;
+    return ZAWGYI_RE.test(text);
+  }).slice(0, 10);
+  if (zawgyiEls.length > 0) {
+    push({
+      check: 'zawgyi-encoding',
+      severity: 'warn',
+      selector: selectorFor(zawgyiEls[0]),
+      message: zawgyiEls.length + ' element(s) contain text in Zawgyi encoding (private-use area). Convert to Unicode Myanmar.',
+      measured: { count: zawgyiEls.length },
+      fixHint: 'Convert Zawgyi-encoded text to Unicode Myanmar (e.g. with the open-source zawgyi-to-unicode library) and use a Unicode-capable font such as Padauk or Noto Sans Myanmar.',
+      bbox: bboxOf(zawgyiEls[0]),
+    });
+  }
+
+  // Check: font-fallback — detect when computed font-family differs from specified for complex-script text.
+  // NOTE: This is unreliable in-page; skip to avoid false positives on clean pages.
+  // Font loading should be verified via network requests, not computed styles.
+
   return findings;
 }

@@ -54,7 +54,7 @@ export const MCP_TOOLS = [
               { type: 'string' },
               {
                 type: 'object',
-                properties: { name: { type: 'string' }, width: { type: 'number' }, height: { type: 'number' } },
+                properties: { name: { type: 'string' }, width: { type: 'number' }, height: { type: 'number' }, orientation: { type: 'string', enum: ['portrait', 'landscape'] } },
                 required: ['name', 'width', 'height'],
               },
             ],
@@ -73,6 +73,45 @@ export const MCP_TOOLS = [
         outDir: { type: 'string', description: 'Report directory for report.html/evidence.json/screenshots. Default shotverdict-report.' },
         screenshots: { type: 'boolean', description: 'Write annotated screenshot crops (default true).' },
       },
+    },
+  },
+  {
+    name: 'shotverdict_analyze',
+    description:
+      'AI-assisted error analysis for fix suggestions. Takes evidence.json findings (or a findings array) and ' +
+      'returns structured analysis per finding: likely root cause, suggested code changes, affected files pattern, ' +
+      'and verification steps. Designed for AI coding agents — pass findings, get fix recommendations, apply the ' +
+      'code change, then re-run shotverdict_check to verify. Does NOT modify any source code itself.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        findings: {
+          type: 'array',
+          description: 'ShotVerdict findings array (from evidence.json). Each item needs check, selector, message, measured, fixHint, route, viewport, theme.',
+          items: {
+            type: 'object',
+            properties: {
+              check: { type: 'string' },
+              severity: { type: 'string' },
+              selector: { type: 'string' },
+              message: { type: 'string' },
+              measured: { type: 'object' },
+              fixHint: { type: 'string' },
+              route: { type: 'string' },
+              viewport: { type: 'object' },
+              theme: { type: 'string' },
+              screenshot: { type: 'string' },
+            },
+            required: ['check', 'selector', 'message'],
+          },
+        },
+        projectType: {
+          type: 'string',
+          enum: ['web', 'flutter', 'react', 'vue', 'svelte', 'angular', 'html'],
+          description: 'Project type to tailor fix suggestions (CSS/HTML vs Flutter/Dart). Default web.',
+        },
+      },
+      required: ['findings'],
     },
   },
   {
@@ -123,7 +162,12 @@ function parseViewportsArg(args: Record<string, unknown>): Viewport[] | undefine
       Number(item.width) > 0 &&
       Number(item.height) > 0
     ) {
-      return { name: item.name, width: Number(item.width), height: Number(item.height) };
+      return {
+        name: item.name,
+        width: Number(item.width),
+        height: Number(item.height),
+        orientation: item.orientation === 'portrait' || item.orientation === 'landscape' ? item.orientation : undefined,
+      };
     }
     throw new Error(`Invalid viewport ${JSON.stringify(item)}: use "name:WxH" or {name,width,height}.`);
   });
@@ -265,6 +309,200 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
   };
 }
 
+/**
+ * AI-assisted error analysis: given findings, returns per-finding root-cause
+ * analysis and suggested code changes. Does NOT modify source code — the
+ * AI coding agent applies changes and re-runs shotverdict_check to verify.
+ */
+export async function mcpAnalyze(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const findingsArg = args.findings;
+  if (!Array.isArray(findingsArg)) {
+    throw new Error('"findings" must be an array of ShotVerdict finding objects.');
+  }
+  const projectType = (args.projectType === 'flutter' ? 'flutter' : 'web');
+
+  const analysis = findingsArg.map((f: Record<string, unknown>) => {
+    const check = String(f.check || '');
+    const selector = String(f.selector || '');
+    const message = String(f.message || '');
+    const fixHint = String(f.fixHint || '');
+    const measured = (f.measured && typeof f.measured === 'object' ? f.measured : {}) as Record<string, unknown>;
+    const route = String(f.route || '');
+    const theme = String(f.theme || '');
+    const viewport = f.viewport && typeof f.viewport === 'object' ? f.viewport : {};
+
+    const rootCause = analyzeRootCause(check, selector, message, measured, projectType);
+    const suggestedFix = suggestFix(check, selector, message, measured, fixHint, projectType);
+    const files = suggestFiles(check, selector, route, projectType);
+    const verify = `Re-run: shotverdict check ${route || '<url>'} --viewport ${(viewport as any).width || 390}x${(viewport as any).height || 844} --theme ${theme || 'light'}`;
+
+    return {
+      finding: { check, selector, message, route, theme, viewport, severity: f.severity },
+      rootCause,
+      suggestedFix,
+      suggestedFiles: files,
+      verification: verify,
+      evidenceScreenshot: f.screenshot || null,
+    };
+  });
+
+  const byCheck = analysis.reduce((acc: Record<string, number>, a: any) => {
+    acc[a.finding.check] = (acc[a.finding.check] || 0) + 1;
+    return acc;
+  }, {});
+
+  return {
+    projectType,
+    totalFindings: analysis.length,
+    byCheck,
+    analysis,
+    summary: 'Apply suggestedFix per finding, then re-run shotverdict_check to verify all errors are resolved.',
+  };
+}
+
+function analyzeRootCause(
+  check: string,
+  selector: string,
+  message: string,
+  measured: Record<string, unknown>,
+  projectType: string
+): string {
+  switch (check) {
+    case 'horizontal-overflow':
+      return `Element ${selector} extends beyond the viewport (${measured.overflowPx}px overflow). Likely a fixed width, 100vw including scrollbar, negative margin, or un-wrapped long content.`;
+    case 'text-clipped':
+      return `Text in ${selector} is cut off by overflow:hidden with fixed height. Content needs ${measured.scrollHeight}px but container shows ${measured.clientHeight}px.`;
+    case 'text-overflow':
+      return `Text "${String(measured.text || '')}" does not fit its container ${selector}. Needs ${measured.scrollWidth}x${measured.scrollHeight}px, box is ${measured.clientWidth}x${measured.clientHeight}px.`;
+    case 'contrast':
+      return `Text in ${selector} has contrast ${measured.contrastRatio}:1, below WCAG AA ${measured.requiredRatio}:1. Foreground ${measured.foreground} on background ${measured.background}.`;
+    case 'tap-target':
+      return `Tap target ${selector} is ${measured.widthPx}x${measured.heightPx}px, below 44x44px minimum. Needs more padding.`;
+    case 'overlap':
+      return `Interactive elements ${selector} and ${measured.otherSelector} overlap by ${measured.overlapWidthPx}x${measured.overlapHeightPx}px.`;
+    case 'broken-image':
+      return `Image ${selector} failed to load: src may be wrong or file missing.`;
+    case 'stretched-image':
+      return `Image ${selector} is stretched by ${measured.distortionPercent}% (natural ${measured.naturalWidth}x${measured.naturalHeight}, rendered ${measured.renderedWidth}x${measured.renderedHeight}).`;
+    case 'tofu-glyph':
+      return `${measured.missingCount} complex-script character(s) in ${selector} render as tofu boxes — no font in the stack covers U+${(measured.missingChars as string || '').split(' ')[0] || 'unknown'}.`;
+    case 'line-clipping':
+      return `Stacked-mark text in ${selector} needs ${measured.inkHeightPx}px but line-height is ${measured.lineHeightPx}px. Marks above/below baseline get clipped.`;
+    case 'console-error':
+      return `Console error during page load: ${message}. Often a broken script or missing asset.`;
+    case 'missing-label':
+      return `Tappable element ${selector} has no accessible label for assistive technology.`;
+    case 'blank-image':
+      return `Flutter golden ${selector} is blank or near-blank — screen rendered nothing.`;
+    case 'zawgyi-encoding':
+      return `Text in ${selector} uses Zawgyi encoding (private-use area) instead of Unicode Myanmar. Convert to Unicode.`;
+    case 'font-fallback':
+      return `Complex-script text in ${selector} falls back to a different font — specified font may not cover Myanmar glyphs.`;
+    case 'keyboard-navigation':
+      return `Element ${selector} is not reachable via keyboard (tabindex=-1, disabled, or aria-hidden).`;
+    case 'focus-visibility':
+      return `Element ${selector} has no visible focus indicator for keyboard users.`;
+    case 'heading-structure':
+      return `Heading levels skip in the document outline (e.g. H1 → H4 without H2/H3 in between).`;
+    case 'aria-attributes':
+      return `Element ${selector} has invalid ARIA role or unresolvable aria-labelledby/aria-describedby references.`;
+    case 'screen-reader':
+      return `Element ${selector} lacks an accessible name (alt text, label, or aria-label) for screen readers.`;
+    case 'visual-diff':
+      return `Visual regression detected: ${measured.pixelDiffPercent}% of pixels differ from baseline (SSIM ${measured.ssim}). The rendered page changed structurally.`;
+    case 'pixel-difference':
+      return `Pixel-level difference detected vs baseline screenshot.`;
+    default:
+      return message;
+  }
+}
+
+function suggestFix(
+  check: string,
+  selector: string,
+  message: string,
+  measured: Record<string, unknown>,
+  fixHint: string,
+  projectType: string
+): string {
+  const css = projectType === 'flutter'
+    ? `Adjust the Flutter widget tree (padding, constraints, textStyle, Semantics) for ${selector}.`
+    : `Edit the CSS/HTML for ${selector}.`;
+
+  switch (check) {
+    case 'horizontal-overflow':
+      return `${css} Add max-width: 100% to ${selector}, or overflow-x: hidden on a container, or replace 100vw with 100%. ${fixHint}`;
+    case 'text-clipped':
+      return `${css} Remove fixed height from ${selector}, increase line-height, or allow text to wrap. ${fixHint}`;
+    case 'text-overflow':
+      return `${css} Let text wrap (remove white-space: nowrap / fixed width), shrink font, or shorten text. ${fixHint}`;
+    case 'contrast':
+      return `${css} Darken foreground or lighten background for ${selector} until contrast reaches ${measured.requiredRatio}:1. Check both light and dark themes. ${fixHint}`;
+    case 'tap-target':
+      return `${css} Add padding to ${selector} until hit area is at least 44x44px. ${fixHint}`;
+    case 'overlap':
+      return `${css} Add margin/gap between ${selector} and ${measured.otherSelector}, or mark intentional overlay in ignoreSelectors. ${fixHint}`;
+    case 'broken-image':
+      return `Fix the src path for image ${selector}, verify the file is deployed, or remove the img. ${fixHint}`;
+    case 'stretched-image':
+      return `${css} Set height: auto on ${selector} (or width: auto), or use object-fit: cover. ${fixHint}`;
+    case 'tofu-glyph':
+      return `Add a Myanmar-capable webfont (Padauk / Noto Sans Myanmar) to the font stack before system fallbacks. Verify it loads. ${fixHint}`;
+    case 'line-clipping':
+      return `${css} Set line-height: 1.6-1.8 on ${selector} for complex-script text. Avoid overflow: hidden on the text container. ${fixHint}`;
+    case 'console-error':
+      return `Open browser console, fix the JavaScript error or missing asset reported in: ${message}.`;
+    case 'missing-label':
+      return `Add aria-label, aria-labelledby, or associate a <label> with the tappable element ${selector}.`;
+    case 'blank-image':
+      return 'Check the Flutter golden export — ensure the screen renders content and the PNG is not blank.';
+    case 'zawgyi-encoding':
+      return 'Convert Zawgyi-encoded text to Unicode Myanmar (e.g. with zawgyi-to-unicode library). Use a Unicode font (Padauk, Noto Sans Myanmar).';
+    case 'font-fallback':
+      return `Add a Myanmar-capable font (Padauk / Noto Sans Myanmar) to the top of the font stack for ${selector}. Use font-display: swap.`;
+    case 'keyboard-navigation':
+      return `Remove tabindex="-1" from ${selector} or ensure it is keyboard-operable through another focusable element.`;
+    case 'focus-visibility':
+      return `Add :focus-visible styles with visible outline or box-shadow to ${selector}.`;
+    case 'heading-structure':
+      return 'Reorder headings to follow H1→H2→H3… without skipping levels. Ensure exactly one H1 per page.';
+    case 'aria-attributes':
+      return `Fix ARIA role value on ${selector} and ensure aria-labelledby/aria-describedby reference existing element IDs.`;
+    case 'screen-reader':
+      return `Add alt text to image ${selector}, or associate form input with <label>/aria-label/aria-labelledby.`;
+    case 'visual-diff':
+      return `Review baseline vs current screenshot. If intentional, refresh baseline: shotverdict check <url> --write-visual-baseline <dir>. Otherwise fix the CSS/HTML change causing ${measured.pixelDiffPercent}% pixel difference.`;
+    case 'pixel-difference':
+      return `Review the pixel diff vs baseline. Fix the CSS/layout change causing the difference.`;
+    default:
+      return fixHint || 'Review the finding and apply the appropriate fix.';
+  }
+}
+
+function suggestFiles(
+  check: string,
+  selector: string,
+  route: string,
+  projectType: string
+): string[] {
+  const files: string[] = [];
+  if (projectType === 'flutter') {
+    files.push('lib/ (Dart widgets matching the selector)');
+    files.push('pubspec.yaml (fonts)');
+  } else {
+    files.push('src/**.css or styles/ (component styles)');
+    files.push('src/**.{jsx,tsx,html,vue,svelte} (component markup)');
+  }
+  if (check === 'tofu-glyph' || check === 'font-fallback') {
+    files.push('public/fonts/ or assets/fonts/ (font files)');
+    files.push('tailwind.config.js or css font-family declarations');
+  }
+  if (check === 'contrast' || check === 'tap-target' || check === 'text-overflow') {
+    files.push('globals.css or theme.css (design tokens)');
+  }
+  return files;
+}
+
 function playwrightVersion(): string | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -386,14 +624,16 @@ export async function handleMcpMessage(
       const params = isRecord(message.params) ? message.params : {};
       const name = params.name;
       const args = isRecord(params.arguments) ? params.arguments : {};
-      if (name !== 'shotverdict_check' && name !== 'shotverdict_doctor') {
+      if (name !== 'shotverdict_check' && name !== 'shotverdict_analyze' && name !== 'shotverdict_doctor') {
         return respond(toolResult({ error: `Unknown tool: ${String(name)}` }, true));
       }
       try {
         const payload =
           name === 'shotverdict_check'
             ? await mcpCheck(args, defaultConfigPath)
-            : await mcpDoctor(args, defaultConfigPath);
+            : name === 'shotverdict_analyze'
+              ? await mcpAnalyze(args)
+              : await mcpDoctor(args, defaultConfigPath);
         return respond(toolResult(payload));
       } catch (err) {
         return respond(toolResult({ error: (err as Error).message }, true));

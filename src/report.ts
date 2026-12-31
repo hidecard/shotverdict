@@ -171,6 +171,35 @@ function findingCard(f: Finding): string {
 export function htmlReport(result: RunResult): string {
   const { summary } = result;
   const sections: string[] = [];
+
+  // Dashboard: device comparison (findings per viewport).
+  const byViewport: Record<string, { errors: number; warnings: number; renders: number }> = {};
+  for (const render of result.renders) {
+    const vp = render.viewport.name;
+    if (!byViewport[vp]) byViewport[vp] = { errors: 0, warnings: 0, renders: 0 };
+    byViewport[vp].renders++;
+    byViewport[vp].errors += render.findings.filter((f) => f.severity === 'error').length;
+    byViewport[vp].warnings += render.findings.filter((f) => f.severity === 'warn').length;
+  }
+  const deviceRows = Object.entries(byViewport)
+    .map(([vp, s]) => `<tr><td>${escapeHtml(vp)}</td><td>${s.renders}</td><td>${s.errors}</td><td>${s.warnings}</td></tr>`)
+    .join('');
+
+  // Dashboard: theme comparison (findings per theme).
+  const byTheme: Record<string, { errors: number; warnings: number; renders: number }> = {};
+  for (const render of result.renders) {
+    const th = render.theme;
+    if (!byTheme[th]) byTheme[th] = { errors: 0, warnings: 0, renders: 0 };
+    byTheme[th].renders++;
+    byTheme[th].errors += render.findings.filter((f) => f.severity === 'error').length;
+    byTheme[th].warnings += render.findings.filter((f) => f.severity === 'warn').length;
+  }
+  const themeRows = Object.entries(byTheme)
+    .map(([th, s]) => `<tr><td>${escapeHtml(th)}</td><td>${s.renders}</td><td>${s.errors}</td><td>${s.warnings}</td></tr>`)
+    .join('');
+
+  const dashboard = `<div class="dashboard"><h2>Device Comparison</h2><table><thead><tr><th>Device</th><th>Renders</th><th>Errors</th><th>Warnings</th></tr></thead><tbody>${deviceRows}</tbody></table><h2>Theme Comparison</h2><table><thead><tr><th>Theme</th><th>Renders</th><th>Errors</th><th>Warnings</th></tr></thead><tbody>${themeRows}</tbody></table></div>`;
+
   for (const render of result.renders) {
     const title =
       `${render.routeName ? `${render.routeName} (${render.route})` : render.route} — ${render.viewport.name} ${render.viewport.width}x${render.viewport.height}, ${render.theme}` +
@@ -240,6 +269,7 @@ export function htmlReport(result: RunResult): string {
   <div class="count"><b>${summary.routes}</b>${result.flutter ? 'goldens' : 'routes'}</div>${summary.incomplete ? `
   <div class="count"><b>${summary.incomplete}</b>incomplete (not checked)</div>` : ''}
 </div>
+${dashboard}
 ${sections.join('\n')}
 </body>
 </html>
@@ -300,3 +330,4 @@ export function writeReport(
   fs.writeFileSync(jsonPath, JSON.stringify(evidence, null, 2) + '\n');
   return { htmlPath, jsonPath };
 }
+
