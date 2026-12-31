@@ -40,6 +40,11 @@ Options:
                       on --baseline)
   --sarif <file>      Also write SARIF 2.1.0 results (GitHub code
                       scanning) to this file
+  --proxy <url>       Proxy for the browser, e.g. http://host:3128 or
+                      socks5://host:1080 (credentials may be embedded).
+                      Precedence: --proxy > "proxy" in config >
+                      HTTPS_PROXY > HTTP_PROXY. localhost/127.0.0.1
+                      and NO_PROXY hosts always bypass it
   --no-screenshots    Skip annotated screenshot crops (faster)
   --help              Show this help
   --version           Show version
@@ -54,7 +59,9 @@ Outputs: terminal summary, <out>/report.html, <out>/evidence.json,
 <out>/screenshots/*.png (annotated crops).
 
 Exit codes: 0 = no findings at/above --fail-on level, 1 = findings found,
-2 = usage or runtime error.
+2 = usage or runtime error, including a render marked INCOMPLETE because
+the loaded page looked like a block/error/intercept page, not the app
+(no title, very few elements, tiny text) — never reported as clean.
 
 Config (${CONFIG_FILE}):
   {
@@ -68,6 +75,7 @@ Config (${CONFIG_FILE}):
     "failOn": "error",
     "baseline": "shotverdict-baseline.json",
     "sarif": "shotverdict.sarif",
+    "proxy": "http://host:3128",
     "outputDir": "shotverdict-report"
   }
 `;
@@ -85,6 +93,7 @@ interface CliArgs {
   baseline?: string;
   writeBaseline?: string;
   sarif?: string;
+  proxy?: string;
   screenshots: boolean;
 }
 
@@ -130,6 +139,9 @@ function parseArgs(argv: string[]): CliArgs {
         break;
       case '--sarif':
         args.sarif = next();
+        break;
+      case '--proxy':
+        args.proxy = next();
         break;
       case '--no-screenshots':
         args.screenshots = false;
@@ -193,6 +205,7 @@ async function main(argv: string[]): Promise<number> {
     baseline: args.baseline,
     writeBaseline: args.writeBaseline,
     sarif: args.sarif,
+    proxy: args.proxy,
   });
   const outputDir = path.resolve(options.outputDir);
 
@@ -203,17 +216,22 @@ async function main(argv: string[]): Promise<number> {
     ignoreSelectors: options.ignoreSelectors,
     severityOverrides: options.severityOverrides,
     expandPercent: options.expandPercent,
+    proxy: options.proxy,
     screenshotDir: args.screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
 
   const loadFailures = result.renders.filter((r) => r.loadError);
   const allLoadFailed = loadFailures.length === result.renders.length && result.renders.length > 0;
+  const incompleteRenders = result.renders.filter((r) => r.incomplete);
+  // A baseline recorded from a block page (or a partially checked run)
+  // would hide real findings later; never write one from such a run.
+  const cannotBaseline = allLoadFailed || incompleteRenders.length > 0;
 
   // Baseline: write mode records the current findings and passes;
   // compare mode partitions findings into new vs baselined, and only
   // new findings decide the exit code below.
   let staleBaselineCount = 0;
-  if (options.writeBaseline && !allLoadFailed) {
+  if (options.writeBaseline && !cannotBaseline) {
     writeBaselineFile(result.findings, options.writeBaseline);
     for (const finding of result.findings) finding.baselined = true;
   } else if (options.baseline) {
@@ -224,7 +242,7 @@ async function main(argv: string[]): Promise<number> {
   writeReport(result, outputDir, {
     baselineFile: options.baseline && !options.writeBaseline ? path.resolve(options.baseline) : undefined,
     wroteBaselineFile:
-      options.writeBaseline && !allLoadFailed ? path.resolve(options.writeBaseline) : undefined,
+      options.writeBaseline && !cannotBaseline ? path.resolve(options.writeBaseline) : undefined,
     staleBaselineCount,
     sarifFile,
   });
@@ -232,12 +250,20 @@ async function main(argv: string[]): Promise<number> {
     terminalSummary(result, outputDir, {
       baselineFile: options.baseline && !options.writeBaseline ? path.resolve(options.baseline) : undefined,
       wroteBaselineFile:
-        options.writeBaseline && !allLoadFailed ? path.resolve(options.writeBaseline) : undefined,
+        options.writeBaseline && !cannotBaseline ? path.resolve(options.writeBaseline) : undefined,
       staleBaselineCount,
       sarifFile,
     })
   );
 
+  if (incompleteRenders.length > 0) {
+    console.error(
+      `${incompleteRenders.length} render(s) INCOMPLETE: the loaded page looked like a ` +
+        'block/error/intercept page, not the app, so it was not checked and is not clean. ' +
+        'Check the URL, network/proxy (--proxy / HTTPS_PROXY) or access restrictions, then re-run.'
+    );
+    return 2;
+  }
   if (allLoadFailed) {
     console.error('Every render failed to load. Is the server running and the URL reachable?');
     return 2;

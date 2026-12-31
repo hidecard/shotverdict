@@ -55,11 +55,14 @@ shotverdict check http://localhost:3000 --no-screenshots   # faster, no crops
 shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json  # record known findings, exit 0
 shotverdict check http://localhost:3000 --baseline shotverdict-baseline.json        # only NEW findings fail
 shotverdict check http://localhost:3000 --sarif shotverdict.sarif                   # SARIF 2.1.0 for code scanning
+shotverdict check https://staging.example.com --proxy http://proxy:3128            # via a proxy (see below)
 shotverdict mcp                                            # MCP server (stdio) for coding agents
 ```
 
 Exit codes: **0** = no error-severity findings, **1** = errors found (gate your
-merge on this), **2** = usage/runtime error (for example the page never loaded).
+merge on this), **2** = usage/runtime error (for example the page never loaded,
+or a render marked **INCOMPLETE** by the false-clean guard below — a loaded
+block/error page is never reported as clean).
 
 Outputs, written to `shotverdict-report/` by default:
 
@@ -142,6 +145,43 @@ HTML report and `evidence.json` (`expansionPercent`). It catches the nav
 that fits in English and pushes the page sideways in German or Myanmar,
 before the translation exists. Code blocks are not expanded.
 
+## Proxy and the false-clean guard
+
+Behind a corporate proxy, or checking a staging site that is only reachable
+through one? Pass `--proxy`:
+
+```bash
+shotverdict check https://staging.example.com --proxy http://proxy:3128
+shotverdict check https://staging.example.com --proxy socks5://127.0.0.1:1080
+```
+
+Precedence: **`--proxy` flag > `"proxy"` in config > `HTTPS_PROXY` >
+`HTTP_PROXY`** (lowercase `https_proxy`/`http_proxy` are honoured too).
+Credentials may be embedded in the URL (`http://user:pass@proxy:3128`); they
+are handed to the browser and never printed or written to a report. In config,
+an object form `{ "server": "http://proxy:3128", "username": "…",
+"password": "…", "bypass": "…" }` also works. **`localhost`, `127.0.0.1` and
+hosts in `NO_PROXY`/`no_proxy` always bypass the proxy**, so an ambient
+CI/corporate proxy never intercepts checks against your local dev server.
+An invalid proxy value is a usage error (exit 2) naming its source — never a
+silent direct connection. The GitHub Action has a `proxy` input, the MCP
+`shotverdict_check` tool a `proxy` argument, and `runChecks({ proxy })` works
+programmatically.
+
+**False-clean guard.** A page can load "successfully" yet not be your app: a
+proxy block page, a captive-portal/intercept notice, a plain-text gateway
+error. Its near-empty DOM would pass every layout check and report a false
+"Clean". So when a loaded page has **all three** of: no `<title>`, very few
+elements (≤6 in the whole document), and tiny visible text (≤60 characters),
+the render is marked **INCOMPLETE**, the checks are skipped for it, and the
+CLI exits **2** with a message naming the likely cause (URL, proxy, access
+restriction). `evidence.json` carries `summary.incomplete` and a per-render
+`incomplete` reason; the MCP verdict is `"incomplete"`; `--write-baseline`
+refuses to record a baseline from such a run. The guard is deliberately
+conservative — a normal small page (title, heading, a paragraph, a button)
+fails at least one of the three conditions and is checked normally, which the
+`fixtures/clean-small.html` / `fixtures/block-page.html` tests prove.
+
 ## MCP server (coding agents)
 
 `shotverdict mcp` runs a Model Context Protocol server over stdio
@@ -150,8 +190,10 @@ so an agent can call the checks as a tool instead of shelling out and
 parsing terminal output:
 
 - **`shotverdict_check`** — `{ url, routes?, viewports?, themes?, expand?,
-  ignoreSelectors?, configPath?, baseline?, sarif?, outDir?, screenshots? }`.
-  Returns a verdict (`pass` / `fail` / `incomplete` / `error`), the summary
+  ignoreSelectors?, configPath?, baseline?, sarif?, proxy?, outDir?,
+  screenshots? }`.
+  Returns a verdict (`pass` / `fail` / `incomplete` / `error` — `incomplete`
+  includes a render that loaded a block/error page instead of the app), the summary
   counts, findings with selector/measured values/fix hint, and evidence
   paths (`report.html`, `evidence.json`, annotated crops). `routes` are
   paths resolved against `url`; `viewports` items are `"phone:390x844"`
@@ -222,7 +264,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v0.3.0
+      - uses: hidecard/shotverdict@v0.3.1
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -251,17 +293,18 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v0.3.0
+      - uses: hidecard/shotverdict@v0.3.1
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
           fail-on: error      # error (default) | warn | never
           # baseline: shotverdict-baseline.json   # optional: only new findings fail
           # sarif: shotverdict.sarif              # optional: SARIF for code scanning
+          # proxy: http://proxy:3128              # optional: browser proxy (use a secret if it has credentials)
 ```
 
 Inputs: `url`, `config` (path to `shotverdict.config.json` with routes),
-`expand`, `fail-on`, `baseline`, `sarif`, `report-dir` (default
+`expand`, `fail-on`, `baseline`, `sarif`, `proxy`, `report-dir` (default
 `shotverdict-report`), `node-version` (default 22). With `baseline` set,
 the `errors`/`warnings` outputs and the job summary count only new
 findings. The action installs ShotVerdict from its own
@@ -289,6 +332,7 @@ Optional `shotverdict.config.json` in the working directory:
   "failOn": "error",
   "baseline": "shotverdict-baseline.json",
   "sarif": "shotverdict.sarif",
+  "proxy": "http://proxy:3128",
   "outputDir": "shotverdict-report"
 }
 ```
@@ -301,6 +345,8 @@ Optional `shotverdict.config.json` in the working directory:
   `"error"` (default), `"warn"` or `"never"`. CLI flags win over config.
 - `baseline` / `writeBaseline` / `sarif` are the config equivalents of
   `--baseline` / `--write-baseline` / `--sarif`.
+- `proxy` is the config equivalent of `--proxy` (see Proxy above for
+  precedence, bypass hosts, and the object form).
 
 ## Use it with a coding agent
 
@@ -321,6 +367,7 @@ const result = await runChecks({
   viewports: [{ name: 'phone', width: 390, height: 844 }],
   themes: ['light', 'dark'],
   expandPercent: 40, // optional text-expansion renders
+  // proxy: 'http://proxy:3128', // optional; else HTTPS_PROXY/HTTP_PROXY
 });
 console.log(result.summary, result.findings);
 ```
@@ -365,6 +412,11 @@ console.log(result.summary, result.findings);
 - **SARIF locations are routes, not source files** (see SARIF section):
   code-scanning alerts list in the Security tab but may not annotate PR
   diffs.
+- **The false-clean guard is conservative on purpose.** It only catches the
+  near-empty, untitled, tiny-text shape of block/intercept pages. A styled
+  block page with a title and real markup (some WAF/challenge pages) still
+  gets checked as if it were the app — read the report's route/title evidence
+  when a "clean" result on a staging URL looks too good.
 - **The MCP server handles one request at a time** and checks an already
   running app; it does not start your dev server, and a long check delays
   later requests (including ping) until it finishes.
@@ -378,6 +430,10 @@ console.log(result.summary, result.findings);
 - **V0.3** ✅ — MCP server (`shotverdict mcp`: `shotverdict_check` +
   `shotverdict_doctor` for agents), baseline mode (only new findings fail),
   SARIF 2.1.0 output for GitHub code scanning.
+- **V0.3.1** ✅ — Proxy support (`--proxy` / config `proxy` /
+  `HTTPS_PROXY`/`HTTP_PROXY`, localhost + `NO_PROXY` bypass) and the
+  false-clean guard: block/error/intercept pages are INCOMPLETE (exit 2),
+  never clean.
 - **V0.4** — Firefox/WebKit renders.
 - **V1.0** — Flutter support via golden-test screenshots + semantics tree,
   Storybook mode.

@@ -31,7 +31,7 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v0.3.0</span>
+    <span class="ver">v0.3.1</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -368,7 +368,9 @@ shotverdict check http://localhost:3000 --no-screenshots   # faster, no crops
 shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json
 shotverdict check http://localhost:3000 --baseline shotverdict-baseline.json
 shotverdict check http://localhost:3000 --sarif shotverdict.sarif
+shotverdict check https://staging.example.com --proxy http://proxy:3128
 shotverdict mcp                                            # MCP server (stdio)</code></pre>
+    <p>Behind a proxy? <code>--proxy http://proxy:3128</code> (or <code>socks5://…</code>) routes the browser through it. Precedence: <code>--proxy</code> flag &gt; <code>"proxy"</code> in config &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>. <code>localhost</code>, <code>127.0.0.1</code> and <code>NO_PROXY</code> hosts always bypass it, so local dev-server checks are never intercepted. Credentials in the proxy URL are never printed or written to a report.</p>
     <p>Small conveniences: a URL without a scheme works (<code>localhost:3000</code> means <code>http://localhost:3000</code>). If the config file lists routes, they resolve against the CLI URL when you give one, otherwise against <code>baseUrl</code> in the config. CLI flags win over config values; <code>--ignore</code> selectors are added to the config's list.</p>
 
     <h3>Commands</h3>
@@ -397,6 +399,7 @@ shotverdict mcp                                            # MCP server (stdio)<
         <tr><td><code>--baseline &lt;file&gt;</code></td><td>Only findings NOT in this <a href="#baseline">baseline file</a> count toward the exit code</td></tr>
         <tr><td><code>--write-baseline &lt;file&gt;</code></td><td>Record current findings as a baseline file and exit 0</td></tr>
         <tr><td><code>--sarif &lt;file&gt;</code></td><td>Also write <a href="#sarif">SARIF 2.1.0</a> results to this file</td></tr>
+        <tr><td><code>--proxy &lt;url&gt;</code></td><td>Browser proxy, e.g. <code>http://proxy:3128</code> or <code>socks5://127.0.0.1:1080</code>. Precedence: flag &gt; config <code>proxy</code> &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>; localhost/127.0.0.1 and <code>NO_PROXY</code> hosts bypass it</td></tr>
         <tr><td><code>--no-screenshots</code></td><td>Skip annotated screenshot crops (faster)</td></tr>
         <tr><td><code>--help</code></td><td>Show help</td></tr>
         <tr><td><code>--version</code></td><td>Show version</td></tr>
@@ -410,7 +413,7 @@ shotverdict mcp                                            # MCP server (stdio)<
       <tbody>
         <tr><td><code>0</code></td><td>Pass. No findings at or above the <code>--fail-on</code> level. (Also returned after <code>--write-baseline</code>, and always for findings with <code>--fail-on never</code>.)</td></tr>
         <tr><td><code>1</code></td><td>Fail. Findings at or above the <code>--fail-on</code> level — gate your merge on this. With a baseline, only <em>new</em> findings count.</td></tr>
-        <tr><td><code>2</code></td><td>Something is wrong with the run itself: an unknown flag, a missing config file, or every render failing to load (is the server running?).</td></tr>
+        <tr><td><code>2</code></td><td>Something is wrong with the run itself: an unknown flag, a missing config file, every render failing to load (is the server running?), or a render marked <strong>INCOMPLETE</strong> — the loaded page looked like a block/error/intercept page, not the app (no title, ≤6 elements, ≤60 characters of text), so it was not checked and is not clean.</td></tr>
       </tbody>
     </table></div>
     <p>By default (<code>--fail-on error</code>) warnings are reported but pass. <code>--fail-on warn</code> makes warnings fail too. <code>--fail-on never</code> always passes — useful while adopting, though <a href="#baseline">baseline mode</a> is usually better because new breakage still fails.</p>
@@ -425,7 +428,7 @@ const result = await runChecks({
   expandPercent: 40, // optional text-expansion renders
 });
 console.log(result.summary, result.findings);</code></pre>
-    <p><code>runChecks</code> also accepts <code>ignoreSelectors</code>, <code>severityOverrides</code>, <code>screenshotDir</code> (omit to skip crops), <code>timeoutMs</code> (page load timeout, default 30000) and an <code>onProgress</code> callback.</p>
+    <p><code>runChecks</code> also accepts <code>ignoreSelectors</code>, <code>severityOverrides</code>, <code>screenshotDir</code> (omit to skip crops), <code>timeoutMs</code> (page load timeout, default 30000), <code>proxy</code> (URL string; else <code>HTTPS_PROXY</code>/<code>HTTP_PROXY</code>) and an <code>onProgress</code> callback. A render that loaded a block/error page instead of the app carries an <code>incomplete</code> reason and is counted in <code>summary.incomplete</code>.</p>
   </section>
 
   <section id="config">
@@ -445,6 +448,7 @@ console.log(result.summary, result.findings);</code></pre>
   "failOn": "error",
   "baseline": "shotverdict-baseline.json",
   "sarif": "shotverdict.sarif",
+  "proxy": "http://proxy:3128",
   "outputDir": "shotverdict-report"
 }</code></pre>
     <div class="table-wrap"><table>
@@ -462,6 +466,7 @@ console.log(result.summary, result.findings);</code></pre>
         <tr><td><code>baseline</code></td><td>string</td><td><a href="#baseline">Baseline file</a> path. Same as <code>--baseline</code>.</td></tr>
         <tr><td><code>writeBaseline</code></td><td>string</td><td>Write current findings as a baseline here and exit 0. Same as <code>--write-baseline</code>.</td></tr>
         <tr><td><code>sarif</code></td><td>string</td><td>Also write <a href="#sarif">SARIF</a> results here. Same as <code>--sarif</code>.</td></tr>
+        <tr><td><code>proxy</code></td><td>string | object</td><td>Browser proxy URL, or <code>{ "server", "username"?, "password"?, "bypass"? }</code>. Same as <code>--proxy</code>; the flag wins, then this, then <code>HTTPS_PROXY</code>/<code>HTTP_PROXY</code>.</td></tr>
       </tbody>
     </table></div>
     <div class="callout callout-tip">
@@ -528,7 +533,7 @@ console.log(result.summary, result.findings);</code></pre>
     <p><strong>The idea:</strong> send ShotVerdict findings to GitHub code scanning, so they appear in the Security tab next to your other scanning results.</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>This writes <strong>SARIF 2.1.0</strong>: one rule per check type, one result per finding, with viewport/theme/selector/measured values in <code>properties</code> and a stable fingerprint for deduplication. Baselined findings are included as suppressed, not dropped. In GitHub Actions, upload it like this:</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v0.3.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v0.3.1
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -559,7 +564,7 @@ console.log(result.summary, result.findings);</code></pre>
     <p>The server reads <code>./shotverdict.config.json</code> from its working directory when present; pass <code>--config &lt;path&gt;</code> to <code>shotverdict mcp</code> to point it elsewhere.</p>
 
     <h3>Tool: <code>shotverdict_check</code></h3>
-    <p>Runs the checks and returns a verdict (<code>pass</code> / <code>fail</code> / <code>incomplete</code> if some renders failed to load / <code>error</code> if all did), summary counts, findings with selector, measured values and fix hint, and evidence paths. At most 100 findings come back inline; the full list is in <code>evidence.json</code>.</p>
+    <p>Runs the checks and returns a verdict (<code>pass</code> / <code>fail</code> / <code>incomplete</code> if some renders failed to load or loaded a block/error page instead of the app — never clean / <code>error</code> if all failed to load), summary counts, findings with selector, measured values and fix hint, and evidence paths. At most 100 findings come back inline; the full list is in <code>evidence.json</code>.</p>
     <div class="table-wrap"><table>
       <thead><tr><th>Argument</th><th>Meaning</th></tr></thead>
       <tbody>
@@ -572,13 +577,14 @@ console.log(result.summary, result.findings);</code></pre>
         <tr><td><code>configPath</code></td><td>Path to <code>shotverdict.config.json</code>.</td></tr>
         <tr><td><code>baseline</code></td><td>Baseline file path; only new findings fail the verdict.</td></tr>
         <tr><td><code>sarif</code></td><td>Also write SARIF 2.1.0 results to this path.</td></tr>
+        <tr><td><code>proxy</code></td><td>Browser proxy URL. Precedence: this &gt; config <code>proxy</code> &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>.</td></tr>
         <tr><td><code>outDir</code></td><td>Report directory. Default <code>shotverdict-report</code>.</td></tr>
         <tr><td><code>screenshots</code></td><td>Write annotated screenshot crops (default true).</td></tr>
       </tbody>
     </table></div>
 
     <h3>Tool: <code>shotverdict_doctor</code></h3>
-    <p>Reports Node, Playwright and Chromium versions (Chromium is actually launched, to prove it works), and whether a config file was found. If checks cannot run, call this first.</p>
+    <p>Reports Node, Playwright and Chromium versions (Chromium is actually launched, to prove it works), the effective proxy server (never its credentials), and whether a config file was found. If checks cannot run, call this first.</p>
     <div class="callout callout-warning">
       <p class="callout-label">Warning — honest limit</p>
       <p>Requests are handled one at a time, in arrival order. A long check delays later requests until it finishes.</p>
@@ -598,13 +604,14 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v0.3.0
+      - uses: hidecard/shotverdict@v0.3.1
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
           fail-on: error      # error (default) | warn | never
           # baseline: shotverdict-baseline.json   # optional: only new findings fail
-          # sarif: shotverdict.sarif              # optional: SARIF for code scanning</code></pre>
+          # sarif: shotverdict.sarif              # optional: SARIF for code scanning
+          # proxy: http://proxy:3128              # optional: browser proxy (secret if it has credentials)</code></pre>
     <p>The action installs ShotVerdict and Playwright Chromium, runs the check, writes a findings table to the job summary, and uploads <code>report.html</code> + <code>evidence.json</code> + annotated crops as the <code>shotverdict-report</code> artifact — even when the check fails. Then the job fails with the check's exit code.</p>
     <h3>Inputs</h3>
     <div class="table-wrap"><table>
@@ -616,6 +623,7 @@ jobs:
         <tr><td><code>fail-on</code></td><td><code>error</code></td><td>Fail the job at or above this severity: <code>error</code>, <code>warn</code>, <code>never</code></td></tr>
         <tr><td><code>baseline</code></td><td>—</td><td>Baseline file path; only new findings fail</td></tr>
         <tr><td><code>sarif</code></td><td>—</td><td>Also write SARIF results to this path</td></tr>
+        <tr><td><code>proxy</code></td><td>—</td><td>Browser proxy URL, e.g. <code>http://proxy:3128</code>. Flag &gt; config &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>; localhost bypasses it</td></tr>
         <tr><td><code>report-dir</code></td><td><code>shotverdict-report</code></td><td>Where report files are written</td></tr>
         <tr><td><code>node-version</code></td><td><code>22</code></td><td>Node.js version used to run ShotVerdict</td></tr>
       </tbody>
@@ -702,12 +710,20 @@ jobs:
       <p>Locations are routes, not source files. Alerts list in the Security tab but may not attach to a file in the diff.</p>
     </details>
     <details>
+      <summary>It says INCOMPLETE and exits 2. What happened?</summary>
+      <p>The page loaded, but it did not look like your app: no title, very few elements, and only a tiny amount of text — the shape of a proxy block page, captive-portal notice or gateway error. ShotVerdict refuses to call that clean: the render is marked INCOMPLETE, its checks are skipped, and the exit code is 2. Check the URL is reachable from this machine, any proxy (<code>--proxy</code> / <code>HTTPS_PROXY</code>) or access restriction in the way, then re-run. A normal small page with a title is checked normally. Honest limit: a styled block page with a title and real markup is not caught by this guard.</p>
+    </details>
+    <details>
+      <summary>Can it check a site behind a proxy?</summary>
+      <p>Yes: <code>--proxy http://proxy:3128</code> (or <code>socks5://…</code>), <code>"proxy"</code> in config, or the <code>HTTPS_PROXY</code>/<code>HTTP_PROXY</code> environment variables — in that precedence. <code>localhost</code>, <code>127.0.0.1</code> and <code>NO_PROXY</code> hosts always bypass the proxy, so local checks are never intercepted.</p>
+    </details>
+    <details>
       <summary>Why did my MCP request wait?</summary>
       <p>The MCP server handles one request at a time. A long check delays later requests until it finishes.</p>
     </details>
     <details>
       <summary>What is on the roadmap?</summary>
-      <p>V0.2 (complex-script checks, text expansion, GitHub Action) and V0.3 (MCP server, baseline mode, SARIF) are done. V0.4: Firefox/WebKit renders. V1.0: Flutter support and Storybook mode.</p>
+      <p>V0.2 (complex-script checks, text expansion, GitHub Action), V0.3 (MCP server, baseline mode, SARIF) and V0.3.1 (proxy support, false-clean INCOMPLETE guard) are done. V0.4: Firefox/WebKit renders. V1.0: Flutter support and Storybook mode.</p>
     </details>
 
     <h3>Development</h3>
@@ -966,7 +982,9 @@ shotverdict check http://localhost:3000 --no-screenshots   # ပိုမြန�
 shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json
 shotverdict check http://localhost:3000 --baseline shotverdict-baseline.json
 shotverdict check http://localhost:3000 --sarif shotverdict.sarif
+shotverdict check https://staging.example.com --proxy http://proxy:3128
 shotverdict mcp                                            # MCP server (stdio)</code></pre>
+    <p>Proxy နောက်မှာ ရှိလား? <code>--proxy http://proxy:3128</code> (ဒါမှမဟုတ် <code>socks5://…</code>) က browser ကို ၎င်းမှတဆင့် လမ်းကြောင်းပေးပါတယ်။ ဦးစားပေးအစဉ် — <code>--proxy</code> flag &gt; config ထဲက <code>"proxy"</code> &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>။ <code>localhost</code>, <code>127.0.0.1</code> နှင့် <code>NO_PROXY</code> host တွေက အမြဲ ကျော်သွားပါတယ်၊ ဒါကြောင့် local dev server စစ်ဆေးမှုတွေကို ဘယ်တော့မှ ကြားဖြတ်မခံရပါ။ Proxy URL ထဲက credential တွေကို ဘယ်တော့မှ print မလုပ်ပါ၊ အစီရင်ခံစာထဲလည်း မရေးပါ။</p>
     <p>အဆင်ပြေစေတဲ့ အချက်လေးတွေ — scheme မပါတဲ့ URL လည်း ရပါတယ် (<code>localhost:3000</code> ဆိုတာ <code>http://localhost:3000</code> ပါ)။ Config ဖိုင်မှာ route တွေ စာရင်းပြုထားရင် သင်ပေးတဲ့ CLI URL ကို အခြေခံပြီး ဖြေရှင်းပါတယ်၊ မပေးရင် config ထဲက <code>baseUrl</code> ကို သုံးပါတယ်။ CLI flag တွေက config တန်ဖိုးတွေထက် အနိုင်ရပါတယ်။ <code>--ignore</code> selector တွေကို config စာရင်းထဲ ပေါင်းထည့်ပါတယ်။</p>
 
     <h3>Command များ</h3>
@@ -995,6 +1013,7 @@ shotverdict mcp                                            # MCP server (stdio)<
         <tr><td><code>--baseline &lt;file&gt;</code></td><td>ဒီ <a href="#baseline">baseline ဖိုင်</a>ထဲမှာ မရှိတဲ့ တွေ့ရှိချက်တွေပဲ exit code ကို သက်ရောက်ပါတယ်</td></tr>
         <tr><td><code>--write-baseline &lt;file&gt;</code></td><td>လက်ရှိ တွေ့ရှိချက်တွေကို baseline ဖိုင်အဖြစ် မှတ်တမ်းတင်ပြီး exit 0</td></tr>
         <tr><td><code>--sarif &lt;file&gt;</code></td><td><a href="#sarif">SARIF 2.1.0</a> ရလဒ်တွေကိုပါ ဒီဖိုင်ထဲ ရေးပါ</td></tr>
+        <tr><td><code>--proxy &lt;url&gt;</code></td><td>Browser proxy၊ ဥပမာ <code>http://proxy:3128</code> ဒါမှမဟုတ် <code>socks5://127.0.0.1:1080</code>။ ဦးစားပေး — flag &gt; config <code>proxy</code> &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>၊ localhost/127.0.0.1 နှင့် <code>NO_PROXY</code> host တွေ ကျော်သွားပါတယ်</td></tr>
         <tr><td><code>--no-screenshots</code></td><td>အမှတ်အသားပြထားသော screenshot crop များကို ကျော်ပါ (ပိုမြန်ပါတယ်)</td></tr>
         <tr><td><code>--help</code></td><td>အကူအညီ ပြပါ</td></tr>
         <tr><td><code>--version</code></td><td>ဗားရှင်း ပြပါ</td></tr>
@@ -1008,7 +1027,7 @@ shotverdict mcp                                            # MCP server (stdio)<
       <tbody>
         <tr><td><code>0</code></td><td>အောင်ပါတယ်။ <code>--fail-on</code> အဆင့်နှင့် အထက် တွေ့ရှိချက် မရှိပါ။ (<code>--write-baseline</code> ပြီးရင်လည်း၊ <code>--fail-on never</code> မှာလည်း တွေ့ရှိချက်အတွက် အမြဲ ဒါပါ။)</td></tr>
         <tr><td><code>1</code></td><td>ကျပါတယ်။ <code>--fail-on</code> အဆင့်နှင့် အထက် တွေ့ရှိချက်များ — merge ကို ဒါနဲ့ တားပါ။ Baseline ရှိရင် <em>အသစ်</em> တွေ့ရှိချက်တွေပဲ ရေတွက်ပါတယ်။</td></tr>
-        <tr><td><code>2</code></td><td>Run ကိုယ်တိုင်မှာ ပြဿနာရှိပါတယ် — မသိတဲ့ flag၊ ပျောက်နေတဲ့ config ဖိုင်၊ ဒါမှမဟုတ် render အားလုံး load မဖြစ်တာပါ (server အလုပ်လုပ်နေလား?)။</td></tr>
+        <tr><td><code>2</code></td><td>Run ကိုယ်တိုင်မှာ ပြဿနာရှိပါတယ် — မသိတဲ့ flag၊ ပျောက်နေတဲ့ config ဖိုင်၊ render အားလုံး load မဖြစ်တာ (server အလုပ်လုပ်နေလား?)၊ ဒါမှမဟုတ် render တစ်ခုကို <strong>INCOMPLETE</strong> လို့ အမှတ်အသားပြုထားတာပါ — load ဖြစ်လာတဲ့ စာမျက်နှာက app မဟုတ်ဘဲ block/error/intercept စာမျက်နှာလို ဖြစ်နေပါတယ် (title မရှိ၊ element ≤6 ခု၊ စာ ≤60 လုံး)၊ ဒါကြောင့် မစစ်ရသေးပါ၊ သန့်ရှင်းတာလည်း မဟုတ်ပါ။</td></tr>
       </tbody>
     </table></div>
     <p>ပုံမှန်အားဖြင့် (<code>--fail-on error</code>) warning တွေကို အစီရင်ခံပေမဲ့ အောင်ပါတယ်။ <code>--fail-on warn</code> က warning တွေကိုပါ fail ဖြစ်စေပါတယ်။ <code>--fail-on never</code> က အမြဲ အောင်ပါတယ် — စတင်သုံးစွဲစဉ်မှာ အသုံးဝင်ပေမဲ့ <a href="#baseline">baseline mode</a> က ပုံမှန်အားဖြင့် ပိုကောင်းပါတယ်၊ ပျက်စီးမှုအသစ်တွေက fail ဖြစ်နေဆဲ မို့ပါ။</p>
@@ -1023,7 +1042,7 @@ const result = await runChecks({
   expandPercent: 40, // စာအရှည် ချဲ့ render များ (ရွေးချယ်နိုင်)
 });
 console.log(result.summary, result.findings);</code></pre>
-    <p><code>runChecks</code> က <code>ignoreSelectors</code>, <code>severityOverrides</code>, <code>screenshotDir</code> (crop ကျော်ရန် ချန်ထားပါ), <code>timeoutMs</code> (စာမျက်နှာ load timeout၊ ပုံမှန် 30000) နှင့် <code>onProgress</code> callback တို့ကိုလည်း လက်ခံပါတယ်။</p>
+    <p><code>runChecks</code> က <code>ignoreSelectors</code>, <code>severityOverrides</code>, <code>screenshotDir</code> (crop ကျော်ရန် ချန်ထားပါ), <code>timeoutMs</code> (စာမျက်နှာ load timeout၊ ပုံမှန် 30000), <code>proxy</code> (URL string၊ မဟုတ်ရင် <code>HTTPS_PROXY</code>/<code>HTTP_PROXY</code>) နှင့် <code>onProgress</code> callback တို့ကိုလည်း လက်ခံပါတယ်။ App အစား block/error စာမျက်နှာ load ဖြစ်တဲ့ render မှာ <code>incomplete</code> အကြောင်းပြချက် ပါပြီး <code>summary.incomplete</code> ထဲမှာ ရေတွက်ပါတယ်။</p>
   </section>
 
   <section id="mm-config">
@@ -1043,6 +1062,7 @@ console.log(result.summary, result.findings);</code></pre>
   "failOn": "error",
   "baseline": "shotverdict-baseline.json",
   "sarif": "shotverdict.sarif",
+  "proxy": "http://proxy:3128",
   "outputDir": "shotverdict-report"
 }</code></pre>
     <div class="table-wrap"><table>
@@ -1060,6 +1080,7 @@ console.log(result.summary, result.findings);</code></pre>
         <tr><td><code>baseline</code></td><td>string</td><td><a href="#baseline">Baseline ဖိုင်</a> path။ <code>--baseline</code> နဲ့ အတူတူပါ။</td></tr>
         <tr><td><code>writeBaseline</code></td><td>string</td><td>လက်ရှိ တွေ့ရှိချက်တွေကို ဒီနေရာမှာ baseline အဖြစ် ရေးပြီး exit 0။ <code>--write-baseline</code> နဲ့ အတူတူပါ။</td></tr>
         <tr><td><code>sarif</code></td><td>string</td><td><a href="#sarif">SARIF</a> ရလဒ်တွေကိုပါ ဒီနေရာမှာ ရေးပါ။ <code>--sarif</code> နဲ့ အတူတူပါ။</td></tr>
+        <tr><td><code>proxy</code></td><td>string | object</td><td>Browser proxy URL၊ ဒါမှမဟုတ် <code>{ "server", "username"?, "password"?, "bypass"? }</code>။ <code>--proxy</code> နဲ့ အတူတူပါ၊ flag က အနိုင်ရပြီး၊ ပြီးရင် ဒါ၊ ပြီးရင် <code>HTTPS_PROXY</code>/<code>HTTP_PROXY</code> ပါ။</td></tr>
       </tbody>
     </table></div>
     <div class="callout callout-tip">
@@ -1126,7 +1147,7 @@ console.log(result.summary, result.findings);</code></pre>
     <p><strong>အယူအဆ —</strong> ShotVerdict တွေ့ရှိချက်တွေကို GitHub code scanning ဆီ ပို့ပါ။ ဒါဆို သင့် တခြား scanning ရလဒ်တွေနဲ့အတူ Security tab မှာ ပေါ်လာပါမယ်။</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>ဒါက <strong>SARIF 2.1.0</strong> ကို ရေးပါတယ် — စစ်ဆေးမှုအမျိုးအစားတိုင်းအတွက် rule တစ်ခု၊ တွေ့ရှိချက်တိုင်းအတွက် ရလဒ်တစ်ခု၊ viewport/theme/selector/တိုင်းတာထားသော တန်ဖိုးများ <code>properties</code> ထဲမှာ၊ ထပ်နေတာတွေ ဖယ်ဖို့ တည်ငြိမ်တဲ့ fingerprint နဲ့အတူပါ။ Baseline ထဲက တွေ့ရှိချက်တွေကို ချန်မထားဘဲ suppressed အဖြစ် ထည့်ထားပါတယ်။ GitHub Actions မှာ ဒီလို upload လုပ်ပါ —</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v0.3.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v0.3.1
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1157,7 +1178,7 @@ console.log(result.summary, result.findings);</code></pre>
     <p>Server က သူ့ working directory က <code>./shotverdict.config.json</code> ရှိရင် ဖတ်ပါတယ်။ တခြားနေရာကို ညွှန်ဖို့ <code>shotverdict mcp</code> ကို <code>--config &lt;path&gt;</code> ပေးပါ။</p>
 
     <h3>Tool — <code>shotverdict_check</code></h3>
-    <p>စစ်ဆေးမှုတွေကို run ပြီး verdict (<code>pass</code> / <code>fail</code> / render တချို့ load မဖြစ်ရင် <code>incomplete</code> / အားလုံး မဖြစ်ရင် <code>error</code>)၊ အကျဉ်းချုပ် အရေအတွက်များ၊ selector၊ တိုင်းတာထားသော တန်ဖိုးများ၊ ပြင်ဆင်ရန် အကြံပြုချက်တို့နှင့်အတူ တွေ့ရှိချက်များ၊ အထောက်အထား path များကို ပြန်ပေးပါတယ်။ တွေ့ရှိချက် အများဆုံး ၁၀၀ ပဲ inline ပြန်လာပါတယ်။ စာရင်းအပြည့်အစုံက <code>evidence.json</code> ထဲမှာ ရှိပါတယ်။</p>
+    <p>စစ်ဆေးမှုတွေကို run ပြီး verdict (<code>pass</code> / <code>fail</code> / render တချို့ load မဖြစ်ရင် ဒါမှမဟုတ် app အစား block/error စာမျက်နှာ load ဖြစ်ရင် <code>incomplete</code> — ဘယ်တော့မှ သန့်ရှင်းတာ မဟုတ် / အားလုံး load မဖြစ်ရင် <code>error</code>)၊ အကျဉ်းချုပ် အရေအတွက်များ၊ selector၊ တိုင်းတာထားသော တန်ဖိုးများ၊ ပြင်ဆင်ရန် အကြံပြုချက်တို့နှင့်အတူ တွေ့ရှိချက်များ၊ အထောက်အထား path များကို ပြန်ပေးပါတယ်။ တွေ့ရှိချက် အများဆုံး ၁၀၀ ပဲ inline ပြန်လာပါတယ်။ စာရင်းအပြည့်အစုံက <code>evidence.json</code> ထဲမှာ ရှိပါတယ်။</p>
     <div class="table-wrap"><table>
       <thead><tr><th>Argument</th><th>အဓိပ္ပာယ်</th></tr></thead>
       <tbody>
@@ -1170,13 +1191,14 @@ console.log(result.summary, result.findings);</code></pre>
         <tr><td><code>configPath</code></td><td><code>shotverdict.config.json</code> ရဲ့ path။</td></tr>
         <tr><td><code>baseline</code></td><td>Baseline ဖိုင် path၊ တွေ့ရှိချက်အသစ်တွေပဲ verdict ကို fail ဖြစ်စေပါတယ်။</td></tr>
         <tr><td><code>sarif</code></td><td>SARIF 2.1.0 ရလဒ်တွေကိုပါ ဒီ path မှာ ရေးပါ။</td></tr>
+        <tr><td><code>proxy</code></td><td>Browser proxy URL။ ဦးစားပေး — ဒါ &gt; config <code>proxy</code> &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>။</td></tr>
         <tr><td><code>outDir</code></td><td>အစီရင်ခံစာ directory။ ပုံမှန် <code>shotverdict-report</code>။</td></tr>
         <tr><td><code>screenshots</code></td><td>အမှတ်အသားပြထားသော screenshot crop များ ရေးပါ (ပုံမှန် true)။</td></tr>
       </tbody>
     </table></div>
 
     <h3>Tool — <code>shotverdict_doctor</code></h3>
-    <p>Node, Playwright နှင့် Chromium ဗားရှင်းများ (Chromium ကို အလုပ်လုပ်ကြောင်း သက်သေပြဖို့ တကယ် launch လုပ်ပါတယ်) နှင့် config ဖိုင် တွေ့၊ မတွေ့ကို အစီရင်ခံပါတယ်။ စစ်ဆေးမှုတွေ run လို့ မရရင် ဒါကို အရင် ခေါ်ပါ။</p>
+    <p>Node, Playwright နှင့် Chromium ဗားရှင်းများ (Chromium ကို အလုပ်လုပ်ကြောင်း သက်သေပြဖို့ တကယ် launch လုပ်ပါတယ်)၊ ထိရောက်တဲ့ proxy server (credential တွေကို ဘယ်တော့မှ မဟုတ်) နှင့် config ဖိုင် တွေ့၊ မတွေ့ကို အစီရင်ခံပါတယ်။ စစ်ဆေးမှုတွေ run လို့ မရရင် ဒါကို အရင် ခေါ်ပါ။</p>
     <div class="callout callout-warning">
       <p class="callout-label">သတိပြုရန် — ရိုးသားသော ကန့်သတ်ချက်</p>
       <p>Request တွေကို ရောက်လာတဲ့ အစဉ်အတိုင်း တစ်ခုချင်းစီ ကိုင်တွယ်ပါတယ်။ ရှည်လျားတဲ့ စစ်ဆေးမှုတစ်ခုက ပြီးတဲ့အထိ နောက် request တွေကို နှောင့်နှေးစေပါတယ်။</p>
@@ -1196,13 +1218,14 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v0.3.0
+      - uses: hidecard/shotverdict@v0.3.1
         with:
           url: http://localhost:3000
           expand: '40'        # ရွေးချယ်နိုင် — စာ 40% ပိုရှည်တာကိုပါ စစ်ပါ
           fail-on: error      # error (ပုံမှန်) | warn | never
           # baseline: shotverdict-baseline.json   # ရွေးချယ်နိုင် — အသစ်တွေပဲ fail
-          # sarif: shotverdict.sarif              # ရွေးချယ်နိုင် — code scanning အတွက် SARIF</code></pre>
+          # sarif: shotverdict.sarif              # ရွေးချယ်နိုင် — code scanning အတွက် SARIF
+          # proxy: http://proxy:3128              # ရွေးချယ်နိုင် — browser proxy (credential ပါရင် secret သုံးပါ)</code></pre>
     <p>Action က ShotVerdict နဲ့ Playwright Chromium ကို install လုပ်ပြီး စစ်ဆေးမှုကို run ကာ job summary ထဲမှာ တွေ့ရှိချက် ဇယားတစ်ခု ရေးပြီး <code>report.html</code> + <code>evidence.json</code> + အမှတ်အသားပြထားသော crop များကို <code>shotverdict-report</code> artifact အဖြစ် upload လုပ်ပါတယ် — စစ်ဆေးမှု fail ဖြစ်ရင်တောင် လုပ်ပါတယ်။ ပြီးရင် job က စစ်ဆေးမှုရဲ့ exit code နဲ့ fail ဖြစ်ပါတယ်။</p>
     <h3>Input များ</h3>
     <div class="table-wrap"><table>
@@ -1214,6 +1237,7 @@ jobs:
         <tr><td><code>fail-on</code></td><td><code>error</code></td><td>ဒီပြင်းထန်မှုအဆင့်နှင့် အထက်မှာ job ကို fail လုပ်ပါ — <code>error</code>, <code>warn</code>, <code>never</code></td></tr>
         <tr><td><code>baseline</code></td><td>—</td><td>Baseline ဖိုင် path၊ အသစ်တွေပဲ fail ဖြစ်ပါတယ်</td></tr>
         <tr><td><code>sarif</code></td><td>—</td><td>SARIF ရလဒ်တွေကိုပါ ဒီ path မှာ ရေးပါ</td></tr>
+        <tr><td><code>proxy</code></td><td>—</td><td>Browser proxy URL၊ ဥပမာ <code>http://proxy:3128</code>။ Flag &gt; config &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>၊ localhost ကျော်သွားပါတယ်</td></tr>
         <tr><td><code>report-dir</code></td><td><code>shotverdict-report</code></td><td>အစီရင်ခံစာ ဖိုင်များ ရေးမယ့်နေရာ</td></tr>
         <tr><td><code>node-version</code></td><td><code>22</code></td><td>ShotVerdict run ရန် သုံးမယ့် Node.js ဗားရှင်း</td></tr>
       </tbody>
@@ -1300,12 +1324,20 @@ jobs:
       <p>တည်နေရာတွေက source ဖိုင် မဟုတ်ဘဲ route တွေပါ။ Alert တွေက Security tab မှာ စာရင်းပေါ်ပေမဲ့ diff ထဲက ဖိုင်နဲ့ မကပ်နိုင်ပါဘူး။</p>
     </details>
     <details>
+      <summary>INCOMPLETE လို့ ပြောပြီး exit 2 ဖြစ်တယ်။ ဘာဖြစ်တာလဲ?</summary>
+      <p>စာမျက်နှာ load ဖြစ်လာပေမဲ့ သင့် app လို မထင်ရပါ — title မရှိ၊ element အလွန်နည်း၊ စာ အနည်းငယ်ပဲ ရှိပါတယ် — proxy block စာမျက်နှာ၊ captive-portal အသိပေးချက် ဒါမှမဟုတ် gateway error ရဲ့ ပုံစံပါ။ ShotVerdict က အဲဒါကို သန့်ရှင်းတယ်လို့ ပြောဖို့ ငြင်းပါတယ် — render ကို INCOMPLETE လို့ အမှတ်အသားပြုပြီး သူ့ စစ်ဆေးမှုတွေကို ကျော်ကာ exit code က 2 ပါ။ URL ကို ဒီစက်ကနေ ရောက်နိုင်လား၊ လမ်းမှာ proxy (<code>--proxy</code> / <code>HTTPS_PROXY</code>) ဒါမှမဟုတ် ဝင်ရောက်ခွင့် ကန့်သတ်ချက် ရှိလား စစ်ပြီး ပြန် run ပါ။ Title ပါတဲ့ ပုံမှန် စာမျက်နှာငယ်ကို ပုံမှန်အတိုင်း စစ်ဆေးပါတယ်။ ရိုးသားသော ကန့်သတ်ချက် — title နဲ့ တကယ့် markup ပါတဲ့ styled block စာမျက်နှာကို ဒီ guard က မဖမ်းပါ။</p>
+    </details>
+    <details>
+      <summary>Proxy နောက်က site ကို စစ်နိုင်လား?</summary>
+      <p>စစ်နိုင်ပါတယ် — <code>--proxy http://proxy:3128</code> (ဒါမှမဟုတ် <code>socks5://…</code>)၊ config ထဲက <code>"proxy"</code>၊ ဒါမှမဟုတ် <code>HTTPS_PROXY</code>/<code>HTTP_PROXY</code> environment variable များပါ — အဲဒီ ဦးစားပေးအစဉ်အတိုင်းပါ။ <code>localhost</code>, <code>127.0.0.1</code> နှင့် <code>NO_PROXY</code> host တွေက အမြဲ ကျော်သွားပါတယ်၊ ဒါကြောင့် local စစ်ဆေးမှုတွေကို ဘယ်တော့မှ ကြားဖြတ်မခံရပါ။</p>
+    </details>
+    <details>
       <summary>ကျွန်တော့် MCP request က ဘာကြောင့် စောင့်ခဲ့ရတာလဲ?</summary>
       <p>MCP server က request တွေကို တစ်ခုချင်းစီ ကိုင်တွယ်ပါတယ်။ ရှည်လျားတဲ့ စစ်ဆေးမှုတစ်ခုက ပြီးတဲ့အထိ နောက် request တွေကို နှောင့်နှေးစေပါတယ်။</p>
     </details>
     <details>
       <summary>Roadmap မှာ ဘာရှိလဲ?</summary>
-      <p>V0.2 (ရှုပ်ထွေးသော အက္ခရာစနစ် စစ်ဆေးမှုများ၊ စာအရှည် ချဲ့စမ်းသပ်မှု၊ GitHub Action) နှင့် V0.3 (MCP server, baseline mode, SARIF) ပြီးပါပြီ။ V0.4 — Firefox/WebKit render များ။ V1.0 — Flutter ထောက်ပံ့မှုနှင့် Storybook mode။</p>
+      <p>V0.2 (ရှုပ်ထွေးသော အက္ခရာစနစ် စစ်ဆေးမှုများ၊ စာအရှည် ချဲ့စမ်းသပ်မှု၊ GitHub Action), V0.3 (MCP server, baseline mode, SARIF) နှင့် V0.3.1 (proxy ထောက်ပံ့မှု၊ false-clean INCOMPLETE guard) ပြီးပါပြီ။ V0.4 — Firefox/WebKit render များ။ V1.0 — Flutter ထောက်ပံ့မှုနှင့် Storybook mode။</p>
     </details>
 
     <h3>ဖွံ့ဖြိုးတိုးတက်ရေး</h3>
@@ -1320,7 +1352,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
 
 <footer>
   <div class="footer-inner" data-lang-panel="en">
-    <p><strong>ShotVerdict v0.3.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v0.3.1</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
@@ -1329,7 +1361,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
     </nav>
   </div>
   <div class="footer-inner" data-lang-panel="mm" lang="my" hidden>
-    <p><strong>ShotVerdict v0.3.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <p><strong>ShotVerdict v0.3.1</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
     <nav class="footer-links" aria-label="အောက်ခြေ">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

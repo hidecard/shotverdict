@@ -37,12 +37,19 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
     if (render.loadError) {
       lines.push(`  LOAD ERROR ${render.route} (${render.viewport.name}, ${render.theme}): ${render.loadError}`);
     }
+    if (render.incomplete) {
+      lines.push(`  INCOMPLETE ${render.route} (${render.viewport.name}, ${render.theme}): ${render.incomplete}`);
+    }
   }
   const loadErrors = result.renders.filter((r) => r.loadError).length;
-  if (result.findings.length === 0 && loadErrors === 0) {
+  const incomplete = result.renders.filter((r) => r.incomplete).length;
+  if (result.findings.length === 0 && loadErrors === 0 && incomplete === 0) {
     lines.push('  No findings. Clean.');
   } else if (result.findings.length === 0) {
-    lines.push(`  No findings, but ${loadErrors} render(s) failed to load — not checked.`);
+    const parts: string[] = [];
+    if (loadErrors > 0) parts.push(`${loadErrors} render(s) failed to load`);
+    if (incomplete > 0) parts.push(`${incomplete} render(s) INCOMPLETE (block/error page, not the app)`);
+    lines.push(`  No findings, but ${parts.join(' and ')} — not checked, not clean.`);
   } else {
     const byCheck = Object.entries(summary.byCheck)
       .sort((a, b) => b[1] - a[1])
@@ -90,17 +97,19 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
   if (options.sarifFile) lines.push(`SARIF: ${options.sarifFile}`);
   const failingErrors = options.baselineFile || options.wroteBaselineFile ? newErrors : summary.errors;
   lines.push(
-    options.wroteBaselineFile
-      ? 'Result: PASS (baseline recorded; no findings counted against this run)'
-      : failingErrors > 0
-        ? options.baselineFile
-          ? `Result: FAIL (${newErrors} new error-severity finding(s) not in the baseline)`
-          : 'Result: FAIL (error-severity findings present)'
-        : loadErrors > 0
-          ? 'Result: INCOMPLETE (some renders failed to load)'
-          : options.baselineFile && baselinedCount > 0
-            ? `Result: PASS (no new findings; ${baselinedCount} known finding(s) baselined)`
-            : 'Result: PASS'
+    incomplete > 0
+      ? `Result: INCOMPLETE (${incomplete} render(s) looked like a block/error/intercept page, not the app — not checked, not clean)`
+      : options.wroteBaselineFile
+        ? 'Result: PASS (baseline recorded; no findings counted against this run)'
+        : failingErrors > 0
+          ? options.baselineFile
+            ? `Result: FAIL (${newErrors} new error-severity finding(s) not in the baseline)`
+            : 'Result: FAIL (error-severity findings present)'
+          : loadErrors > 0
+            ? 'Result: INCOMPLETE (some renders failed to load)'
+            : options.baselineFile && baselinedCount > 0
+              ? `Result: PASS (no new findings; ${baselinedCount} known finding(s) baselined)`
+              : 'Result: PASS'
   );
   return lines.join('\n');
 }
@@ -138,6 +147,10 @@ export function htmlReport(result: RunResult): string {
     if (render.loadError) {
       sections.push(
         `<section><h2>${escapeHtml(title)}</h2><p class="load-error">Page failed to load: ${escapeHtml(render.loadError)}</p></section>`
+      );
+    } else if (render.incomplete) {
+      sections.push(
+        `<section><h2>${escapeHtml(title)}</h2><p class="load-error">INCOMPLETE — not checked, not clean. ${escapeHtml(render.incomplete)}</p></section>`
       );
     } else if (render.findings.length === 0) {
       sections.push(`<section><h2>${escapeHtml(title)}</h2><p class="clean">No findings in this render.</p></section>`);
@@ -193,7 +206,8 @@ export function htmlReport(result: RunResult): string {
   <div class="count"><b>${summary.errors}</b>errors</div>
   <div class="count"><b>${summary.warnings}</b>warnings</div>
   <div class="count"><b>${summary.renders}</b>renders</div>
-  <div class="count"><b>${summary.routes}</b>routes</div>
+  <div class="count"><b>${summary.routes}</b>routes</div>${summary.incomplete ? `
+  <div class="count"><b>${summary.incomplete}</b>incomplete (not checked)</div>` : ''}
 </div>
 ${sections.join('\n')}
 </body>
@@ -230,6 +244,7 @@ export function writeReport(
       expansionPercent: r.expansionPercent || null,
       findingCount: r.findings.length,
       loadError: r.loadError || null,
+      incomplete: r.incomplete || null,
     })),
     findings: result.findings,
     ...(meta.baselineFile || meta.wroteBaselineFile

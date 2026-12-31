@@ -1,3 +1,7 @@
+import type { ProxyInput } from './proxy';
+
+export type { ProxyInput, ProxySettings } from './proxy';
+
 export type Severity = 'error' | 'warn' | 'info';
 export type Theme = 'light' | 'dark';
 
@@ -61,6 +65,12 @@ export interface RenderResult {
   findings: Finding[];
   /** Set when the page itself could not be loaded/rendered. */
   loadError?: string;
+  /**
+   * Set when the page loaded but does not look like the app (block /
+   * error / intercept page: no title, very few elements, tiny text).
+   * The render was NOT checked and must never read as clean.
+   */
+  incomplete?: string;
 }
 
 export interface RunResult {
@@ -74,6 +84,8 @@ export interface RunResult {
     errors: number;
     warnings: number;
     infos: number;
+    /** Renders marked INCOMPLETE by the false-clean guard (not checked). */
+    incomplete: number;
     byCheck: Record<string, number>;
   };
 }
@@ -108,6 +120,13 @@ export interface ShotVerdictConfig {
   writeBaseline?: string;
   /** Also write SARIF 2.1.0 results to this path. */
   sarif?: string;
+  /**
+   * Proxy for the browser, e.g. "http://host:3128" or
+   * "socks5://host:1080" (credentials may be embedded in the URL), or
+   * an object { server, username?, password?, bypass? }.
+   * Precedence: --proxy flag > this > HTTPS_PROXY > HTTP_PROXY.
+   */
+  proxy?: ProxyInput;
 }
 
 export const DEFAULT_VIEWPORTS: Viewport[] = [

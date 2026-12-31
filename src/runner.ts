@@ -4,7 +4,11 @@ import * as path from 'path';
 import { chromium } from 'playwright';
 import type { Browser, Page } from 'playwright';
 import { expandText } from './expand';
+import { assessPageShape } from './guard';
+import type { PageShape } from './guard';
 import { probe } from './probe';
+import { parseProxy, resolveProxy } from './proxy';
+import type { ProxyInput, ProxySettings } from './proxy';
 import type {
   CheckId,
   Finding,
@@ -34,6 +38,14 @@ export interface RunOptions {
   screenshotDir?: string;
   /** Navigation timeout per page, ms. Default 30000. */
   timeoutMs?: number;
+  /**
+   * Browser proxy: a URL string ("http://host:3128",
+   * "socks5://host:1080", credentials may be embedded) or resolved
+   * ProxySettings. When omitted, HTTPS_PROXY / HTTP_PROXY from the
+   * environment are honoured; localhost/127.0.0.1 and NO_PROXY hosts
+   * always bypass it.
+   */
+  proxy?: ProxyInput | ProxySettings;
   onProgress?: (message: string) => void;
 }
 
@@ -45,9 +57,17 @@ const MAX_SCREENSHOTS_PER_RENDER = 40;
  * build for this Playwright version has not been downloaded, so the
  * tool still works offline after any earlier `playwright install`.
  */
-export async function launchBrowser(): Promise<Browser> {
+export async function launchBrowser(
+  proxy?: ProxyInput | ProxySettings,
+  env: Record<string, string | undefined> = process.env
+): Promise<Browser> {
+  // Explicit proxy wins; otherwise fall back to HTTPS_PROXY/HTTP_PROXY.
+  // (CLI/config precedence is resolved earlier, in resolveOptions.)
+  const proxySettings =
+    proxy !== undefined ? parseProxy(proxy, 'proxy option', env) : resolveProxy(undefined, undefined, env);
+  const launchOptions = proxySettings ? { proxy: proxySettings } : {};
   try {
-    return await chromium.launch();
+    return await chromium.launch(launchOptions);
   } catch (firstError) {
     const candidates: string[] = [];
     if (process.env.SHOTVERDICT_CHROMIUM_PATH) candidates.push(process.env.SHOTVERDICT_CHROMIUM_PATH);
@@ -74,7 +94,7 @@ export async function launchBrowser(): Promise<Browser> {
     for (const executablePath of candidates) {
       if (executablePath && fs.existsSync(executablePath)) {
         try {
-          return await chromium.launch({ executablePath });
+          return await chromium.launch({ executablePath, ...launchOptions });
         } catch {
           /* try next candidate */
         }
@@ -189,7 +209,12 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   const timeoutMs = options.timeoutMs || 30000;
   if (options.screenshotDir) fs.mkdirSync(options.screenshotDir, { recursive: true });
 
-  const browser = await launchBrowser();
+  // Resolve once: explicit option, else HTTPS_PROXY/HTTP_PROXY.
+  const proxySettings =
+    options.proxy !== undefined
+      ? parseProxy(options.proxy, 'proxy option')
+      : resolveProxy(undefined, undefined);
+  const browser = await launchBrowser(proxySettings);
   const renders: RenderResult[] = [];
   let findingSeq = 0;
   const expandPercent =
@@ -210,6 +235,12 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
               viewport: { width: viewport.width, height: viewport.height },
               colorScheme: theme,
               deviceScaleFactor: viewport.width <= 600 ? 2 : 1,
+              // Proxy at context level as well as launch: Chromium
+              // applies the bypass list (localhost / NO_PROXY) here;
+              // launch-level bypass alone is ignored by some
+              // Playwright/Chromium combinations, which would send
+              // local dev-server checks through the proxy.
+              ...(proxySettings ? { proxy: proxySettings } : {}),
             });
             const page = await context.newPage();
             const consoleErrors: string[] = [];
@@ -240,54 +271,68 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                   ]);
                 })
                 .catch(() => undefined);
-              if (passExpand) {
-                await page.evaluate(expandText, passExpand);
-                await page.waitForTimeout(100);
-              }
-              await autoScroll(page);
-
-              const raw: RawFinding[] = await page.evaluate(probe, { ignoreSelectors });
-              // Console errors (plan check 12), de-duplicated. Only in
-              // the normal render: the expansion render reloads the
-              // same page and would report them twice.
-              if (!passExpand) {
-                const seenConsole = new Set<string>();
-                for (const message of consoleErrors) {
-                  const trimmed = message.trim().slice(0, 300);
-                  if (!trimmed || seenConsole.has(trimmed)) continue;
-                  seenConsole.add(trimmed);
-                  if (seenConsole.size > 10) break;
-                  raw.push({
-                    check: 'console-error',
-                    severity: 'warn',
-                    selector: 'console',
-                    message: 'Console error during load: ' + trimmed,
-                    measured: { consoleMessage: trimmed },
-                    fixHint: 'Open the browser console on this page and fix the error; it often means a broken script or missing asset.',
-                  });
+              // False-clean guard: a block/error/intercept page loads
+              // "successfully" but is not the app, and its near-empty
+              // DOM would pass every check. Mark it INCOMPLETE and
+              // skip the checks instead of reporting it clean.
+              const shape: PageShape = await page.evaluate(() => ({
+                title: document.title.trim(),
+                elementCount: document.getElementsByTagName('*').length,
+                textLength: (document.body ? document.body.innerText : '')
+                  .replace(/\s+/g, ' ')
+                  .trim().length,
+              }));
+              render.incomplete = assessPageShape(shape);
+              if (!render.incomplete) {
+                if (passExpand) {
+                  await page.evaluate(expandText, passExpand);
+                  await page.waitForTimeout(100);
                 }
-              }
+                await autoScroll(page);
 
-              for (const rawFinding of raw) {
-                const override = overrides[rawFinding.check];
-                if (override === 'off') continue;
-                const finding: Finding = {
-                  ...rawFinding,
-                  severity: override || rawFinding.severity,
-                  id: 'f' + ++findingSeq,
-                  route: target,
-                  viewport,
-                  theme,
-                  expansionPercent: passExpand,
-                };
-                render.findings.push(finding);
-              }
+                const raw: RawFinding[] = await page.evaluate(probe, { ignoreSelectors });
+                // Console errors (plan check 12), de-duplicated. Only in
+                // the normal render: the expansion render reloads the
+                // same page and would report them twice.
+                if (!passExpand) {
+                  const seenConsole = new Set<string>();
+                  for (const message of consoleErrors) {
+                    const trimmed = message.trim().slice(0, 300);
+                    if (!trimmed || seenConsole.has(trimmed)) continue;
+                    seenConsole.add(trimmed);
+                    if (seenConsole.size > 10) break;
+                    raw.push({
+                      check: 'console-error',
+                      severity: 'warn',
+                      selector: 'console',
+                      message: 'Console error during load: ' + trimmed,
+                      measured: { consoleMessage: trimmed },
+                      fixHint: 'Open the browser console on this page and fix the error; it often means a broken script or missing asset.',
+                    });
+                  }
+                }
 
-              if (options.screenshotDir) {
-                const toShoot = render.findings.slice(0, MAX_SCREENSHOTS_PER_RENDER);
-                for (let i = 0; i < toShoot.length; i++) {
-                  const fileName = await annotatedScreenshot(page, toShoot[i], options.screenshotDir, i + 1);
-                  if (fileName) toShoot[i].screenshot = 'screenshots/' + fileName;
+                for (const rawFinding of raw) {
+                  const override = overrides[rawFinding.check];
+                  if (override === 'off') continue;
+                  const finding: Finding = {
+                    ...rawFinding,
+                    severity: override || rawFinding.severity,
+                    id: 'f' + ++findingSeq,
+                    route: target,
+                    viewport,
+                    theme,
+                    expansionPercent: passExpand,
+                  };
+                  render.findings.push(finding);
+                }
+
+                if (options.screenshotDir) {
+                  const toShoot = render.findings.slice(0, MAX_SCREENSHOTS_PER_RENDER);
+                  for (let i = 0; i < toShoot.length; i++) {
+                    const fileName = await annotatedScreenshot(page, toShoot[i], options.screenshotDir, i + 1);
+                    if (fileName) toShoot[i].screenshot = 'screenshots/' + fileName;
+                  }
                 }
               }
             } catch (err) {
@@ -318,6 +363,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
       errors: findings.filter((f) => f.severity === 'error').length,
       warnings: findings.filter((f) => f.severity === 'warn').length,
       infos: findings.filter((f) => f.severity === 'info').length,
+      incomplete: renders.filter((r) => r.incomplete).length,
       byCheck,
     },
   };

@@ -1,6 +1,6 @@
 {
   "name": "shotverdict",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Visual QA for AI-built apps: phone + desktop, light + dark, deterministic layout and complex-script checks (tofu glyphs, line-height clipping, text expansion) with annotated evidence, MCP server for coding agents, baseline mode and SARIF output. No cloud, no API key.",
   "license": "MIT",
   "bin": {

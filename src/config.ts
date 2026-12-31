@@ -1,6 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { CONFIG_FILE, DEFAULT_REPORT_DIR } from './branding';
+import { resolveProxy } from './proxy';
+import type { ProxyInput, ProxySettings } from './proxy';
 import type { ShotVerdictConfig, Theme, Viewport } from './types';
 import { DEFAULT_THEMES, DEFAULT_VIEWPORTS } from './types';
 
@@ -20,6 +22,11 @@ export interface ResolvedOptions {
   writeBaseline?: string;
   /** Also write SARIF 2.1.0 results to this path. */
   sarif?: string;
+  /**
+   * Effective browser proxy, resolved --proxy > config "proxy" >
+   * HTTPS_PROXY > HTTP_PROXY. Undefined = direct connection.
+   */
+  proxy?: ProxySettings;
 }
 
 export function parseExpandPercent(value: unknown, source: string): number {
@@ -92,7 +99,8 @@ export function resolveTargets(cliUrl: string | undefined, config: ShotVerdictCo
 export function resolveOptions(
   cliUrl: string | undefined,
   config: ShotVerdictConfig,
-  cliOverrides: Partial<ResolvedOptions> = {}
+  cliOverrides: Partial<Omit<ResolvedOptions, 'proxy'>> & { proxy?: ProxyInput } = {},
+  env: Record<string, string | undefined> = process.env
 ): ResolvedOptions {
   const viewports =
     cliOverrides.viewports && cliOverrides.viewports.length > 0
@@ -139,6 +147,7 @@ export function resolveOptions(
     writeBaseline:
       cliOverrides.writeBaseline !== undefined ? cliOverrides.writeBaseline : config.writeBaseline,
     sarif: cliOverrides.sarif !== undefined ? cliOverrides.sarif : config.sarif,
+    proxy: resolveProxy(cliOverrides.proxy, config.proxy, env),
   };
 }
 

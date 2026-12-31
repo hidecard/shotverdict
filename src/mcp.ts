@@ -2,6 +2,7 @@ import * as path from 'path';
 import { applyBaseline, loadBaselineFile } from './baseline';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
 import { findConfigFile, loadConfigFile, parseViewportFlag, resolveOptions } from './config';
+import { resolveProxy } from './proxy';
 import { writeReport } from './report';
 import { launchBrowser, runChecks } from './runner';
 import { writeSarifFile } from './sarif';
@@ -32,6 +33,9 @@ export const MCP_TOOLS = [
       'in light + dark, checks overflow, clipped/overflowing text, WCAG AA contrast, tap targets, ' +
       'overlap, broken/stretched images, tofu glyphs, line-height clipping and console errors. ' +
       'Returns a findings summary with selectors, measured values, fix hints and evidence file paths. ' +
+      'Verdict "incomplete" means a render loaded a block/error/intercept page instead of the app ' +
+      '(no title, very few elements, tiny text) and was not checked — never treat it as clean; ' +
+      'fix reachability/proxy and re-call. ' +
       'Fix every error-severity finding, then call again until verdict is "pass".',
     inputSchema: {
       type: 'object',
@@ -58,6 +62,7 @@ export const MCP_TOOLS = [
         configPath: { type: 'string', description: `Path to ${CONFIG_FILE}. Default: ./${CONFIG_FILE} if present.` },
         baseline: { type: 'string', description: 'Baseline file path. Known findings are reported as baselined; only new findings fail the verdict.' },
         sarif: { type: 'string', description: 'Also write SARIF 2.1.0 results to this path.' },
+        proxy: { type: 'string', description: 'Browser proxy URL, e.g. http://host:3128 or socks5://host:1080. Precedence: this > config "proxy" > HTTPS_PROXY > HTTP_PROXY. localhost/127.0.0.1 and NO_PROXY hosts bypass it.' },
         outDir: { type: 'string', description: 'Report directory for report.html/evidence.json/screenshots. Default shotverdict-report.' },
         screenshots: { type: 'boolean', description: 'Write annotated screenshot crops (default true).' },
       },
@@ -139,6 +144,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     outputDir: stringArg(args, 'outDir'),
     baseline: stringArg(args, 'baseline'),
     sarif: stringArg(args, 'sarif'),
+    proxy: stringArg(args, 'proxy'),
   });
   const outputDir = path.resolve(options.outputDir);
 
@@ -149,6 +155,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     ignoreSelectors: options.ignoreSelectors,
     severityOverrides: options.severityOverrides,
     expandPercent: options.expandPercent,
+    proxy: options.proxy,
     screenshotDir: screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
 
@@ -172,17 +179,22 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
   const loadErrors = result.renders
     .filter((r) => r.loadError)
     .map((r) => ({ route: r.route, viewport: r.viewport.name, theme: r.theme, error: r.loadError }));
+  const incompleteRenders = result.renders
+    .filter((r) => r.incomplete)
+    .map((r) => ({ route: r.route, viewport: r.viewport.name, theme: r.theme, reason: r.incomplete }));
   const newFindings = result.findings.filter((f) => !f.baselined);
   const newErrors = newFindings.filter((f) => f.severity === 'error').length;
   const newWarnings = newFindings.filter((f) => f.severity === 'warn').length;
   const verdict =
-    loadErrors.length === result.renders.length && result.renders.length > 0
-      ? 'error'
-      : newErrors > 0
-        ? 'fail'
-        : loadErrors.length > 0
-          ? 'incomplete'
-          : 'pass';
+    incompleteRenders.length > 0
+      ? 'incomplete'
+      : loadErrors.length === result.renders.length && result.renders.length > 0
+        ? 'error'
+        : newErrors > 0
+          ? 'fail'
+          : loadErrors.length > 0
+            ? 'incomplete'
+            : 'pass';
 
   const shown = [...newFindings, ...result.findings.filter((f) => f.baselined)].slice(0, MAX_FINDINGS_RETURNED);
   return {
@@ -193,6 +205,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     newWarnings,
     ...(baselineInfo ? { baseline: baselineInfo } : {}),
     loadErrors,
+    incompleteRenders,
     findings: shown.map((f) => ({
       check: f.check,
       severity: f.severity,
@@ -265,6 +278,15 @@ export async function mcpDoctor(args: Record<string, unknown>, defaultConfigPath
     };
   }
 
+  // Effective proxy server only — credentials are never reported.
+  let proxyServer: string | null = null;
+  try {
+    const configProxy = found ? loadConfigFile(configPath).proxy : undefined;
+    proxyServer = resolveProxy(undefined, configProxy)?.server ?? null;
+  } catch {
+    proxyServer = null;
+  }
+
   return {
     tool: PRODUCT_NAME,
     version: VERSION,
@@ -272,6 +294,7 @@ export async function mcpDoctor(args: Record<string, unknown>, defaultConfigPath
     platform: `${process.platform} ${process.arch}`,
     playwright: playwrightVersion(),
     chromium: chromiumInfo,
+    proxy: proxyServer,
     config: configInfo,
     cwd: process.cwd(),
   };

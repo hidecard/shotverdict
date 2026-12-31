@@ -45,6 +45,14 @@ inputs:
       for upload to GitHub code scanning with github/codeql-action/upload-sarif.
     required: false
     default: ''
+  proxy:
+    description: >-
+      Proxy for the browser, e.g. http://host:3128 or socks5://host:1080.
+      Precedence: this input > "proxy" in config > HTTPS_PROXY > HTTP_PROXY.
+      localhost/127.0.0.1 and NO_PROXY hosts always bypass it. Prefer a
+      secret for a proxy URL that contains credentials.
+    required: false
+    default: ''
   report-dir:
     description: Directory the HTML report, evidence.json and screenshots are written to.
     required: false
@@ -100,6 +108,7 @@ runs:
         SV_FAIL_ON: ${{ inputs.fail-on }}
         SV_BASELINE: ${{ inputs.baseline }}
         SV_SARIF: ${{ inputs.sarif }}
+        SV_PROXY: ${{ inputs.proxy }}
         SV_REPORT_DIR: ${{ inputs.report-dir }}
       run: |
         args=(check)
@@ -108,6 +117,7 @@ runs:
         if [ -n "$SV_EXPAND" ]; then args+=(--expand "$SV_EXPAND"); fi
         if [ -n "$SV_BASELINE" ]; then args+=(--baseline "$SV_BASELINE"); fi
         if [ -n "$SV_SARIF" ]; then args+=(--sarif "$SV_SARIF"); fi
+        if [ -n "$SV_PROXY" ]; then args+=(--proxy "$SV_PROXY"); fi
         args+=(--fail-on "$SV_FAIL_ON" --out "$SV_REPORT_DIR")
         set +e
         node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"
@@ -156,6 +166,8 @@ runs:
               if (evidence.findings.length > shown.length) {
                 lines.push("", `... and ${evidence.findings.length - shown.length} more in the report artifact.`);
               }
+            } else if (evidence.summary.incomplete > 0) {
+              lines.push("", `**INCOMPLETE:** ${evidence.summary.incomplete} render(s) looked like a block/error/intercept page, not the app — not checked, not clean.`);
             } else {
               lines.push("", "No findings. Clean.");
             }
