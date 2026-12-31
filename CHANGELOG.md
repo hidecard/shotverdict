@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.9.0
+
+Django + Rails adapters, VS Code diagnostics. 27 checks (unchanged).
+
+- **Django adapter:** `--framework django` (config `"framework":
+  "django"`): detects manage.py / Django dependency / settings.py,
+  discovers safe GET routes from `urls.py` source only (`include()`
+  followed, ROOT_URLCONF honoured; converter params, admin,
+  login/permission decorators, non-literal re_path skipped with
+  reasons), plan `python manage.py runserver 127.0.0.1:8000`
+  (confirm-before-start). `routes`/`init`/`doctor --framework django`.
+- **Rails adapter:** `--framework rails`: detects Gemfile rails /
+  config/application.rb, discovers from `config/routes.rb` source
+  only (root/get/resources index+new, namespace prefixes; :id,
+  authenticate/constraints, destructive skipped; non-GET never
+  listed), plan `bin/rails server -b 127.0.0.1 -p 3000`.
+- **Changed-only:** Django/Rails source/template/manifest changes
+  widen to all routes.
+- **Examples:** `examples/django/`, `examples/rails/`.
+- **VS Code 0.1.2:** Problems-panel diagnostics deduped across
+  renders (occurrences + render labels, baselined skipped,
+  INCOMPLETE = error, cleared when clean), pinned CLI 1.9.0.
+
 ## v1.8.0
 
 Changed-only mode, Next.js adapter, SARIF diagnostics polish.

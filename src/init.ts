@@ -125,7 +125,7 @@ export function runInit(
     // Laravel/Next.js: seed config routes with the discovered SAFE
     // GET routes (params/auth/destructive/dynamic skipped).
     // Generic: config routes are what discovery reads, so keep default.
-    if (options.framework === 'laravel' || options.framework === 'nextjs') {
+    if (options.framework && options.framework !== 'generic') {
       routes = adapter
         .discoverRoutes(cwd)
         .routes.filter((route) => route.safe)

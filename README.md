@@ -21,6 +21,15 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v1.9.0:** **Django + Rails adapters** (`--framework
+django`: manage.py/urls.py source-only discovery, `include()`
+followed, params/admin/login/regex skipped with reasons, runserver
+plan; `--framework rails`: Gemfile/`config/routes.rb` source-only,
+root/get/resources, `:id`/auth/destructive skipped, `bin/rails
+server` plan) with `examples/django/` + `examples/rails/`, and
+**VS Code 0.1.2** Problems-panel diagnostics (deduped across
+renders, INCOMPLETE = error). 27 built-in checks (unchanged).
+
 **New in v1.8.0:** **changed-only mode** (`--changed-only
 [--changed-base origin/main] [--changed-files a,b]`, config
 `"changedOnly"`): check only routes the changed files can affect —
@@ -735,6 +744,21 @@ shotverdict doctor --framework laravel     # detection, PHP, routes, plan
   auto-checked. Start plan: the package.json `dev` (else `start`)
   script, port from `-p` or 3000. Rewrites/middleware auth/i18n
   prefixes are not applied — verify with `shotverdict routes`.
+- **Django** (`--framework django`): detected from `manage.py` /
+  Django dependency / settings.py. Routes parsed from `urls.py`
+  **source only** (`include()` followed, ROOT_URLCONF honoured, no
+  Python executed); `<converter:param>`, `admin/`, login/permission
+  decorators and non-literal `re_path` patterns are skipped with
+  reasons. Plan: `python manage.py runserver 127.0.0.1:8000`.
+  Middleware auth + `i18n_patterns` prefixes not applied.
+- **Rails** (`--framework rails`): detected from Gemfile `rails` /
+  `config/application.rb`. Routes parsed from `config/routes.rb`
+  **source only** (no Ruby executed): `root`, `get`, `resources`
+  (index/new safe; show/edit `:id` skipped), `namespace` prefixes;
+  `authenticate`/`constraints` blocks and destructive segments
+  skipped with reasons; non-GET never listed. Plan:
+  `bin/rails server -b 127.0.0.1 -p 3000`. Engine mounts/Devise
+  routes not expanded.
 - **Generic** (`--framework generic`): detected from package.json
   `dev`/`start`/`preview` scripts (plan: `npm run <script>`, port
   from the script or the tool default — Vite 5173, Next 3000…);
@@ -1203,7 +1227,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.8.0
+      - uses: hidecard/shotverdict@v1.9.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1244,7 +1268,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v1.8.0
+      - uses: hidecard/shotverdict@v1.9.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1273,7 +1297,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.8.0
+      - uses: hidecard/shotverdict@v1.9.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1576,7 +1600,7 @@ finding details with measured values and suggested fixes, and
 **Open Report** for the annotated `report.html`. It shells out to
 the CLI — preferring the workspace-local
 `node_modules/.bin/shotverdict`, else **pinned** `npx
-shotverdict@1.8.0` (never `@latest`; `shotverdict.command` /
+shotverdict@1.9.0` (never `@latest`; `shotverdict.command` /
 `cliVersion` / `preferLocalBinary` settings) — so config files,
 scenarios and custom-check plugins in your workspace apply exactly
 as on the command line. A **status bar** item shows PASS / error
@@ -1705,6 +1729,10 @@ explicit confirmation before executing workspace code (as does
 
 ## Roadmap
 
+- **V1.9** ✅ — Django + Rails adapters (source-only route
+  discovery, confirm-before-start), examples, VS Code 0.1.2
+  Problems diagnostics.
+- **V1.8** ✅ — Changed-only mode, Next.js adapter, SARIF polish.
 - **V1.7** ✅ — Framework adapters (generic + Laravel: artisan/composer
   detection, safe GET route discovery from `routes/web.php`,
   confirm-before-start plans, `routes`/`init`/`doctor --framework`),

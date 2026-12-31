@@ -122,7 +122,7 @@ inputs:
   framework:
     description: >-
       Framework adapter: laravel (discover safe GET routes from
-      routes/web.php), nextjs (page routes from app/pages), or
+      routes/web.php), nextjs (app/pages), django (urls.py), rails (config/routes.rb), or
       generic. Empty = config/none.
     required: false
     default: ''

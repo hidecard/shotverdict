@@ -453,8 +453,8 @@ export interface TimingSummary {
   routes: RouteTiming[];
 }
 
-/** Framework adapter names: generic web app, Laravel, or Next.js (v1.8.0). */
-export type FrameworkName = 'generic' | 'laravel' | 'nextjs';
+/** Framework adapter names (v1.9.0 adds Django + Rails). */
+export type FrameworkName = 'generic' | 'laravel' | 'nextjs' | 'django' | 'rails';
 
 /** Changed-only facts carried into evidence (v1.8.0; never secrets). */
 export interface ChangedOnlyInfo {
