@@ -73,6 +73,19 @@ test('clean Myanmar page stays silent across the full 4-render matrix', async ()
   );
 });
 
+test('clean Thai and Khmer page stays silent across the full 4-render matrix', async () => {
+  const result = await runChecks({
+    targets: [`${server.baseUrl}/clean-thai-khmer.html`],
+    viewports: [PHONE, DESKTOP],
+    themes: ['light', 'dark'],
+  });
+  assert.equal(result.renders.length, 4);
+  assert.deepEqual(
+    result.findings.map((f) => `${f.viewport.name}/${f.theme} ${f.check} ${f.selector}: ${f.message}`),
+    []
+  );
+});
+
 test('expansion mode: nav fits normally, overflows only in the +40% render', async () => {
   const target = `${server.baseUrl}/expansion-nav.html`;
 
