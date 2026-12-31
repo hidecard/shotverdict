@@ -5,8 +5,10 @@ import { resolveProxy } from './proxy';
 import type { ProxyInput, ProxySettings } from './proxy';
 import { parseNetworkPolicyName, resolveNetworkPolicy } from './network';
 import type { ResolvedNetworkPolicy } from './network';
+import { parseFrameworkName } from './framework';
 import type {
   BrowserEngine,
+  FrameworkName,
   IgnoreRule,
   NetworkPolicyName,
   Scenario,
@@ -78,6 +80,20 @@ export interface ResolvedOptions {
   reducedMotion: boolean;
   /** Custom-check plugins (config `plugins`, JS config / JS API only). */
   plugins: ShotVerdictPlugin[];
+  /** Framework adapter (config `framework` / --framework). */
+  framework?: FrameworkName;
+  /** Start plan config; runs ONLY with the --start confirm flag. */
+  start?: NonNullable<ShotVerdictConfig['start']>;
+  /** Wait-for-app config (poll until the URL answers). */
+  wait?: NonNullable<ShotVerdictConfig['wait']>;
+  /** Playwright storageState path for authenticated checks. */
+  storageState?: string;
+  /** Route-level parallelism (1 = sequential). */
+  workers: number;
+  /** Annotated screenshot crops (false = --no-screenshots). */
+  screenshots: boolean;
+  /** Extra routes from --route flags (paths or absolute URLs). */
+  extraRoutes: string[];
 }
 
 export function parseExpandPercent(value: unknown, source: string): number {
@@ -194,8 +210,8 @@ export function parseSensitiveRoutes(value: unknown): string[] {
 }
 
 /**
- * Validate config `scenarios` (v1.4.0): [{ name, actions:
- * [{ type: click|hover|fill, selector, value? }], routes? }].
+ * Validate config `scenarios` (v1.4.0; wait/assert actions v1.7.0):
+ * [{ name, actions: [{ type, selector?, value?, text?, key? }], routes? }].
  * Names must be unique (they label renders/findings/baseline entries);
  * `fill` requires a string `value`. Caps keep a typo from turning
  * into thousands of renders.
@@ -204,7 +220,7 @@ export function parseScenarios(value: unknown): Scenario[] {
   if (value === undefined) return [];
   if (!Array.isArray(value)) {
     throw new Error(
-      'Invalid "scenarios" in config: expected an array of { "name", "actions": [{ "type": "click"|"hover"|"fill", "selector", "value"? }] }.'
+      'Invalid "scenarios" in config: expected an array of { "name", "actions": [{ "type": "click"|"hover"|"fill"|"waitForSelector"|"waitForText"|"pressKey"|"assertVisible", "selector"?, "value"?, "text"?, "key"? }] }.'
     );
   }
   if (value.length > 20) {
@@ -234,24 +250,64 @@ export function parseScenarios(value: unknown): Scenario[] {
     const actions: ScenarioAction[] = record.actions.map((rawAction, actionIndex) => {
       const awhere = `${where} actions[${actionIndex}]`;
       if (typeof rawAction !== 'object' || rawAction === null || Array.isArray(rawAction)) {
-        throw new Error(`Invalid ${awhere}: expected { "type": "click"|"hover"|"fill", "selector" }.`);
+        throw new Error(`Invalid ${awhere}: expected { "type", "selector" }.`);
       }
       const action = rawAction as Record<string, unknown>;
       const type = action.type;
-      if (type !== 'click' && type !== 'hover' && type !== 'fill') {
-        throw new Error(`Invalid ${awhere}: "type" must be "click", "hover" or "fill" (got ${JSON.stringify(type)}).`);
+      const ACTION_TYPES = [
+        'click', 'hover', 'fill', 'waitForSelector', 'waitForText', 'pressKey', 'assertVisible',
+      ];
+      if (typeof type !== 'string' || !ACTION_TYPES.includes(type)) {
+        throw new Error(
+          `Invalid ${awhere}: "type" must be "click", "hover", "fill", "waitForSelector", ` +
+            `"waitForText", "pressKey" or "assertVisible" (got ${JSON.stringify(type)}).`
+        );
       }
-      const selector = action.selector;
-      if (typeof selector !== 'string' || !selector.trim()) {
-        throw new Error(`Invalid ${awhere}: "selector" must be a non-empty CSS selector.`);
+      const selector =
+        typeof action.selector === 'string' && action.selector.trim()
+          ? action.selector.trim()
+          : undefined;
+      const text =
+        typeof action.text === 'string' && action.text.trim() ? action.text.trim() : undefined;
+      const key =
+        typeof action.key === 'string' && action.key.trim() ? action.key.trim() : undefined;
+      if (
+        (type === 'click' || type === 'hover' || type === 'fill' || type === 'waitForSelector') &&
+        !selector
+      ) {
+        throw new Error(`Invalid ${awhere}: "${type}" actions need a non-empty CSS "selector".`);
       }
       if (type === 'fill' && typeof action.value !== 'string') {
         throw new Error(`Invalid ${awhere}: "fill" actions need a string "value" to type.`);
       }
+      if (type === 'waitForText' && !text) {
+        throw new Error(`Invalid ${awhere}: "waitForText" actions need a non-empty "text" to wait for.`);
+      }
+      if (type === 'pressKey' && !key) {
+        throw new Error(
+          `Invalid ${awhere}: "pressKey" actions need a "key" (Playwright key syntax, e.g. "Enter", "Escape", "Tab").`
+        );
+      }
+      if (type === 'assertVisible' && !selector && !text) {
+        throw new Error(
+          `Invalid ${awhere}: "assertVisible" actions need a "selector" and/or "text" that must be visible.`
+        );
+      }
+      let timeoutMs: number | undefined;
+      if (action.timeoutMs !== undefined) {
+        const n = action.timeoutMs;
+        if (typeof n !== 'number' || !Number.isFinite(n) || n < 100 || n > 30000) {
+          throw new Error(`Invalid ${awhere}: "timeoutMs" must be between 100 and 30000.`);
+        }
+        timeoutMs = Math.round(n);
+      }
       return {
-        type,
-        selector: selector.trim(),
+        type: type as ScenarioAction['type'],
+        ...(selector ? { selector } : {}),
         ...(type === 'fill' ? { value: action.value as string } : {}),
+        ...(text ? { text } : {}),
+        ...(key ? { key } : {}),
+        ...(timeoutMs !== undefined ? { timeoutMs } : {}),
       };
     });
     let routes: string[] | undefined;
@@ -279,6 +335,79 @@ export function parseStressScripts(value: unknown, source: string): boolean {
 export function parseReducedMotion(value: unknown, source: string): boolean {
   if (typeof value === 'boolean') return value;
   throw new Error(`Invalid ${source} "${String(value)}": expected true or false.`);
+}
+
+export function parseWorkers(value: unknown, source: string): number {
+  const n = typeof value === 'string' ? Number(value) : value;
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > 16) {
+    throw new Error(
+      `Invalid ${source} "${String(value)}": expected a whole number of workers between 1 and 16 ` +
+        '(routes checked concurrently; 1 = sequential).'
+    );
+  }
+  return n;
+}
+
+function parseTimeoutMs(value: unknown, source: string): number {
+  const n = typeof value === 'string' ? Number(value) : value;
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < 100 || n > 600000) {
+    throw new Error(`Invalid ${source} "${String(value)}": expected milliseconds between 100 and 600000.`);
+  }
+  return Math.round(n);
+}
+
+export function parseStartConfig(value: unknown): ShotVerdictConfig['start'] {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error('Invalid "start" in config: expected { "command": "npm run dev", "waitUrl"?: "...", "timeoutMs"?: 60000 }.');
+  }
+  const record = value as Record<string, unknown>;
+  const command = record.command;
+  const validCommand =
+    (typeof command === 'string' && command.trim()) ||
+    (Array.isArray(command) && command.length > 0 && command.every((c) => typeof c === 'string' && c));
+  if (!validCommand) {
+    throw new Error(
+      'Invalid "start.command" in config: expected a shell string ("npm run dev") or argv array (["php","artisan","serve"]). ' +
+        'It runs only with the explicit --start confirm flag.'
+    );
+  }
+  return {
+    command: command as string | string[],
+    ...(typeof record.cwd === 'string' ? { cwd: record.cwd } : {}),
+    ...(typeof record.waitUrl === 'string' ? { waitUrl: record.waitUrl } : {}),
+    ...(record.timeoutMs !== undefined
+      ? { timeoutMs: parseTimeoutMs(record.timeoutMs, '"start.timeoutMs" in config') }
+      : {}),
+    ...(record.env && typeof record.env === 'object' && !Array.isArray(record.env)
+      ? { env: record.env as Record<string, string> }
+      : {}),
+  };
+}
+
+export function parseWaitConfig(value: unknown): ShotVerdictConfig['wait'] {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error('Invalid "wait" in config: expected { "url"?: "...", "timeoutMs"?: 60000, "intervalMs"?: 500 }.');
+  }
+  const record = value as Record<string, unknown>;
+  return {
+    ...(typeof record.url === 'string' ? { url: record.url } : {}),
+    ...(record.timeoutMs !== undefined
+      ? { timeoutMs: parseTimeoutMs(record.timeoutMs, '"wait.timeoutMs" in config') }
+      : {}),
+    ...(record.intervalMs !== undefined
+      ? { intervalMs: parseTimeoutMs(record.intervalMs, '"wait.intervalMs" in config') }
+      : {}),
+  };
+}
+
+export function parseStorageState(value: unknown, source: string): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new Error(`Invalid ${source}: expected a path to a Playwright storageState JSON file.`);
+  }
+  return value.trim();
 }
 
 /**
@@ -355,8 +484,22 @@ function isAbsoluteUrl(value: string): boolean {
  * - CLI url only: just that URL.
  * - No CLI url: config baseUrl + routes, or absolute routes as-is.
  */
-export function resolveTargets(cliUrl: string | undefined, config: ShotVerdictConfig): string[] {
-  const routes = config.routes && config.routes.length > 0 ? config.routes : undefined;
+export function resolveTargets(
+  cliUrl: string | undefined,
+  config: ShotVerdictConfig,
+  extraRoutes: string[] = []
+): string[] {
+  const configRoutes = config.routes && config.routes.length > 0 ? config.routes : undefined;
+  // --route adds to config routes; with a bare CLI URL and no config
+  // routes, the CLI URL itself is checked plus the extra routes
+  // resolved against it.
+  const routes = configRoutes
+    ? [...configRoutes, ...extraRoutes]
+    : extraRoutes.length > 0
+      ? cliUrl
+        ? [cliUrl, ...extraRoutes]
+        : extraRoutes
+      : undefined;
   const base = cliUrl || config.baseUrl;
   if (routes) {
     return routes.map((route) => {
@@ -412,7 +555,7 @@ export function resolveOptions(
     // In Storybook mode the targets come from story discovery, which is
     // async; the caller fills them in. Never fall back to baseUrl/routes
     // silently — that would check the wrong thing and report it clean.
-    targets: storybook ? [] : resolveTargets(cliUrl, config),
+    targets: storybook ? [] : resolveTargets(cliUrl, config, cliOverrides.extraRoutes || []),
     viewports,
     themes,
     ignoreSelectors: [...(config.ignoreSelectors || []), ...(cliOverrides.ignoreSelectors || [])],
@@ -486,6 +629,31 @@ export function resolveOptions(
     plugins: parsePlugins(
       cliOverrides.plugins !== undefined ? cliOverrides.plugins : config.plugins
     ),
+    framework:
+      cliOverrides.framework !== undefined
+        ? parseFrameworkName(cliOverrides.framework, '--framework')
+        : config.framework !== undefined
+          ? parseFrameworkName(config.framework, '"framework" in config')
+          : undefined,
+    start: cliOverrides.start !== undefined ? cliOverrides.start : parseStartConfig(config.start),
+    wait: cliOverrides.wait !== undefined ? cliOverrides.wait : parseWaitConfig(config.wait),
+    storageState: parseStorageState(
+      cliOverrides.storageState !== undefined ? cliOverrides.storageState : config.auth?.storageState,
+      cliOverrides.storageState !== undefined ? '--storage-state' : '"auth.storageState" in config'
+    ),
+    workers:
+      cliOverrides.workers !== undefined
+        ? parseWorkers(cliOverrides.workers, '--workers')
+        : config.workers !== undefined
+          ? parseWorkers(config.workers, '"workers" in config')
+          : 1,
+    screenshots:
+      cliOverrides.screenshots !== undefined
+        ? Boolean(cliOverrides.screenshots)
+        : config.screenshots !== undefined
+          ? Boolean(config.screenshots)
+          : true,
+    extraRoutes: cliOverrides.extraRoutes || [],
   };
 }
 

@@ -1,5 +1,5 @@
 name: ShotVerdict
-description: 'Visual QA for AI-built apps: deterministic layout, accessibility and security checks. No cloud, no API key.'
+description: Visual QA for AI-built apps: deterministic layout, accessibility and security checks. No cloud, no API key.
 author: hidecard
 branding:
   icon: check-square
@@ -115,6 +115,31 @@ inputs:
       scrolling that still run (reduced-motion check, warn).
     required: false
     default: ''
+  workers:
+    description: Routes checked concurrently (1-16, default 1).
+    required: false
+    default: ''
+  framework:
+    description: >-
+      Framework adapter: laravel (discover safe GET routes from
+      routes/web.php) or generic. Empty = config/none.
+    required: false
+    default: ''
+  start:
+    description: >-
+      'true' confirms starting the app with the framework/config
+      start plan, waiting for it, checking, then stopping it.
+      Without it the plan is never auto-run.
+    required: false
+    default: ''
+  wait-url:
+    description: Poll this URL until it answers before checking.
+    required: false
+    default: ''
+  no-screenshots:
+    description: "'true' skips annotated screenshot crops (faster)."
+    required: false
+    default: ''
   report-dir:
     description: Directory the HTML report, evidence.json and screenshots are written to.
     required: false
@@ -219,6 +244,11 @@ runs:
         SV_STRESS_SCRIPTS: ${{ inputs.stress-scripts }}
         SV_REDUCED_MOTION: ${{ inputs.reduced-motion }}
         SV_REPORT_DIR: ${{ inputs.report-dir }}
+        SV_WORKERS: ${{ inputs.workers }}
+        SV_FRAMEWORK: ${{ inputs.framework }}
+        SV_START: ${{ inputs.start }}
+        SV_WAIT_URL: ${{ inputs.wait-url }}
+        SV_NO_SCREENSHOTS: ${{ inputs.no-screenshots }}
       run: |
         if [ -n "$SV_FLUTTER_DIR" ]; then
           args=(flutter "$SV_FLUTTER_DIR")
@@ -240,6 +270,11 @@ runs:
         if [ -n "$SV_NETWORK_POLICY" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--network-policy "$SV_NETWORK_POLICY"); fi
         if [ "$SV_STRESS_SCRIPTS" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--stress-scripts); fi
         if [ "$SV_REDUCED_MOTION" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--reduced-motion); fi
+        if [ -n "$SV_WORKERS" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--workers "$SV_WORKERS"); fi
+        if [ -n "$SV_FRAMEWORK" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--framework "$SV_FRAMEWORK"); fi
+        if [ "$SV_START" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--start); fi
+        if [ -n "$SV_WAIT_URL" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--wait-url "$SV_WAIT_URL"); fi
+        if [ "$SV_NO_SCREENSHOTS" = "true" ]; then args+=(--no-screenshots); fi
         args+=(--fail-on "$SV_FAIL_ON" --out "$SV_REPORT_DIR")
         set +e
         node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"

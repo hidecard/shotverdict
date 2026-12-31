@@ -1,0 +1,659 @@
+{
+  "$id": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.evidence.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShotVerdict evidence.json (schemaVersion 1.0)",
+  "description": "Machine-readable ShotVerdict output. Contract: within schemaVersion 1.x fields are only added, never removed or re-typed; consumers check schemaVersion and ignore unknown fields. All URLs are secret-redacted (userinfo and sensitive query parameters replaced with ***). Passive security only \u2014 not a pentest.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "tool",
+    "version",
+    "generatedAt",
+    "target",
+    "browser",
+    "summary",
+    "renders",
+    "findings"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1.0",
+      "description": "Evidence contract version. Bump major only on breaking changes."
+    },
+    "tool": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "target": {
+      "type": "string",
+      "description": "Checked target(s), secret-redacted."
+    },
+    "browser": {
+      "enum": [
+        "chromium",
+        "firefox",
+        "webkit",
+        "flutter"
+      ]
+    },
+    "framework": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "enum": [
+            "generic",
+            "laravel"
+          ]
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "discoveredRoutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skippedRoutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "startedByShotVerdict": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "signals"
+      ]
+    },
+    "auth": {
+      "type": "object",
+      "properties": {
+        "storageState": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "storageState"
+      ],
+      "description": "Present when a Playwright storageState was applied. Contents are never recorded."
+    },
+    "timing": {
+      "type": "object",
+      "properties": {
+        "totalMs": {
+          "type": "number"
+        },
+        "workers": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "renders": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "totalMs": {
+              "type": "number"
+            },
+            "averageMs": {
+              "type": "number"
+            },
+            "slowestMs": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "count",
+            "totalMs",
+            "averageMs",
+            "slowestMs"
+          ]
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "route": {
+                "type": "string"
+              },
+              "routeName": {
+                "type": "string"
+              },
+              "renders": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "totalMs": {
+                "type": "number"
+              },
+              "averageMs": {
+                "type": "number"
+              },
+              "slowestMs": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "route",
+              "renders",
+              "totalMs",
+              "averageMs",
+              "slowestMs"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "totalMs",
+        "workers",
+        "renders",
+        "routes"
+      ],
+      "description": "Wall-clock timing summary (v1.7.0)."
+    },
+    "securityProfile": {
+      "enum": [
+        "relaxed",
+        "balanced",
+        "strict",
+        "owasp-baseline"
+      ]
+    },
+    "securityOnly": {
+      "type": "boolean"
+    },
+    "networkPolicy": {
+      "enum": [
+        "allow-private",
+        "public-only"
+      ]
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "routes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "renders": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "errors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warnings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "infos": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incomplete": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "byCheck": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "ignored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "security": {
+          "type": "object",
+          "properties": {
+            "errors": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "warnings": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "infos": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "externalResources": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "origins": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "timing": {
+          "type": "object",
+          "properties": {
+            "totalMs": {
+              "type": "number"
+            },
+            "workers": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "renders": {
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "totalMs": {
+                  "type": "number"
+                },
+                "averageMs": {
+                  "type": "number"
+                },
+                "slowestMs": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "count",
+                "totalMs",
+                "averageMs",
+                "slowestMs"
+              ]
+            },
+            "routes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "route": {
+                    "type": "string"
+                  },
+                  "routeName": {
+                    "type": "string"
+                  },
+                  "renders": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalMs": {
+                    "type": "number"
+                  },
+                  "averageMs": {
+                    "type": "number"
+                  },
+                  "slowestMs": {
+                    "type": "number"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "route",
+                  "renders",
+                  "totalMs",
+                  "averageMs",
+                  "slowestMs"
+                ]
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "totalMs",
+            "workers",
+            "renders",
+            "routes"
+          ],
+          "description": "Wall-clock timing summary (v1.7.0)."
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "routes",
+        "renders",
+        "errors",
+        "warnings",
+        "infos",
+        "incomplete",
+        "byCheck"
+      ]
+    },
+    "renders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "route": {
+            "type": "string"
+          },
+          "routeName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "viewport": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "width": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "width",
+              "height"
+            ]
+          },
+          "theme": {
+            "enum": [
+              "light",
+              "dark"
+            ]
+          },
+          "expansionPercent": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fontScale": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "scenario": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stressScript": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reducedMotion": {
+            "type": "boolean"
+          },
+          "durationMs": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "findingCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "loadError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "incomplete": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "route",
+          "viewport",
+          "theme",
+          "findingCount"
+        ],
+        "description": "One render. incomplete/loadError non-null means NOT checked, never clean."
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "check": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warn",
+              "info"
+            ]
+          },
+          "selector": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "measured": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "number",
+                "string"
+              ]
+            }
+          },
+          "fixHint": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          },
+          "routeName": {
+            "type": "string"
+          },
+          "viewport": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "width": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "width",
+              "height"
+            ]
+          },
+          "theme": {
+            "enum": [
+              "light",
+              "dark"
+            ]
+          },
+          "confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "expansionPercent": {
+            "type": "number"
+          },
+          "fontScale": {
+            "type": "number"
+          },
+          "scenario": {
+            "type": "string"
+          },
+          "stressScript": {
+            "type": "string"
+          },
+          "reducedMotion": {
+            "type": "boolean"
+          },
+          "screenshot": {
+            "type": "string"
+          },
+          "baselined": {
+            "type": "boolean"
+          },
+          "bbox": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "width",
+              "height"
+            ]
+          },
+          "suggestedFix": {
+            "type": "object",
+            "properties": {
+              "css": {
+                "type": "string"
+              },
+              "diff": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "id",
+          "check",
+          "severity",
+          "selector",
+          "message",
+          "measured",
+          "fixHint",
+          "route",
+          "viewport",
+          "theme"
+        ],
+        "description": "One measured finding. route/target URLs are secret-redacted (userinfo and sensitive query parameters are ***)."
+      }
+    },
+    "externalResources": {
+      "type": "array"
+    },
+    "networkInventory": {
+      "type": "array"
+    },
+    "securitySummary": {
+      "type": "object"
+    },
+    "plugins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "storybook": {
+      "type": "object"
+    },
+    "flutter": {
+      "type": "object"
+    },
+    "baseline": {
+      "type": "object"
+    },
+    "sarif": {
+      "type": "string"
+    }
+  }
+}

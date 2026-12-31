@@ -1,5 +1,70 @@
 # Changelog
 
+## v1.7.0
+
+Master-plan release: framework adapters, evidence contract,
+redaction, timing, parallelism, auth. 27 built-in checks (unchanged).
+
+- **Framework adapters (generic + Laravel):** `--framework laravel`
+  (config `"framework"`) detects `artisan` + `composer.json`
+  requiring `laravel/framework`, discovers **safe GET routes by
+  parsing `routes/web.php` source** (no PHP executed;
+  required-parameter / `auth`-middleware / destructive-segment
+  routes skipped with reasons, optional `{slug?}` checks the bare
+  path), and plans `php artisan serve --host=127.0.0.1
+  --port=8000`. `--framework generic` detects package.json
+  dev/start/preview scripts and uses config routes. New
+  `shotverdict routes [--framework] [--dir] [--json]` (read-only),
+  `init --framework laravel` (config seeded with safe routes),
+  `doctor --framework` (detection, PHP, vendor/, route counts,
+  plan). **Start plans are never auto-run:** they execute only
+  with the explicit `--start` confirm flag (start → wait → check →
+  stop process group); without it, a non-answering local app fails
+  exit 2 with the plan printed. Generic config: `start: {command,
+  waitUrl, timeoutMs, cwd, env}` (`--start-command`), `wait:
+  {url, timeoutMs, intervalMs}` (`--wait-url`/`--wait-timeout`).
+  JS API: `FRAMEWORK_ADAPTERS`, `detectFramework`, `startApp`,
+  `waitForUrl`.
+- **Evidence contract:** `evidence.json` now carries
+  `schemaVersion: "1.0"` + `$schema`, described by the shipped
+  `shotverdict.evidence.schema.json`. Within 1.x fields are only
+  added. `buildEvidence()` / `validateEvidence()` in the JS API;
+  the validator also rejects unredacted secret URL parameters.
+- **Secret URL redaction:** terminal, report.html, evidence.json,
+  SARIF, baseline (route path + fingerprint) and MCP results
+  replace URL userinfo and sensitive query/fragment parameters
+  (token/api_key/secret/password/signature/session/…) with `***`.
+  `redactUrl`/`redactText`/`redactDeep` exported. Limit: secrets
+  in URL path segments cannot be recognised generically.
+- **Timing summary:** total wall-clock, per-render
+  average/slowest, per-route totals, worker count — terminal,
+  report.html Timing section, evidence `timing`/`summary.timing`,
+  MCP result; per-render `durationMs`.
+- **Workers / routes / screenshots:** `--workers <n>` (config
+  `workers`, 1–16) checks routes concurrently (renders within a
+  route sequential; output order unchanged); `--route <path>`
+  repeatable adds routes; config `"screenshots": false` with
+  `--screenshots` to re-enable. GitHub Action inputs `workers`,
+  `framework`, `start`, `wait-url`, `no-screenshots`.
+- **Authenticated checks:** `--storage-state <path>` / config
+  `auth.storageState` loads a Playwright storageState into every
+  context; validated before launch; contents never recorded
+  (evidence: `auth: {storageState: true}`).
+- **Scenario actions:** `waitForSelector`, `waitForText`,
+  `pressKey`, `assertVisible` join click/hover/fill, with
+  per-action `timeoutMs`. A failed wait/assert is INCOMPLETE
+  (exit 2), never a silent base-state pass. MCP schema updated;
+  MCP `workers`/`storageState` args added.
+- **VS Code extension 0.1.1** (`shotverdict-vscode/`): prefers the
+  workspace-local `node_modules/.bin/shotverdict`, else **pinned**
+  `npx shotverdict@1.7.0` (`cliVersion`/`preferLocalBinary`
+  settings, never `@latest`); secret redaction in output channel,
+  tree, finding detail and stored last URL; **workspace-trust
+  confirm** in Restricted Mode (plus a confirm when `extraArgs`
+  contains `--start`; `command`/`argsPrefix`/`extraArgs` are
+  restricted configurations); **status bar** PASS / error count /
+  INCOMPLETE / running with timing tooltip.
+
 ## v1.6.0
 
 Extensibility + editor release. 27 built-in checks, plus your own.

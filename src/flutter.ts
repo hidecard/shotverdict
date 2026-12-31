@@ -567,6 +567,7 @@ const MAX_SCREENSHOTS_PER_RENDER = 40;
  * when the directory does not exist or holds no goldens/semantics.
  */
 export async function runFlutterChecks(dir: string, options: FlutterOptions = {}): Promise<RunResult> {
+  const runStartedAt = Date.now();
   const resolvedDir = path.resolve(dir);
   if (!fs.existsSync(resolvedDir) || !fs.statSync(resolvedDir).isDirectory()) {
     throw new Error(
@@ -729,10 +730,29 @@ export async function runFlutterChecks(dir: string, options: FlutterOptions = {}
     withoutSemantics: goldens.length - goldens.filter((g) => g.semanticsPath).length,
     orphanSemantics: orphans.length,
   };
+  const flutterTiming = {
+    totalMs: Math.round(Date.now() - runStartedAt),
+    workers: 1,
+    renders: {
+      count: renders.length,
+      totalMs: Math.round(Date.now() - runStartedAt),
+      averageMs: renders.length ? Math.round((Date.now() - runStartedAt) / renders.length) : 0,
+      slowestMs: 0,
+    },
+    routes: renders.map((r) => ({
+      route: r.route,
+      routeName: r.routeName,
+      renders: 1,
+      totalMs: 0,
+      averageMs: 0,
+      slowestMs: 0,
+    })),
+  };
   return {
     target: dir,
     browser: 'flutter',
     flutter,
+    timing: flutterTiming,
     generatedAt: new Date().toISOString(),
     renders,
     findings,
@@ -748,6 +768,7 @@ export async function runFlutterChecks(dir: string, options: FlutterOptions = {}
       security: { errors: 0, warnings: 0, infos: 0, total: 0 },
       externalResources: { total: 0, origins: 0 },
       securitySummary: computeSecuritySummary([], []),
+      timing: flutterTiming,
     },
   };
 }

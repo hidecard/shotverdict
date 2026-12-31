@@ -33,7 +33,7 @@ jobs:
           done
           echo "Next.js did not start on http://localhost:3000"
           exit 1
-      - uses: hidecard/shotverdict@v1.6.0
+      - uses: hidecard/shotverdict@v1.7.0
         with:
           url: http://localhost:3000
           config: shotverdict.config.json

@@ -136,16 +136,37 @@ export interface SuggestedFix {
 }
 
 /** One interaction step of a scenario (config `scenarios`). */
+export type ScenarioActionType =
+  | 'click'
+  | 'hover'
+  | 'fill'
+  | 'waitForSelector'
+  | 'waitForText'
+  | 'pressKey'
+  | 'assertVisible';
+
 export interface ScenarioAction {
-  type: 'click' | 'hover' | 'fill';
-  /** CSS selector (Playwright locator; first match is used). */
-  selector: string;
+  type: ScenarioActionType;
+  /**
+   * CSS selector (Playwright locator; first match is used). Required
+   * for click/hover/fill/waitForSelector; optional scope for
+   * waitForText/pressKey/assertVisible (assertVisible needs a
+   * selector or a text).
+   */
+  selector?: string;
   /** Text to type for `fill` (required there, ignored otherwise). */
   value?: string;
+  /** Visible text for `waitForText` / `assertVisible` (substring). */
+  text?: string;
+  /** Key for `pressKey`, Playwright key syntax (e.g. "Enter", "Escape", "Tab", "Control+k"). */
+  key?: string;
+  /** Per-action timeout, ms (100-30000; default 5000). */
+  timeoutMs?: number;
 }
 
 /**
- * Interactive-state scenario (v1.4.0): actions applied after load,
+ * Interactive-state scenario (v1.4.0; waitForSelector/waitForText/
+ * pressKey/assertVisible added v1.7.0): actions applied after load,
  * before checks, in ADDITIONAL renders labelled with the scenario
  * name (base renders are unchanged). Applies to every route/story
  * unless `routes` limits it (substring/glob matched against the
@@ -260,6 +281,8 @@ export interface RenderResult {
   stressScript?: StressScript;
   /** Set for reduced-motion renders (prefers-reduced-motion: reduce emulated). */
   reducedMotion?: boolean;
+  /** Wall-clock duration of this render, ms (v1.7.0 timing summary). */
+  durationMs?: number;
   findings: Finding[];
   /** Set when the page itself could not be loaded/rendered. */
   loadError?: string;
@@ -407,6 +430,45 @@ export interface SecuritySummary {
   thirdPartyRisk: ThirdPartyRisk;
 }
 
+/** Per-route timing rollup (v1.7.0 timing summary). */
+export interface RouteTiming {
+  route: string;
+  routeName?: string;
+  renders: number;
+  totalMs: number;
+  averageMs: number;
+  slowestMs: number;
+}
+
+/**
+ * Timing summary (v1.7.0): wall-clock for the whole run plus
+ * per-render and per-route durations. `workers` is the route-level
+ * parallelism actually used (1 = sequential). Durations include
+ * navigation, checks and screenshots for that render.
+ */
+export interface TimingSummary {
+  totalMs: number;
+  workers: number;
+  renders: { count: number; totalMs: number; averageMs: number; slowestMs: number };
+  routes: RouteTiming[];
+}
+
+/** Framework adapter names (v1.7.0): generic web app or Laravel. */
+export type FrameworkName = 'generic' | 'laravel';
+
+/** Framework facts carried into evidence (never secrets). */
+export interface FrameworkInfo {
+  name: FrameworkName;
+  /** How the framework was detected (signals found in the project). */
+  signals: string[];
+  /** Routes discovered from the project (safe GET routes checked). */
+  discoveredRoutes?: number;
+  /** Discovered routes skipped as unsafe (params/auth/destructive). */
+  skippedRoutes?: number;
+  /** True when ShotVerdict started the app (--start confirmed). */
+  startedByShotVerdict?: boolean;
+}
+
 export interface RunResult {
   target: string;
   /** Custom-check plugins that ran (name/label/description), if any. */
@@ -430,6 +492,12 @@ export interface RunResult {
   storybook?: StorybookInfo;
   /** Set in Flutter mode: golden/semantics counts. */
   flutter?: FlutterInfo;
+  /** Timing summary: total + per-render/per-route durations (v1.7.0). */
+  timing?: TimingSummary;
+  /** Framework adapter facts when --framework/config framework was used. */
+  framework?: FrameworkInfo;
+  /** True when a Playwright storageState (auth) was applied. Contents are never recorded. */
+  authStorageState?: boolean;
   generatedAt: string;
   renders: RenderResult[];
   findings: Finding[];
@@ -452,6 +520,8 @@ export interface RunResult {
     securitySummary?: SecuritySummary;
     /** Network inventory aggregate (requests by type/domain/third-party). */
     network?: NetworkInventorySummary;
+    /** Timing summary (same object as RunResult.timing). */
+    timing?: TimingSummary;
   };
 }
 
@@ -540,7 +610,8 @@ export interface ShotVerdictConfig {
   ignore?: IgnoreRule[];
   /**
    * Interactive-state scenarios: extra renders per route/story with
-   * click/hover/fill actions applied before checks, labelled by
+   * click/hover/fill/waitForSelector/waitForText/pressKey/
+   * assertVisible actions applied before checks, labelled by
    * scenario name. See Scenario.
    */
   scenarios?: Scenario[];
@@ -559,6 +630,46 @@ export interface ShotVerdictConfig {
    * user preference, so it is opt-in.
    */
   reducedMotion?: boolean;
+  /**
+   * Framework adapter (v1.7.0): "laravel" detects artisan/composer,
+   * discovers safe GET routes from routes/web.php and knows the
+   * `php artisan serve` start plan; "generic" reads package.json
+   * dev/start scripts. The start plan is NEVER auto-run: starting
+   * the app requires the explicit `--start` confirm flag.
+   */
+  framework?: FrameworkName;
+  /**
+   * How to start the app when `--start` confirms it. `command` is a
+   * shell string or argv array. Without `--start` this is only a
+   * printed plan — ShotVerdict does not run it.
+   */
+  start?: {
+    command: string | string[];
+    cwd?: string;
+    /** URL polled until the app answers (default: baseUrl). */
+    waitUrl?: string;
+    timeoutMs?: number;
+    env?: Record<string, string>;
+  };
+  /** Wait for an already-running app to answer before checking. */
+  wait?: {
+    url?: string;
+    timeoutMs?: number;
+    intervalMs?: number;
+  };
+  /**
+   * Authenticated checks: path to a Playwright storageState JSON
+   * (cookies/localStorage from a logged-in session). The file is
+   * loaded into each browser context; its contents are never
+   * copied into evidence/report. Treat the file as a secret.
+   */
+  auth?: {
+    storageState?: string;
+  };
+  /** Route-level parallelism: routes checked concurrently (1-16, default 1). */
+  workers?: number;
+  /** Annotated screenshot crops. Default true; false = --no-screenshots. */
+  screenshots?: boolean;
   /**
    * Custom checks: [{ name, check(ctx) }] — `name` becomes the check
    * id in findings/report/SARIF/baseline. Plugins are functions, so

@@ -4,6 +4,7 @@ import * as path from 'path';
 import { fingerprintFinding, routePath } from './baseline';
 import { PRODUCT_NAME, VERSION } from './branding';
 import { isSecurityCheck } from './security';
+import { redactDeep } from './redact';
 import type { BuiltInCheckId, Finding, RunResult, Severity } from './types';
 import { checkLabel } from './types';
 
@@ -183,7 +184,8 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
     return entry;
   });
 
-  return {
+  // Secret-redacted (v1.7.0): SARIF is uploaded to code scanning.
+  return redactDeep({
     $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
     version: '2.1.0',
     runs: [
@@ -225,7 +227,7 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
         results,
       },
     ],
-  };
+  });
 }
 
 export function writeSarifFile(result: RunResult, filePath: string): string {
