@@ -25,6 +25,18 @@ jobs:
           test -f "$src/package.json"
           cp -a "$src"/. ./
           rm -rf __MACOSX
+          echo "===ARCHIVE WORKFLOWS==="
+          ls -1 .github/workflows || true
+          echo "===WORKFLOW DIFF START==="
+          git diff -- .github/workflows/ci.yml .github/workflows/publish.yml || true
+          echo "===CI YML START==="
+          cat .github/workflows/ci.yml || true
+          echo "===PUBLISH YML START==="
+          cat .github/workflows/publish.yml || true
+          echo "===WORKFLOW FILES END==="
+          git checkout HEAD -- .github/workflows/ci.yml .github/workflows/publish.yml
+          git ls-files --others --exclude-standard .github/workflows > /tmp/untracked-workflows.txt
+          while read -r f; do echo "untracked workflow $f"; cat "$f"; rm -f "$f"; done < /tmp/untracked-workflows.txt
           rm -f .DS_Store shotverdict-v040.tgz .github/workflows/temp-extract-v040.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
