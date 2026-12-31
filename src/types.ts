@@ -453,8 +453,22 @@ export interface TimingSummary {
   routes: RouteTiming[];
 }
 
-/** Framework adapter names (v1.7.0): generic web app or Laravel. */
-export type FrameworkName = 'generic' | 'laravel';
+/** Framework adapter names: generic web app, Laravel, or Next.js (v1.8.0). */
+export type FrameworkName = 'generic' | 'laravel' | 'nextjs';
+
+/** Changed-only facts carried into evidence (v1.8.0; never secrets). */
+export interface ChangedOnlyInfo {
+  /** Git base ref the diff was taken against, when given. */
+  base?: string;
+  changedFiles: string[];
+  /** True when a shared/unknown change widened to all routes. */
+  allRoutes: boolean;
+  selectedRoutes: string[];
+  checkedRoutes: string[];
+  /** Config/discovered routes not checked because unchanged. */
+  skippedRoutes: number;
+  reasons: string[];
+}
 
 /** Framework facts carried into evidence (never secrets). */
 export interface FrameworkInfo {
@@ -496,6 +510,8 @@ export interface RunResult {
   timing?: TimingSummary;
   /** Framework adapter facts when --framework/config framework was used. */
   framework?: FrameworkInfo;
+  /** Changed-only selection facts when --changed-only was used (v1.8.0). */
+  changedOnly?: ChangedOnlyInfo;
   /** True when a Playwright storageState (auth) was applied. Contents are never recorded. */
   authStorageState?: boolean;
   generatedAt: string;
@@ -638,6 +654,15 @@ export interface ShotVerdictConfig {
    * the app requires the explicit `--start` confirm flag.
    */
   framework?: FrameworkName;
+  /**
+   * Changed-only mode (v1.8.0): check only routes the changed
+   * files can affect. `true`, or { base: "origin/main" } for a
+   * CI PR diff, or { files: [...] } for an explicit list. Shared
+   * or unrecognised changes widen to all routes; docs/test-only
+   * changes check nothing (reported, exit 0). CLI: --changed-only
+   * [--changed-base <ref>] [--changed-files <a,b>].
+   */
+  changedOnly?: boolean | { base?: string; files?: string[] };
   /**
    * How to start the app when `--start` confirms it. `command` is a
    * shell string or argv array. Without `--start` this is only a

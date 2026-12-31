@@ -122,7 +122,19 @@ inputs:
   framework:
     description: >-
       Framework adapter: laravel (discover safe GET routes from
-      routes/web.php) or generic. Empty = config/none.
+      routes/web.php), nextjs (page routes from app/pages), or
+      generic. Empty = config/none.
+    required: false
+    default: ''
+  changed-only:
+    description: >-
+      'true' checks only routes changed files can affect (git diff;
+      shared/unrecognised changes widen to all routes). Needs full
+      git history for changed-base (actions/checkout fetch-depth: 0).
+    required: false
+    default: ''
+  changed-base:
+    description: Git ref to diff against for changed-only (e.g. origin/main).
     required: false
     default: ''
   start:
@@ -246,6 +258,8 @@ runs:
         SV_REPORT_DIR: ${{ inputs.report-dir }}
         SV_WORKERS: ${{ inputs.workers }}
         SV_FRAMEWORK: ${{ inputs.framework }}
+        SV_CHANGED_ONLY: ${{ inputs.changed-only }}
+        SV_CHANGED_BASE: ${{ inputs.changed-base }}
         SV_START: ${{ inputs.start }}
         SV_WAIT_URL: ${{ inputs.wait-url }}
         SV_NO_SCREENSHOTS: ${{ inputs.no-screenshots }}
@@ -272,6 +286,8 @@ runs:
         if [ "$SV_REDUCED_MOTION" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--reduced-motion); fi
         if [ -n "$SV_WORKERS" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--workers "$SV_WORKERS"); fi
         if [ -n "$SV_FRAMEWORK" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--framework "$SV_FRAMEWORK"); fi
+        if [ "$SV_CHANGED_ONLY" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--changed-only); fi
+        if [ -n "$SV_CHANGED_BASE" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--changed-base "$SV_CHANGED_BASE"); fi
         if [ "$SV_START" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--start); fi
         if [ -n "$SV_WAIT_URL" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--wait-url "$SV_WAIT_URL"); fi
         if [ "$SV_NO_SCREENSHOTS" = "true" ]; then args+=(--no-screenshots); fi

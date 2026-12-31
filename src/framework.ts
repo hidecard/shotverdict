@@ -12,6 +12,10 @@ import type { FrameworkName } from './types';
  * how it would be started (a *plan* — never auto-run), and which
  * routes can be discovered safely from source. Two adapters ship:
  *
+ * - `nextjs`: detects the `next` dependency + next.config.* /
+ *   app|pages directory, plans the dev script, and discovers page
+ *   routes from the file system (app router `page.*`, pages router
+ *   files; dynamic/API/private routes skipped with reasons).
  * - `generic`: any web app. Detects package.json dev/start/preview
  *   scripts; routes come from the ShotVerdict config.
  * - `laravel`: detects `artisan` + composer.json requiring
@@ -324,6 +328,221 @@ export const laravelAdapter: FrameworkAdapter = {
   },
 };
 
+
+// ------------------------------------------------------------------
+// Next.js
+// ------------------------------------------------------------------
+
+const NEXT_PAGE_EXT = /\.(tsx|jsx|ts|js|mdx)$/;
+
+function walkFiles(dir: string, root: string, out: string[] = []): string[] {
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const entry of entries) {
+    if (entry.name === 'node_modules' || entry.name === '.next') continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkFiles(full, root, out);
+    else if (entry.isFile()) out.push(path.relative(root, full).split(path.sep).join('/'));
+  }
+  return out;
+}
+
+function nextRouteSafety(routePath: string): { safe: boolean; reason?: string; parameters: string[] } {
+  const segments = routePath.split('/').filter(Boolean);
+  const parameters = segments.filter((s) => s.startsWith('[')).map((s) => s.replace(/^\[+|\]+$/g, ''));
+  const destructive = segments.find((s) => DESTRUCTIVE_SEGMENTS.has(s.toLowerCase()));
+  if (parameters.length > 0) {
+    return {
+      safe: false,
+      parameters,
+      reason: `dynamic segment(s) [${parameters.join('], [')}] — ShotVerdict cannot invent params; add a concrete path to config "routes" to check it`,
+    };
+  }
+  if (destructive) {
+    return {
+      safe: false,
+      parameters,
+      reason: `path segment "${destructive}" looks destructive/state-changing; not GET-checked automatically`,
+    };
+  }
+  return { safe: true, parameters };
+}
+
+function discoverNextRoutes(root: string): RouteDiscovery {
+  const routes: DiscoveredRoute[] = [];
+  const notes: string[] = [];
+  const appDir = ['app', 'src/app'].find((d) => fs.existsSync(path.join(root, d)));
+  const pagesDir = ['pages', 'src/pages'].find((d) => fs.existsSync(path.join(root, d)));
+  if (!appDir && !pagesDir) {
+    return { routes: [], notes: ['No app/ or pages/ directory (or src/ variants) found; no routes discovered.'] };
+  }
+  if (appDir) {
+    for (const file of walkFiles(path.join(root, appDir), root)) {
+      const base = path.posix.basename(file);
+      if (!/^page\./.test(base) || !NEXT_PAGE_EXT.test(base)) continue;
+      const rel = file.slice(appDir.length + 1);
+      const dir = rel.slice(0, rel.length - base.length).replace(/\/$/, '');
+      const segments = dir ? dir.split('/') : [];
+      if (segments.some((s) => s.startsWith('_'))) continue; // private folder: not a route
+      if (segments.some((s) => s.startsWith('@'))) {
+        notes.push(`${file}: parallel-route slot (@…) skipped; its parent page covers the URL.`);
+        continue;
+      }
+      if (segments.some((s) => /^\(\.+\)/.test(s))) {
+        notes.push(`${file}: intercepting route skipped; check the canonical URL via config routes.`);
+        continue;
+      }
+      const visible = segments.filter((s) => !/^\(.*\)$/.test(s)); // route groups
+      const routePath = '/' + visible.join('/');
+      if (visible[0] === 'api') continue;
+      const safety = nextRouteSafety(routePath);
+      routes.push({
+        path: routePath === '/' ? '/' : routePath,
+        method: 'GET',
+        source: file,
+        parameters: safety.parameters,
+        safe: safety.safe,
+        reason: safety.reason,
+      });
+    }
+  }
+  if (pagesDir) {
+    for (const file of walkFiles(path.join(root, pagesDir), root)) {
+      if (!NEXT_PAGE_EXT.test(file)) continue;
+      const rel = file.slice(pagesDir.length + 1).replace(NEXT_PAGE_EXT, '');
+      if (/^(_app|_document|_error|404|500)$/.test(rel)) continue;
+      if (rel === 'api' || rel.startsWith('api/')) continue;
+      const segments = rel.split('/').filter((s) => s !== 'index');
+      const routePath = '/' + segments.join('/');
+      const safety = nextRouteSafety(routePath);
+      routes.push({
+        path: routePath,
+        method: 'GET',
+        source: file,
+        parameters: safety.parameters,
+        safe: safety.safe,
+        reason: safety.reason,
+      });
+    }
+  }
+  const seen = new Set<string>();
+  const deduped = routes
+    .sort((a, b) => a.path.localeCompare(b.path))
+    .filter((route) => {
+      const key = `${route.path}|${route.safe}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  if (deduped.length === 0) notes.push('No page routes found under app/ or pages/.');
+  notes.push(
+    'Next.js route discovery is file-system only: rewrites/redirects in next.config, ' +
+      'middleware auth and i18n locale prefixes are not applied — verify with `shotverdict routes`.'
+  );
+  return { routes: deduped, notes };
+}
+
+export const nextjsAdapter: FrameworkAdapter = {
+  name: 'nextjs',
+  detect(root) {
+    const pkg = readJson(path.join(root, 'package.json'));
+    const deps = {
+      ...((pkg?.dependencies || {}) as Record<string, unknown>),
+      ...((pkg?.devDependencies || {}) as Record<string, unknown>),
+    };
+    const signals: string[] = [];
+    let frameworkVersion: string | undefined;
+    if (typeof deps.next === 'string') {
+      frameworkVersion = deps.next;
+      signals.push(`package.json depends on next ${frameworkVersion}`);
+    }
+    const configFile = ['next.config.js', 'next.config.mjs', 'next.config.ts', 'next.config.cjs'].find(
+      (f) => fs.existsSync(path.join(root, f))
+    );
+    if (configFile) signals.push(`${configFile} present`);
+    const routerDir = ['app', 'src/app', 'pages', 'src/pages'].find((d) =>
+      fs.existsSync(path.join(root, d))
+    );
+    if (routerDir) signals.push(`${routerDir}/ directory present`);
+    if (!frameworkVersion && !configFile) return undefined;
+    return {
+      framework: 'nextjs',
+      root,
+      confidence: frameworkVersion && (configFile || routerDir) ? 'high' : 'medium',
+      signals,
+      packageName: typeof pkg?.name === 'string' ? pkg.name : undefined,
+      frameworkVersion,
+    };
+  },
+  startPlan(root, options = {}) {
+    const pkg = readJson(path.join(root, 'package.json'));
+    const scripts = (pkg?.scripts || {}) as Record<string, unknown>;
+    const scriptName = ['dev', 'start'].find((name) => typeof scripts[name] === 'string');
+    const script = scriptName ? String(scripts[scriptName]) : '';
+    const portMatch = script.match(/(?:--port[= ]|-p[= ])(\d{2,5})/);
+    const port = options.port || (portMatch ? Number(portMatch[1]) : 3000);
+    const url = options.url || `http://localhost:${port}`;
+    const command = scriptName ? ['npm', 'run', scriptName] : ['npx', 'next', 'dev', '-p', String(port)];
+    return {
+      framework: 'nextjs',
+      command,
+      displayCommand: redactText(command.join(' ')),
+      cwd: root,
+      url,
+      waitUrl: url,
+      requiresConfirmation: true,
+      notes: [
+        'Start plan only — ShotVerdict runs it solely with the explicit --start confirm flag.',
+        scriptName
+          ? `Uses the package.json "${scriptName}" script; override with config "start.command".`
+          : 'No dev/start script found; plan falls back to `npx next dev`.',
+        'Dev server renders may differ from production (`next build && next start`); point the URL at a production build for release gating.',
+      ],
+    };
+  },
+  discoverRoutes(root) {
+    return discoverNextRoutes(root);
+  },
+  doctor(root) {
+    const checks: DoctorCheck[] = [];
+    const detection = this.detect(root);
+    checks.push({
+      label: 'Next.js detection',
+      ok: Boolean(detection),
+      detail: detection
+        ? `${detection.confidence} confidence — ${detection.signals.join('; ')}`
+        : 'no next dependency in package.json and no next.config.*',
+    });
+    const node = commandAvailable('node');
+    checks.push({ label: 'Node.js', ok: Boolean(node), detail: node || 'node not found on PATH' });
+    checks.push({
+      label: 'node_modules/next (dependencies installed)',
+      ok: fs.existsSync(path.join(root, 'node_modules', 'next', 'package.json')),
+      detail: fs.existsSync(path.join(root, 'node_modules', 'next', 'package.json'))
+        ? 'node_modules/next present'
+        : 'node_modules/next missing — run npm install yourself; ShotVerdict never does',
+    });
+    const discovery = this.discoverRoutes(root);
+    const safe = discovery.routes.filter((r) => r.safe).length;
+    checks.push({
+      label: 'Route discovery (app/pages file system)',
+      ok: safe > 0,
+      detail: `${safe} safe GET route(s), ${discovery.routes.length - safe} skipped (dynamic/destructive)`,
+    });
+    const plan = this.startPlan(root);
+    checks.push({
+      label: 'Start plan (not run)',
+      ok: true,
+      detail: `${plan.displayCommand}  →  ${plan.url} (runs only with --start)`,
+    });
+    return checks;
+  },
+};
+
 // ------------------------------------------------------------------
 // Generic
 // ------------------------------------------------------------------
@@ -438,18 +657,20 @@ export const genericAdapter: FrameworkAdapter = {
 export const FRAMEWORK_ADAPTERS: Record<FrameworkName, FrameworkAdapter> = {
   generic: genericAdapter,
   laravel: laravelAdapter,
+  nextjs: nextjsAdapter,
 };
 
 export function parseFrameworkName(value: unknown, source: string): FrameworkName {
-  if (value === 'generic' || value === 'laravel') return value;
+  if (value === 'generic' || value === 'laravel' || value === 'nextjs') return value;
+  if (value === 'next') return 'nextjs';
   throw new Error(
-    `Invalid ${source} "${String(value)}": expected "generic" or "laravel".`
+    `Invalid ${source} "${String(value)}": expected "generic", "laravel" or "nextjs".`
   );
 }
 
-/** Auto-detect: Laravel wins over generic (a Laravel app may also have package.json for Vite). */
+/** Auto-detect: Laravel, then Next.js, then generic (both may also have generic scripts). */
 export function detectFramework(root: string): FrameworkDetection | undefined {
-  return laravelAdapter.detect(root) || genericAdapter.detect(root);
+  return laravelAdapter.detect(root) || nextjsAdapter.detect(root) || genericAdapter.detect(root);
 }
 
 // ------------------------------------------------------------------

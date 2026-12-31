@@ -39,6 +39,7 @@ import type {
   CheckTarget,
   ExternalResource,
   IgnoreRule,
+  ChangedOnlyInfo,
   NetworkPolicyName,
   NetworkRequestRecord,
   RouteExternalResources,
@@ -157,6 +158,8 @@ export interface RunOptions {
   storageState?: string;
   /** Framework adapter facts carried into the result/evidence. */
   framework?: FrameworkInfo;
+  /** Changed-only selection facts carried into the result/evidence (v1.8.0). */
+  changedOnly?: ChangedOnlyInfo;
   onProgress?: (message: string) => void;
 }
 
@@ -1191,6 +1194,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
     storybook: options.storybook,
     timing,
     framework: options.framework,
+    changedOnly: options.changedOnly,
     authStorageState: Boolean(storageStatePath),
     securityProfile,
     securityOnly,

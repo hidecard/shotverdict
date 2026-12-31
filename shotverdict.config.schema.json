@@ -1,477 +1,501 @@
 {
-    "$id": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.config.schema.json",
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "additionalProperties": true,
-    "description": "shotverdict.config.json \u2014 visual QA + passive web security QA. Passive only: not a penetration test.",
-    "properties": {
-        "$schema": {
-            "type": "string"
+  "$id": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.config.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "description": "shotverdict.config.json \u2014 visual QA + passive web security QA. Passive only: not a penetration test.",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Authenticated checks via Playwright storageState. Contents never enter evidence/report; treat the file as a secret.",
+      "properties": {
+        "storageState": {
+          "type": "string"
+        }
+      }
+    },
+    "baseUrl": {
+      "description": "Base URL relative routes resolve against.",
+      "format": "uri",
+      "type": "string"
+    },
+    "baseline": {
+      "type": "string"
+    },
+    "browser": {
+      "enum": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ]
+    },
+    "changedOnly": {
+      "description": "Changed-only mode (v1.8.0): check only routes changed files can affect. true, or {base} for a git PR diff, or {files} explicit list. Shared/unrecognised changes widen to all routes.",
+      "anyOf": [
+        {
+          "type": "boolean"
         },
-        "auth": {
-            "type": "object",
-            "additionalProperties": false,
-            "description": "Authenticated checks via Playwright storageState. Contents never enter evidence/report; treat the file as a secret.",
-            "properties": {
-                "storageState": {
-                    "type": "string"
-                }
-            }
-        },
-        "baseUrl": {
-            "description": "Base URL relative routes resolve against.",
-            "format": "uri",
-            "type": "string"
-        },
-        "baseline": {
-            "type": "string"
-        },
-        "browser": {
-            "enum": [
-                "chromium",
-                "firefox",
-                "webkit"
-            ]
-        },
-        "expandPercent": {
-            "maximum": 200,
-            "minimum": 0,
-            "type": "number"
-        },
-        "failOn": {
-            "enum": [
-                "error",
-                "warn",
-                "never"
-            ]
-        },
-        "fontScale": {
-            "maximum": 300,
-            "minimum": 100,
-            "type": "number"
-        },
-        "framework": {
-            "enum": [
-                "generic",
-                "laravel"
-            ],
-            "description": "Framework adapter: laravel detects artisan/composer and discovers safe GET routes from routes/web.php; generic reads package.json dev/start scripts. Start plans never auto-run (explicit --start confirm flag)."
-        },
-        "ignore": {
-            "description": "Per-finding ignore rules. reason is required \u2014 a rule without one is a config error.",
-            "items": {
-                "additionalProperties": false,
-                "properties": {
-                    "check": {
-                        "description": "Check id or *.",
-                        "type": "string"
-                    },
-                    "reason": {
-                        "description": "Why this finding is accepted. Required.",
-                        "minLength": 1,
-                        "type": "string"
-                    },
-                    "route": {
-                        "description": "Optional route substring/glob.",
-                        "type": "string"
-                    },
-                    "selector": {
-                        "description": "Exact finding selector or *.",
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "check",
-                    "selector",
-                    "reason"
-                ],
-                "type": "object"
+        {
+          "type": "object",
+          "properties": {
+            "base": {
+              "type": "string"
             },
-            "type": "array"
-        },
-        "ignoreSelectors": {
-            "description": "CSS selector subtrees excluded from DOM checks.",
-            "items": {
+            "files": {
+              "type": "array",
+              "items": {
                 "type": "string"
-            },
-            "type": "array"
-        },
-        "maxStories": {
-            "maximum": 10000,
-            "minimum": 1,
-            "type": "integer"
-        },
-        "network": {
-            "additionalProperties": false,
-            "description": "SSRF guard. Cloud metadata hosts (169.254.169.254, metadata.google.internal) are always blocked unless in allowedHosts. Host checks are lexical: DNS rebinding to a private IP is not detected.",
-            "properties": {
-                "allowPrivateAddresses": {
-                    "default": true,
-                    "description": "true (default) allows localhost/private targets for local dev. false = public-only: localhost/private/link-local targets are refused.",
-                    "type": "boolean"
-                },
-                "allowedHosts": {
-                    "description": "Exact hosts or *.suffix wildcards exempt from the metadata block and public-only.",
-                    "items": {
-                        "type": "string"
-                    },
-                    "type": "array"
-                },
-                "blockedHosts": {
-                    "description": "Exact hosts or *.suffix wildcards always blocked. Wins over allowedHosts.",
-                    "items": {
-                        "type": "string"
-                    },
-                    "type": "array"
-                }
-            },
-            "type": "object"
-        },
-        "networkPolicy": {
-            "description": "Named form of network.allowPrivateAddresses.",
-            "enum": [
-                "public-only",
-                "allow-private"
-            ]
-        },
-        "outputDir": {
-            "type": "string"
-        },
-        "plugins": {
-            "description": "Custom-check plugins [{ name, label?, description?, severity?, check(ctx) }]. Plugins are functions: this key only works in a JavaScript config (shotverdict.config.cjs/.js) or the JS API, never in JSON \u2014 a JSON config carrying it is a config error explaining that. The plugin name becomes the check id.",
-            "type": "array",
-            "maxItems": 50,
-            "items": {
-                "type": "object",
-                "additionalProperties": true,
-                "required": [
-                    "name"
-                ],
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]*$",
-                        "description": "Check id; must not collide with a built-in check."
-                    },
-                    "label": {
-                        "type": "string"
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "severity": {
-                        "enum": [
-                            "error",
-                            "warn",
-                            "info"
-                        ]
-                    }
-                }
+              }
             }
-        },
-        "proxy": {
-            "anyOf": [
-                {
-                    "type": "string"
-                },
-                {
-                    "properties": {
-                        "bypass": {
-                            "type": "string"
-                        },
-                        "password": {
-                            "type": "string"
-                        },
-                        "server": {
-                            "type": "string"
-                        },
-                        "username": {
-                            "type": "string"
-                        }
-                    },
-                    "required": [
-                        "server"
-                    ],
-                    "type": "object"
-                }
-            ],
-            "description": "Browser proxy URL or { server, username, password, bypass }."
-        },
-        "reducedMotion": {
-            "default": false,
-            "description": "Also render with prefers-reduced-motion: reduce emulated before navigation and flag animations, transitions and smooth scrolling that still run (reduced-motion check, warn).",
-            "type": "boolean"
-        },
-        "routes": {
-            "description": "Paths like /pricing or absolute URLs.",
-            "items": {
-                "type": "string"
-            },
-            "type": "array"
-        },
-        "sarif": {
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "expandPercent": {
+      "maximum": 200,
+      "minimum": 0,
+      "type": "number"
+    },
+    "failOn": {
+      "enum": [
+        "error",
+        "warn",
+        "never"
+      ]
+    },
+    "fontScale": {
+      "maximum": 300,
+      "minimum": 100,
+      "type": "number"
+    },
+    "framework": {
+      "enum": [
+        "generic",
+        "laravel",
+        "nextjs"
+      ],
+      "description": "Framework adapter: laravel detects artisan/composer and discovers safe GET routes from routes/web.php; nextjs detects the next dependency + app/pages and discovers page routes from the file system; generic reads package.json dev/start scripts. Start plans never auto-run (explicit --start confirm flag)."
+    },
+    "ignore": {
+      "description": "Per-finding ignore rules. reason is required \u2014 a rule without one is a config error.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "description": "Check id or *.",
             "type": "string"
+          },
+          "reason": {
+            "description": "Why this finding is accepted. Required.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "route": {
+            "description": "Optional route substring/glob.",
+            "type": "string"
+          },
+          "selector": {
+            "description": "Exact finding selector or *.",
+            "type": "string"
+          }
         },
-        "scenarios": {
-            "description": "Interactive-state scenarios: extra labelled renders per route/story with click/hover/fill/waitForSelector/waitForText/pressKey/assertVisible actions applied before checks. A failed action marks that render INCOMPLETE. routes limits a scenario (substring/glob vs route URL or story name).",
+        "required": [
+          "check",
+          "selector",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "ignoreSelectors": {
+      "description": "CSS selector subtrees excluded from DOM checks.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "maxStories": {
+      "maximum": 10000,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "network": {
+      "additionalProperties": false,
+      "description": "SSRF guard. Cloud metadata hosts (169.254.169.254, metadata.google.internal) are always blocked unless in allowedHosts. Host checks are lexical: DNS rebinding to a private IP is not detected.",
+      "properties": {
+        "allowPrivateAddresses": {
+          "default": true,
+          "description": "true (default) allows localhost/private targets for local dev. false = public-only: localhost/private/link-local targets are refused.",
+          "type": "boolean"
+        },
+        "allowedHosts": {
+          "description": "Exact hosts or *.suffix wildcards exempt from the metadata block and public-only.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "blockedHosts": {
+          "description": "Exact hosts or *.suffix wildcards always blocked. Wins over allowedHosts.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "networkPolicy": {
+      "description": "Named form of network.allowPrivateAddresses.",
+      "enum": [
+        "public-only",
+        "allow-private"
+      ]
+    },
+    "outputDir": {
+      "type": "string"
+    },
+    "plugins": {
+      "description": "Custom-check plugins [{ name, label?, description?, severity?, check(ctx) }]. Plugins are functions: this key only works in a JavaScript config (shotverdict.config.cjs/.js) or the JS API, never in JSON \u2014 a JSON config carrying it is a config error explaining that. The plugin name becomes the check id.",
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "description": "Check id; must not collide with a built-in check."
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warn",
+              "info"
+            ]
+          }
+        }
+      }
+    },
+    "proxy": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "properties": {
+            "bypass": {
+              "type": "string"
+            },
+            "password": {
+              "type": "string"
+            },
+            "server": {
+              "type": "string"
+            },
+            "username": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "server"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "Browser proxy URL or { server, username, password, bypass }."
+    },
+    "reducedMotion": {
+      "default": false,
+      "description": "Also render with prefers-reduced-motion: reduce emulated before navigation and flag animations, transitions and smooth scrolling that still run (reduced-motion check, warn).",
+      "type": "boolean"
+    },
+    "routes": {
+      "description": "Paths like /pricing or absolute URLs.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "sarif": {
+      "type": "string"
+    },
+    "scenarios": {
+      "description": "Interactive-state scenarios: extra labelled renders per route/story with click/hover/fill/waitForSelector/waitForText/pressKey/assertVisible actions applied before checks. A failed action marks that render INCOMPLETE. routes limits a scenario (substring/glob vs route URL or story name).",
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "actions"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "routes": {
             "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "actions": {
+            "type": "array",
+            "minItems": 1,
             "maxItems": 20,
             "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "name",
-                    "actions"
-                ],
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "minLength": 1
-                    },
-                    "routes": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "minItems": 1
-                    },
-                    "actions": {
-                        "type": "array",
-                        "minItems": 1,
-                        "maxItems": 20,
-                        "items": {
-                            "type": "object",
-                            "additionalProperties": false,
-                            "required": [
-                                "type"
-                            ],
-                            "properties": {
-                                "type": {
-                                    "enum": [
-                                        "click",
-                                        "hover",
-                                        "fill",
-                                        "waitForSelector",
-                                        "waitForText",
-                                        "pressKey",
-                                        "assertVisible"
-                                    ]
-                                },
-                                "selector": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "description": "CSS selector. Required for click/hover/fill/waitForSelector; optional scope for waitForText/pressKey/assertVisible."
-                                },
-                                "value": {
-                                    "type": "string",
-                                    "description": "Text to type; required for fill."
-                                },
-                                "text": {
-                                    "type": "string",
-                                    "description": "Visible text; required for waitForText, alternative for assertVisible."
-                                },
-                                "key": {
-                                    "type": "string",
-                                    "description": "Playwright key (Enter, Escape, Tab, Control+k); required for pressKey."
-                                },
-                                "timeoutMs": {
-                                    "type": "number",
-                                    "minimum": 100,
-                                    "maximum": 30000
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "screenshots": {
-            "type": "boolean",
-            "default": true,
-            "description": "Annotated screenshot crops; false = --no-screenshots."
-        },
-        "security": {
-            "additionalProperties": false,
-            "description": "Passive web-security settings.",
-            "properties": {
-                "profile": {
-                    "default": "balanced",
-                    "description": "relaxed: headers info, HSTS off. balanced: defaults. strict: headers/cookies/SRI/cache error. owasp-baseline: strict + weak-value rules.",
-                    "enum": [
-                        "relaxed",
-                        "balanced",
-                        "strict",
-                        "owasp-baseline"
-                    ]
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "enum": [
+                    "click",
+                    "hover",
+                    "fill",
+                    "waitForSelector",
+                    "waitForText",
+                    "pressKey",
+                    "assertVisible"
+                  ]
                 },
-                "sensitiveRoutes": {
-                    "description": "Route patterns (substring, or glob with *) whose responses must send Cache-Control: no-store. E.g. /account, /admin/*, *checkout*.",
-                    "items": {
-                        "type": "string"
-                    },
-                    "type": "array"
-                }
-            },
-            "type": "object"
-        },
-        "securityOnly": {
-            "default": false,
-            "description": "Only passive security checks, one render per route.",
-            "type": "boolean"
-        },
-        "severityOverrides": {
-            "additionalProperties": {
-                "enum": [
-                    "error",
-                    "warn",
-                    "info",
-                    "off"
-                ]
-            },
-            "description": "Per-check severity override or off. Wins over security.profile.",
-            "propertyNames": {
-                "enum": [
-                    "horizontal-overflow",
-                    "text-clipped",
-                    "text-overflow",
-                    "contrast",
-                    "tap-target",
-                    "overlap",
-                    "broken-image",
-                    "stretched-image",
-                    "tofu-glyph",
-                    "line-clipping",
-                    "console-error",
-                    "security-header",
-                    "mixed-content",
-                    "insecure-form",
-                    "unsafe-target-blank",
-                    "inline-script",
-                    "insecure-cookie",
-                    "permissions-policy",
-                    "coop",
-                    "corp",
-                    "sri",
-                    "cache-control",
-                    "missing-label",
-                    "blank-image",
-                    "focus-visible",
-                    "bidi-overflow",
-                    "reduced-motion"
-                ]
-            },
-            "type": "object"
-        },
-        "start": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-                "command"
-            ],
-            "description": "Start plan. Runs ONLY with the explicit --start confirm flag; otherwise printed, never executed.",
-            "properties": {
-                "command": {
-                    "anyOf": [
-                        {
-                            "type": "string"
-                        },
-                        {
-                            "type": "array",
-                            "items": {
-                                "type": "string"
-                            },
-                            "minItems": 1
-                        }
-                    ]
+                "selector": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "CSS selector. Required for click/hover/fill/waitForSelector; optional scope for waitForText/pressKey/assertVisible."
                 },
-                "cwd": {
-                    "type": "string"
+                "value": {
+                  "type": "string",
+                  "description": "Text to type; required for fill."
                 },
-                "waitUrl": {
-                    "type": "string"
+                "text": {
+                  "type": "string",
+                  "description": "Visible text; required for waitForText, alternative for assertVisible."
+                },
+                "key": {
+                  "type": "string",
+                  "description": "Playwright key (Enter, Escape, Tab, Control+k); required for pressKey."
                 },
                 "timeoutMs": {
-                    "type": "number",
-                    "minimum": 100
-                },
-                "env": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
+                  "type": "number",
+                  "minimum": 100,
+                  "maximum": 30000
                 }
+              }
             }
-        },
-        "storybook": {
-            "format": "uri",
-            "type": "string"
-        },
-        "stressScripts": {
-            "description": "Also render with visible text replaced by Arabic (dir=rtl) and Devanagari sample text at similar length (script-stress renders). Sample is a stress fixture, not a translation.",
-            "type": "boolean",
-            "default": false
-        },
-        "themes": {
-            "items": {
-                "enum": [
-                    "light",
-                    "dark"
-                ]
-            },
-            "type": "array"
-        },
-        "viewports": {
-            "items": {
-                "properties": {
-                    "height": {
-                        "exclusiveMinimum": 0,
-                        "type": "number"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "width": {
-                        "exclusiveMinimum": 0,
-                        "type": "number"
-                    }
-                },
-                "required": [
-                    "name",
-                    "width",
-                    "height"
-                ],
-                "type": "object"
-            },
-            "type": "array"
-        },
-        "wait": {
-            "type": "object",
-            "additionalProperties": false,
-            "description": "Poll url until the already-running app answers before checking.",
-            "properties": {
-                "url": {
-                    "type": "string"
-                },
-                "timeoutMs": {
-                    "type": "number",
-                    "minimum": 100
-                },
-                "intervalMs": {
-                    "type": "number",
-                    "minimum": 100
-                }
-            }
-        },
-        "workers": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 16,
-            "default": 1,
-            "description": "Routes checked concurrently. Renders within a route stay sequential."
-        },
-        "writeBaseline": {
-            "type": "string"
+          }
         }
+      }
     },
-    "title": "ShotVerdict config",
-    "type": "object"
+    "screenshots": {
+      "type": "boolean",
+      "default": true,
+      "description": "Annotated screenshot crops; false = --no-screenshots."
+    },
+    "security": {
+      "additionalProperties": false,
+      "description": "Passive web-security settings.",
+      "properties": {
+        "profile": {
+          "default": "balanced",
+          "description": "relaxed: headers info, HSTS off. balanced: defaults. strict: headers/cookies/SRI/cache error. owasp-baseline: strict + weak-value rules.",
+          "enum": [
+            "relaxed",
+            "balanced",
+            "strict",
+            "owasp-baseline"
+          ]
+        },
+        "sensitiveRoutes": {
+          "description": "Route patterns (substring, or glob with *) whose responses must send Cache-Control: no-store. E.g. /account, /admin/*, *checkout*.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "securityOnly": {
+      "default": false,
+      "description": "Only passive security checks, one render per route.",
+      "type": "boolean"
+    },
+    "severityOverrides": {
+      "additionalProperties": {
+        "enum": [
+          "error",
+          "warn",
+          "info",
+          "off"
+        ]
+      },
+      "description": "Per-check severity override or off. Wins over security.profile.",
+      "propertyNames": {
+        "enum": [
+          "horizontal-overflow",
+          "text-clipped",
+          "text-overflow",
+          "contrast",
+          "tap-target",
+          "overlap",
+          "broken-image",
+          "stretched-image",
+          "tofu-glyph",
+          "line-clipping",
+          "console-error",
+          "security-header",
+          "mixed-content",
+          "insecure-form",
+          "unsafe-target-blank",
+          "inline-script",
+          "insecure-cookie",
+          "permissions-policy",
+          "coop",
+          "corp",
+          "sri",
+          "cache-control",
+          "missing-label",
+          "blank-image",
+          "focus-visible",
+          "bidi-overflow",
+          "reduced-motion"
+        ]
+      },
+      "type": "object"
+    },
+    "start": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command"
+      ],
+      "description": "Start plan. Runs ONLY with the explicit --start confirm flag; otherwise printed, never executed.",
+      "properties": {
+        "command": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          ]
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "waitUrl": {
+          "type": "string"
+        },
+        "timeoutMs": {
+          "type": "number",
+          "minimum": 100
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "storybook": {
+      "format": "uri",
+      "type": "string"
+    },
+    "stressScripts": {
+      "description": "Also render with visible text replaced by Arabic (dir=rtl) and Devanagari sample text at similar length (script-stress renders). Sample is a stress fixture, not a translation.",
+      "type": "boolean",
+      "default": false
+    },
+    "themes": {
+      "items": {
+        "enum": [
+          "light",
+          "dark"
+        ]
+      },
+      "type": "array"
+    },
+    "viewports": {
+      "items": {
+        "properties": {
+          "height": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "width": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "width",
+          "height"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "wait": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Poll url until the already-running app answers before checking.",
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "timeoutMs": {
+          "type": "number",
+          "minimum": 100
+        },
+        "intervalMs": {
+          "type": "number",
+          "minimum": 100
+        }
+      }
+    },
+    "workers": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "default": 1,
+      "description": "Routes checked concurrently. Renders within a route stay sequential."
+    },
+    "writeBaseline": {
+      "type": "string"
+    }
+  },
+  "title": "ShotVerdict config",
+  "type": "object"
 }

@@ -82,6 +82,8 @@ export interface ResolvedOptions {
   plugins: ShotVerdictPlugin[];
   /** Framework adapter (config `framework` / --framework). */
   framework?: FrameworkName;
+  /** Changed-only mode (config `changedOnly` / --changed-only). */
+  changedOnly?: { base?: string; files?: string[] };
   /** Start plan config; runs ONLY with the --start confirm flag. */
   start?: NonNullable<ShotVerdictConfig['start']>;
   /** Wait-for-app config (poll until the URL answers). */
@@ -517,6 +519,35 @@ export function resolveTargets(
   throw new Error(`No URL given. Usage: check <url>  (or set baseUrl/routes in ${CONFIG_FILE}).`);
 }
 
+/** Validate changedOnly (boolean | { base?, files? }); undefined = off. */
+export function parseChangedOnly(
+  value: unknown
+): { base?: string; files?: string[] } | undefined {
+  if (value === undefined || value === false) return undefined;
+  if (value === true) return {};
+  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+    const record = value as Record<string, unknown>;
+    const base = record.base;
+    const files = record.files;
+    if (base !== undefined && (typeof base !== 'string' || !base.trim())) {
+      throw new Error('Invalid "changedOnly.base" in config: expected a git ref string.');
+    }
+    if (
+      files !== undefined &&
+      (!Array.isArray(files) || files.some((f) => typeof f !== 'string' || !f.trim()))
+    ) {
+      throw new Error('Invalid "changedOnly.files" in config: expected an array of file paths.');
+    }
+    return {
+      ...(base !== undefined ? { base: (base as string).trim() } : {}),
+      ...(files !== undefined ? { files: (files as string[]).map((f) => f.trim()) } : {}),
+    };
+  }
+  throw new Error(
+    'Invalid "changedOnly" in config: expected true or { "base": "origin/main" } / { "files": [...] }.'
+  );
+}
+
 export function resolveOptions(
   cliUrl: string | undefined,
   config: ShotVerdictConfig,
@@ -628,6 +659,9 @@ export function resolveOptions(
           : false,
     plugins: parsePlugins(
       cliOverrides.plugins !== undefined ? cliOverrides.plugins : config.plugins
+    ),
+    changedOnly: parseChangedOnly(
+      cliOverrides.changedOnly !== undefined ? cliOverrides.changedOnly : config.changedOnly
     ),
     framework:
       cliOverrides.framework !== undefined
