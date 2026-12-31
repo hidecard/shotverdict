@@ -83,6 +83,10 @@ export function routesForChangedFile(
   ) {
     return { kind: 'all', reason: `${file}: shared config/style/asset, all routes` };
   }
+  // Django/Rails: urls/routes, views, templates widen (view->route not knowable).
+  if (/(^|\/)urls\.py$/.test(file) || file === 'config/routes.rb' || /\.(py|rb|erb|haml|slim)$/.test(file) || /(^|\/)(templates|app\/views)\//.test(file) || /^(requirements\.txt|pyproject\.toml|Gemfile|Gemfile\.lock)$/.test(file)) {
+    return { kind: 'all', reason: `${file}: Django/Rails source/template, all routes` };
+  }
   // Laravel: route table, Blade views, public assets widen.
   if (/^routes\//.test(file) || /\.blade\.php$/.test(file) || /^resources\/views\//.test(file)) {
     return { kind: 'all', reason: `${file}: Laravel routes/view, all routes` };

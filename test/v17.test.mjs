@@ -322,7 +322,7 @@ test('config: framework/start/wait/auth/workers/screenshots resolve; bad values 
   assert.equal(options.workers, 3);
   assert.equal(options.screenshots, false);
   assert.equal(options.storageState, 'auth.json');
-  assert.throws(() => resolveOptions('http://x.test', { framework: 'rails' }), /generic.*laravel/);
+  assert.throws(() => resolveOptions('http://x.test', { framework: 'vue' }), /generic.*django/);
   assert.throws(() => resolveOptions('http://x.test', { start: {} }), /start\.command/);
   assert.throws(() => resolveOptions('http://x.test', { workers: 0 }), /workers/);
 });

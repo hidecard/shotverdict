@@ -544,6 +544,202 @@ export const nextjsAdapter: FrameworkAdapter = {
 };
 
 // ------------------------------------------------------------------
+// Django + Rails (v1.9.0) — source-only route discovery, same
+// safety rules: no Python/Ruby executed, params/auth/destructive
+// skipped with reasons, start plan confirm-before-run.
+// ------------------------------------------------------------------
+
+function safetyFor(routePath: string, parameters: string[], extra?: string): {safe:boolean;reason?:string} {
+  const seg = routePath.split('/').filter(Boolean);
+  const destructive = seg.find((s)=>DESTRUCTIVE_SEGMENTS.has(s.toLowerCase()));
+  if (parameters.length) return {safe:false, reason:`required route parameter(s) ${parameters.join(', ')} — ShotVerdict cannot invent ids; add a concrete path to config "routes" to check it`};
+  if (destructive) return {safe:false, reason:`path segment "${destructive}" looks destructive/state-changing; not GET-checked automatically`};
+  if (extra) return {safe:false, reason:extra};
+  return {safe:true};
+}
+function dedupeRoutes(routes: DiscoveredRoute[], notes: string[], empty: string): RouteDiscovery {
+  const seen=new Set<string>(); const out=routes.filter(r=>{const k=`${r.path}|${r.safe}`; if(seen.has(k))return false; seen.add(k); return true;});
+  if(!out.length) notes.push(empty);
+  return {routes:out, notes};
+}
+function readText(file:string): string|undefined { try{return fs.readFileSync(file,'utf8');}catch{return undefined;} }
+
+function djangoUrlFiles(root:string): string[] {
+  const out:string[]=[];
+  const walk=(dir:string,depth:number)=>{
+    if(depth>3) return; let entries:fs.Dirent[]; try{entries=fs.readdirSync(dir,{withFileTypes:true});}catch{return;}
+    for(const e of entries){ if(['node_modules','.venv','venv','__pycache__','.git'].includes(e.name))continue;
+      const full=path.join(dir,e.name);
+      if(e.isDirectory()) walk(full,depth+1);
+      else if(e.name==='urls.py') out.push(path.relative(root,full).split(path.sep).join('/')); }
+  }; walk(root,0); return out.sort();
+}
+function parseDjangoUrls(root:string, rel:string, prefix:string, visited:Set<string>, routes:DiscoveredRoute[], notes:string[]): void {
+  const key=rel+'|'+prefix; if(visited.has(key))return; visited.add(key);
+  const src=readText(path.join(root,rel)); if(src===undefined)return;
+  const clean=src.split('\n').filter(l=>!/^\s*#/.test(l)).join('\n');
+  // path('x/', view, name='y') / re_path(r'^x/$', ...) / path('x/', include('app.urls'))
+  const re=/(path|re_path|url)\s*\(\s*(?:r)?(['"])((?:(?!\2).)*)\2([\s\S]*?)(?=(?:path|re_path|url)\s*\(|]\s*$|$)/g;
+  let m:RegExpExecArray|null;
+  while((m=re.exec(clean))!==null){
+    const kind=m[1], raw=m[3], rest=m[4]||'';
+    const inc=rest.match(/include\s*\(\s*(['"])([\w.]+)\1/);
+    if(inc){
+      const mod=inc[2].replace(/\./g,'/')+'.py';
+      const candidates=[mod, path.posix.join(path.posix.dirname(rel), path.posix.basename(mod))];
+      const found=candidates.find(c=>fs.existsSync(path.join(root,c)));
+      if(found) parseDjangoUrls(root,found,prefix+raw.replace(/^\//,''),visited,routes,notes);
+      else notes.push(`${rel}: include('${inc[2]}') target not found in project; its routes were not discovered.`);
+      continue;
+    }
+    let route=raw;
+    if(kind!=='path'){
+      // re_path/url regex: only plain literal patterns are knowable
+      const lit=raw.replace(/^\^/,'').replace(/\$$/,'');
+      if(/[()[\]{}+*?|\\]/.test(lit)){
+        routes.push({path:'/'+prefix+lit,method:'GET',source:rel,parameters:[],safe:false,reason:'regex URL pattern (re_path/url) is not a plain literal; add a concrete path to config "routes" to check it'});
+        continue;
+      }
+      route=lit;
+    }
+    const params=[...route.matchAll(/<([^>:]+(?::[^>]+)?)>/g)].map(x=>x[1]);
+    const nameM=rest.match(/name\s*=\s*(['"])((?:(?!\1).)*)\1/);
+    const full='/'+(prefix+route).replace(/^\/+/,'');
+    const extra=/login_required|LoginRequiredMixin|permission_required|staff_member_required/.test(rest.slice(0,300))
+      ? 'behind login/permission decorator in urls.py; check it with config routes + auth.storageState instead'
+      : /(^|\/)admin(\/|$)/.test(full) ? 'Django admin route; behind staff auth, not auto-checked' : undefined;
+    const s=safetyFor(full,params,extra);
+    routes.push({path:full,name:nameM?nameM[2]:undefined,method:'GET',source:rel,parameters:params,safe:s.safe,reason:s.reason});
+  }
+}
+export const djangoAdapter: FrameworkAdapter = {
+  name:'django',
+  detect(root){
+    const signals:string[]=[]; let version:string|undefined;
+    if(fs.existsSync(path.join(root,'manage.py'))){ const t=readText(path.join(root,'manage.py'))||''; if(/django/i.test(t)) signals.push('manage.py (Django) present'); }
+    for(const f of ['requirements.txt','pyproject.toml','Pipfile','setup.cfg']){
+      const t=readText(path.join(root,f)); if(t && /(^|[^a-z])django([^a-z]|$)/im.test(t)){ signals.push(`${f} depends on Django`); const vm=t.match(/django\s*(?:==|~=|>=|\^)?\s*"?([\d][\w.]*)/i); if(vm)version=vm[1]; }
+    }
+    const urls=djangoUrlFiles(root); if(urls.length) signals.push(`${urls[0]} present`);
+    // settings module
+    const hasSettings=djangoUrlFiles(root).length>=0 && walkFiles(root,root).some(f=>/(^|\/)settings\.py$/.test(f) && /INSTALLED_APPS|ROOT_URLCONF/.test(readText(path.join(root,f))||''));
+    if(hasSettings) signals.push('Django settings.py (INSTALLED_APPS/ROOT_URLCONF) present');
+    if(!signals.some(s=>/manage\.py|depends on Django|settings\.py/.test(s))) return undefined;
+    return {framework:'django',root,confidence:signals.length>=2?'high':'medium',signals,frameworkVersion:version};
+  },
+  startPlan(root,options={}){
+    const port=options.port||8000; const url=options.url||`http://127.0.0.1:${port}`;
+    const command=['python','manage.py','runserver',`127.0.0.1:${port}`];
+    return {framework:'django',command,displayCommand:redactText(command.join(' ')),cwd:root,url,waitUrl:url,requiresConfirmation:true,notes:['Start plan only — ShotVerdict runs it solely with the explicit --start confirm flag.','Needs Python + Django installed in your environment (venv); ShotVerdict does not pip install. If `python` is not your interpreter, override with config "start.command".','runserver is the dev server; point the URL at a production-like server for release gating.']};
+  },
+  discoverRoutes(root){
+    const files=djangoUrlFiles(root); const notes:string[]=[]; const routes:DiscoveredRoute[]=[];
+    if(!files.length) return {routes:[],notes:['No urls.py found; no routes discovered.']};
+    // Prefer ROOT_URLCONF target, else shallowest urls.py as root, follow include()
+    let rootFile=files.slice().sort((a,b)=>a.split('/').length-b.split('/').length)[0];
+    for(const f of walkFiles(root,root).filter(x=>/(^|\/)settings\.py$/.test(x))){
+      const t=readText(path.join(root,f))||''; const mm=t.match(/ROOT_URLCONF\s*=\s*(['"])([\w.]+)\1/);
+      if(mm){ const cand=mm[2].replace(/\./g,'/')+'.py'; if(files.includes(cand)) rootFile=cand; }
+    }
+    parseDjangoUrls(root,rootFile,'',new Set(),routes,notes);
+    notes.push('Django route discovery parses urls.py source only (include() followed, no Python executed): middleware/login-required views not visible in urls.py, i18n_patterns prefixes and APPEND_SLASH redirects are not applied — verify with `shotverdict routes --framework django`.');
+    return dedupeRoutes(routes,notes,'No path()/re_path() routes found in urls.py.');
+  },
+  doctor(root){
+    const checks:DoctorCheck[]=[]; const d=this.detect(root);
+    checks.push({label:'Django detection',ok:Boolean(d),detail:d?`${d.confidence} confidence — ${d.signals.join('; ')}`:'no Django manage.py / dependency / settings.py found'});
+    const py=commandAvailable('python',['--version'])||commandAvailable('python3',['--version']);
+    checks.push({label:'Python',ok:Boolean(py),detail:py||'python/python3 not found on PATH (needed for runserver)'});
+    checks.push({label:'manage.py',ok:fs.existsSync(path.join(root,'manage.py')),detail:fs.existsSync(path.join(root,'manage.py'))?'manage.py present':'manage.py missing — run from the Django project root'});
+    const disc=this.discoverRoutes(root); const safe=disc.routes.filter(r=>r.safe).length;
+    checks.push({label:'Route discovery (urls.py)',ok:safe>0,detail:`${safe} safe GET route(s), ${disc.routes.length-safe} skipped (params/auth/admin/regex)`});
+    const plan=this.startPlan(root);
+    checks.push({label:'Start plan (not run)',ok:true,detail:`${plan.displayCommand}  →  ${plan.url} (runs only with --start)`});
+    return checks;
+  },
+};
+
+function parseRailsRoutes(src:string): RouteDiscovery {
+  const routes:DiscoveredRoute[]=[]; const notes:string[]=[];
+  const lines=src.split('\n');
+  const stack:{prefix:string;auth:boolean}[]=[];
+  const prefix=()=>stack.map(s=>s.prefix).filter(Boolean).join('/');
+  const inAuth=()=>stack.some(s=>s.auth);
+  const push=(rawPath:string,name:string|undefined,extra?:string)=>{
+    const full='/'+[prefix(),rawPath.replace(/^\/+/,'')].filter(Boolean).join('/');
+    const params=[...full.matchAll(/:([a-zA-Z_]\w*)/g)].map(x=>x[1]).concat([...full.matchAll(/\*([a-zA-Z_]\w*)/g)].map(x=>'*'+x[1]));
+    const e=extra||(inAuth()?'inside authenticate/constraints block in config/routes.rb; check it with config routes + auth.storageState instead':undefined);
+    const s=safetyFor(full,params,e);
+    routes.push({path:full,name,method:'GET',source:'config/routes.rb',parameters:params,safe:s.safe,reason:s.reason});
+  };
+  for(const rawLine of lines){
+    const line=rawLine.replace(/#.*$/,'').trim(); if(!line)continue;
+    const ns=line.match(/^namespace\s+:(\w+)\s+do\b/);
+    if(ns){stack.push({prefix:ns[1],auth:false});continue;}
+    if(/^(scope|constraints|authenticate|devise_scope)\b.*\bdo\b/.test(line)){stack.push({prefix:'',auth:/authenticate|constraints/.test(line)}); if(/scope/.test(line))notes.push('config/routes.rb uses scope blocks: routes inside are discovered WITHOUT the scope prefix — verify with `shotverdict routes --framework rails`.'); continue;}
+    if(line==='end'){stack.pop();continue;}
+    let m:RegExpMatchArray|null;
+    if((m=line.match(/^root\s+(?:to:\s*)?(['"])([^'"]+)\1/))){push('/', 'root');continue;}
+    if((m=line.match(/^root\s+to:\s*:?['"]?([\w#\/]+)/))){push('/','root');continue;}
+    if((m=line.match(/^get\s+(['"])((?:(?!\1).)*)\1(.*)$/))){
+      const nameM=(m[3]||'').match(/as:\s*:(\w+)/); push(m[2],nameM?nameM[1]:undefined); continue;
+    }
+    if((m=line.match(/^resources\s+:(\w+)(.*)$/))){
+      const res=m[1], rest=m[2]||'';
+      const only=rest.match(/only:\s*\[([^\]]*)\]/); const except=rest.match(/except:\s*\[([^\]]*)\]/);
+      const allowed=(action:string)=> only? new RegExp(`:${action}\\b`).test(only[1]) : except? !new RegExp(`:${action}\\b`).test(except[1]) : true;
+      if(allowed('index')) push(res,res);
+      if(allowed('new')) push(`${res}/new`,`new_${res.replace(/s$/,'')}`);
+      if(allowed('show')) push(`${res}/:id`,res.replace(/s$/,''));
+      if(allowed('edit')) push(`${res}/:id/edit`,`edit_${res.replace(/s$/,'')}`);
+      continue;
+    }
+    if((m=line.match(/^resource\s+:(\w+)(.*)$/))){
+      const res=m[1]; push(res,res); push(`${res}/new`,`new_${res}`); push(`${res}/edit`,`edit_${res}`); continue;
+    }
+    if(/^(post|put|patch|delete|match)\b/.test(line)) continue; // non-GET never checked/listed
+    if(/^(member|collection)\s+do/.test(line)){stack.push({prefix:'',auth:false}); notes.push('config/routes.rb uses member/collection blocks: those routes are not expanded — add concrete paths to config "routes".'); continue;}
+  }
+  notes.push('Rails route discovery parses config/routes.rb source only (no Ruby executed, `rails routes` never run): engine mounts, constraints and Devise routes are not expanded — verify with `shotverdict routes --framework rails`.');
+  return dedupeRoutes(routes,notes,'No root/get/resources routes found in config/routes.rb.');
+}
+export const railsAdapter: FrameworkAdapter = {
+  name:'rails',
+  detect(root){
+    const signals:string[]=[]; let version:string|undefined;
+    const gemfile=readText(path.join(root,'Gemfile'));
+    if(gemfile && /gem\s+['"]rails['"]/.test(gemfile)){signals.push('Gemfile depends on rails'); const vm=gemfile.match(/gem\s+['"]rails['"]\s*,\s*['"][~>=< ]*([\d.]+)/); if(vm)version=vm[1];}
+    if(fs.existsSync(path.join(root,'config','routes.rb')))signals.push('config/routes.rb present');
+    if(fs.existsSync(path.join(root,'bin','rails')))signals.push('bin/rails present');
+    if(fs.existsSync(path.join(root,'config','application.rb')) && /Rails::Application/.test(readText(path.join(root,'config','application.rb'))||''))signals.push('config/application.rb (Rails::Application) present');
+    if(!signals.some(s=>/Gemfile|application\.rb/.test(s)))return undefined;
+    return {framework:'rails',root,confidence:signals.length>=2?'high':'medium',signals,frameworkVersion:version};
+  },
+  startPlan(root,options={}){
+    const port=options.port||3000; const url=options.url||`http://127.0.0.1:${port}`;
+    const command=['bin/rails','server','-b','127.0.0.1','-p',String(port)];
+    return {framework:'rails',command,displayCommand:redactText(command.join(' ')),cwd:root,url,waitUrl:url,requiresConfirmation:true,notes:['Start plan only — ShotVerdict runs it solely with the explicit --start confirm flag.','Needs Ruby + bundle install done by you; ShotVerdict does not run bundler. On Windows use config "start.command": "ruby bin/rails server -b 127.0.0.1 -p 3000" if bin/rails has no interpreter association.']};
+  },
+  discoverRoutes(root){
+    const f=path.join(root,'config','routes.rb');
+    if(!fs.existsSync(f))return{routes:[],notes:['config/routes.rb not found; no routes discovered.']};
+    return parseRailsRoutes(fs.readFileSync(f,'utf8'));
+  },
+  doctor(root){
+    const checks:DoctorCheck[]=[]; const d=this.detect(root);
+    checks.push({label:'Rails detection',ok:Boolean(d),detail:d?`${d.confidence} confidence — ${d.signals.join('; ')}`:'no rails gem in Gemfile and no config/application.rb'});
+    const ruby=commandAvailable('ruby',['--version']);
+    checks.push({label:'Ruby',ok:Boolean(ruby),detail:ruby||'ruby not found on PATH (needed for bin/rails server)'});
+    checks.push({label:'bin/rails',ok:fs.existsSync(path.join(root,'bin','rails')),detail:fs.existsSync(path.join(root,'bin','rails'))?'bin/rails present':'bin/rails missing — run from the Rails app root'});
+    const disc=this.discoverRoutes(root); const safe=disc.routes.filter(r=>r.safe).length;
+    checks.push({label:'Route discovery (config/routes.rb)',ok:safe>0,detail:`${safe} safe GET route(s), ${disc.routes.length-safe} skipped (params/auth/destructive)`});
+    const plan=this.startPlan(root);
+    checks.push({label:'Start plan (not run)',ok:true,detail:`${plan.displayCommand}  →  ${plan.url} (runs only with --start)`});
+    return checks;
+  },
+};
+
+// ------------------------------------------------------------------
 // Generic
 // ------------------------------------------------------------------
 
@@ -658,19 +854,21 @@ export const FRAMEWORK_ADAPTERS: Record<FrameworkName, FrameworkAdapter> = {
   generic: genericAdapter,
   laravel: laravelAdapter,
   nextjs: nextjsAdapter,
+  django: djangoAdapter,
+  rails: railsAdapter,
 };
 
 export function parseFrameworkName(value: unknown, source: string): FrameworkName {
-  if (value === 'generic' || value === 'laravel' || value === 'nextjs') return value;
+  if (value === 'generic' || value === 'laravel' || value === 'nextjs' || value === 'django' || value === 'rails') return value;
   if (value === 'next') return 'nextjs';
   throw new Error(
-    `Invalid ${source} "${String(value)}": expected "generic", "laravel" or "nextjs".`
+    `Invalid ${source} "${String(value)}": expected "generic", "laravel", "nextjs", "django" or "rails".`
   );
 }
 
-/** Auto-detect: Laravel, then Next.js, then generic (both may also have generic scripts). */
+/** Auto-detect: Laravel, Next.js, Django, Rails, then generic. */
 export function detectFramework(root: string): FrameworkDetection | undefined {
-  return laravelAdapter.detect(root) || nextjsAdapter.detect(root) || genericAdapter.detect(root);
+  return laravelAdapter.detect(root) || nextjsAdapter.detect(root) || djangoAdapter.detect(root) || railsAdapter.detect(root) || genericAdapter.detect(root);
 }
 
 // ------------------------------------------------------------------

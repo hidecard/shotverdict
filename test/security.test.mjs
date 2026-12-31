@@ -335,14 +335,14 @@ test('SARIF carries security rules with levels and the security tag', () => {
   assert.equal(rules['security-header'].defaultConfiguration.level, 'warning');
   assert.equal(rules['mixed-content'].defaultConfiguration.level, 'error');
   assert.ok(rules['security-header'].properties.tags.includes('security'));
-  assert.equal(run.tool.driver.version, '1.8.0');
+  assert.equal(run.tool.driver.version, '1.9.0');
 });
 
 test('version 1.5.0 and the security checks are documented on every surface', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.8.0');
+  assert.equal(pkg.version, '1.9.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '1.8.0');
+  assert.equal(lock.version, '1.9.0');
   for (const file of ['README.md', 'docs/index.html', 'skills/shotverdict/SKILL.md']) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
     assert.ok(text.includes('1.5.0'), `${file} mentions 1.5.0`);

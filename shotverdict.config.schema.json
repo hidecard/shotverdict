@@ -76,9 +76,11 @@
       "enum": [
         "generic",
         "laravel",
-        "nextjs"
+        "nextjs",
+        "django",
+        "rails"
       ],
-      "description": "Framework adapter: laravel detects artisan/composer and discovers safe GET routes from routes/web.php; nextjs detects the next dependency + app/pages and discovers page routes from the file system; generic reads package.json dev/start scripts. Start plans never auto-run (explicit --start confirm flag)."
+      "description": "Framework adapter: laravel (routes/web.php), nextjs (app/pages), django (urls.py include() followed, runserver plan), rails (config/routes.rb, bin/rails server plan), generic (package.json scripts). Source-only discovery; start plans never auto-run (explicit --start)."
     },
     "ignore": {
       "description": "Per-finding ignore rules. reason is required \u2014 a rule without one is a config error.",

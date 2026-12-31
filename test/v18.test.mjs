@@ -74,7 +74,7 @@ test('nextjs adapter: detect, plan, route discovery', () => {
   assert.equal(detection.confidence, 'high');
   assert.equal(detectFramework(dir).framework, 'nextjs');
   assert.equal(parseFrameworkName('next', '--framework'), 'nextjs');
-  assert.throws(() => parseFrameworkName('rails', '--framework'), /nextjs/);
+  assert.throws(() => parseFrameworkName('vue', '--framework'), /django/);
   const plan = nextjsAdapter.startPlan(dir);
   assert.deepEqual(plan.command, ['npm', 'run', 'dev']);
   assert.equal(plan.url, 'http://localhost:3100');

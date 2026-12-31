@@ -365,7 +365,7 @@ test('init generates config+workflow+gitignore, never overwrites without --force
     assert.equal(config.security.profile, 'balanced');
     assert.ok(config.ignore[0].reason.length > 10, 'ignore example shows the required reason');
     const workflow = fs.readFileSync(path.join(dir, '.github/workflows/shotverdict.yml'), 'utf8');
-    assert.match(workflow, /hidecard\/shotverdict@v1\.8\.0/);
+    assert.match(workflow, /hidecard\/shotverdict@v1\.9\.0/);
     assert.match(workflow, /security-profile: balanced/);
     assert.match(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), /shotverdict-report\//);
 
