@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           test -f shotverdict-v160.tgz
           mkdir -p /tmp/new /tmp/preserve/workflows /tmp/preserve/community
-          tar -tzf shotverdict-v160.tgz | head -n 80
+          tar -tzf shotverdict-v160.tgz > /tmp/list.txt; head -n 80 /tmp/list.txt
           tar -xzf shotverdict-v160.tgz -C /tmp/new
           SRC=/tmp/new
           if [ ! -f "$SRC/package.json" ]; then SRC=$(dirname "$(find /tmp/new -maxdepth 3 -name package.json | head -n 1)"); fi
