@@ -1,7 +1,7 @@
 {
   "name": "shotverdict",
-  "version": "0.4.0",
-  "description": "Visual QA for AI-built apps: phone + desktop, light + dark, Chromium/Firefox/WebKit, Storybook mode, deterministic layout and complex-script checks (tofu glyphs, line-height clipping, text expansion) with annotated evidence, MCP server for coding agents, baseline mode and SARIF output. No cloud, no API key.",
+  "version": "1.0.0",
+  "description": "Visual QA for AI-built apps: phone + desktop, light + dark, Chromium/Firefox/WebKit, Storybook mode, Flutter golden + semantics checks, deterministic layout and complex-script checks (tofu glyphs, line-height clipping, text expansion) with annotated evidence, MCP server for coding agents, baseline mode and SARIF output. No cloud, no API key.",
   "license": "MIT",
   "bin": {
     "shotverdict": "dist/cli.js"
@@ -40,7 +40,10 @@
     "baseline",
     "firefox",
     "webkit",
-    "storybook"
+    "storybook",
+    "flutter",
+    "golden-testing",
+    "semantics"
   ],
   "dependencies": {
     "playwright": "1.55.1"

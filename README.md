@@ -21,6 +21,12 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**Flutter apps too (v1.0.0):** `shotverdict flutter <dir>` checks golden-test
+screenshots plus a semantics-tree export — tap targets, tappable overlap,
+missing labels, estimated text overflow, blank goldens — with the same
+report, evidence and exit codes. No browser and no Flutter SDK needed to
+run the check. See [Flutter mode](#flutter-mode-goldens--semantics).
+
 ## Install
 
 Requires Node.js 18+.
@@ -61,6 +67,7 @@ shotverdict check https://staging.example.com --proxy http://proxy:3128         
 shotverdict check http://localhost:3000 --browser firefox                          # chromium (default) | firefox | webkit
 shotverdict check --storybook http://localhost:6006                                # check every Storybook story (see below)
 shotverdict check --storybook http://localhost:6006 --max-stories 20               # cap stories (default 50)
+shotverdict flutter ./shotverdict-goldens                                          # Flutter goldens + semantics (see below)
 shotverdict doctor                                                                 # which engines are installed and launch?
 shotverdict mcp                                            # MCP server (stdio) for coding agents
 ```
@@ -120,6 +127,11 @@ A clean page prints `No findings. Clean.` and exits 0.
 | `tofu-glyph` | Complex-script characters rendering as tofu boxes (□) because no font in the stack has the glyph | error |
 | `line-clipping` | Stacked marks (Myanmar kinzi, Thai tone marks…) taller than the line box, clipped or colliding | warn |
 | `console-error` | Console errors and uncaught exceptions during load | warn |
+| `missing-label` | Flutter: tappable semantics node with no label/text/hint/tooltip | error |
+| `blank-image` | Flutter: golden is blank (error) or near-blank (warn) | error/warn |
+
+The first 11 run on web renders; `tap-target`, `overlap` and `text-overflow`
+also run in Flutter mode, joined by `missing-label` and `blank-image`.
 
 Every check ships with fixture pages: an intentionally broken page it must catch,
 and clean pages it must stay silent on across all 4 renders. False positives kill
@@ -208,6 +220,206 @@ index file yields stories, the run fails loudly (exit 2) naming both
 failures instead of checking nothing and calling it clean. ShotVerdict
 does not start Storybook for you; serve it first (dev server or a
 static build).
+
+## Flutter mode (goldens + semantics)
+
+```bash
+shotverdict flutter ./shotverdict-goldens
+shotverdict flutter ./shotverdict-goldens --fail-on warn --sarif shotverdict.sarif
+shotverdict flutter ./shotverdict-goldens --write-baseline shotverdict-baseline.json
+```
+
+Point it at a directory of golden-test screenshots. It is scanned
+recursively; each `<name>.png` is one render, with an optional sibling
+`<name>.semantics.json` carrying the semantics tree for that screen.
+`<name>.dark.png` / `<name>.light.png` set the theme from the file name
+(the semantics file is then `<name>.dark.semantics.json`). No browser is
+launched and no Flutter SDK is needed to run the check — the PNGs are
+decoded by a small built-in reader (non-interlaced PNGs, which is what
+Flutter goldens are; interlaced files are INCOMPLETE, exit 2, never
+silently misread).
+
+Semantics format — rects in **logical pixels**, origin top-left, flags
+using Flutter `SemanticsFlag` names:
+
+```json
+{
+  "name": "Home",
+  "theme": "light",
+  "width": 390,
+  "height": 844,
+  "devicePixelRatio": 3,
+  "nodes": [
+    { "label": "Welcome back", "text": "Welcome back",
+      "rect": { "x": 16, "y": 180, "width": 300, "height": 24 },
+      "flags": [] },
+    { "label": "Save", "text": "Save",
+      "rect": { "x": 16, "y": 700, "width": 358, "height": 48 },
+      "flags": ["isButton", "hasTapAction"] },
+    { "label": "Settings",
+      "rect": { "x": 330, "y": 16, "width": 44, "height": 44 },
+      "flags": ["isButton", "hasTapAction"] }
+  ]
+}
+```
+
+`name`, `theme`, `width`, `height`, `devicePixelRatio` are optional
+(theme also comes from the file name; size from the PNG). Per node,
+`label` and `rect` are required; `text` (visible text), `hint`,
+`tooltip`, `id` (stable selector), `fontSize` and `maxLines` (text-fit
+inputs) are optional. A bare array of nodes is accepted instead of the
+object, `flags` may be an object (`{ "isButton": true }`), flag booleans
+may sit on the node, and an `actions` array (`["tap", "longPress"]`) is
+understood — hand-written exporters do not have to match one exact shape.
+
+Checks, in the same finding/report/`evidence.json` format and exit codes
+as web mode (annotated evidence is a copy of the golden with the finding
+boxed; `--baseline`, `--write-baseline`, `--sarif`, `--fail-on`,
+`--out`, `--no-screenshots` and config `severityOverrides` all work):
+
+| Check | Rule | Severity |
+|-------|------|----------|
+| `tap-target` | Tappable node (`hasTapAction`/`hasLongPressAction`/`isButton`/`isLink`) under 44×44 logical px; disabled nodes exempt | warn |
+| `overlap` | Tappable nodes overlapping >8px both ways and ≥15% of the smaller; full containment (parent/child, badge-in-button) is not flagged | error |
+| `missing-label` | Tappable node with no label, text, hint or tooltip | error |
+| `text-overflow` | Estimated text width vs rect width (heuristic below) | warn, error at ≥2× |
+| `blank-image` | One colour covers ≥99.95% of pixels (blank) or ≥99.5% (near-blank) | error / warn |
+
+A golden **without** a semantics file still gets the blank-image check
+and is counted and reported as semantics-less — never silently treated
+as fully checked. A semantics file with no PNG, a malformed semantics
+file, or an undecodable PNG makes that render **INCOMPLETE** (exit 2),
+the same false-clean rule as web mode. An empty/missing directory is a
+usage error (exit 2), not a clean pass.
+
+**Text-overflow heuristic, exactly.** Estimated width = sum of per-glyph
+advances × font size (node `fontSize`, else 14). Advances as a fraction
+of font size: combining marks 0 (they stack on their base), spaces and
+narrow glyphs (`i l j . , : ; ' | ! ( ) [ ]`) 0.3, wide Latin
+(`M W @ %`) 0.8, CJK/fullwidth 1.0, Myanmar/Thai/Lao/Khmer/Arabic/
+Devanagari/Ethiopic base glyphs 0.65, everything else 0.5. Available
+width = rect width (minus 16px padding for tappables wider than 32px),
+times the assumed lines: tappables 1 line unless `maxLines` says more;
+plain text wraps into the lines its rect height allows at 1.4×
+line-height. The widest explicit line (`\n` in merged labels) must fit.
+Visible `text` is preferred; the `label` is used as text only for
+non-tappable nodes and wide tappables — a square icon button's label is
+an accessibility name, not visible text, and is never estimated.
+Flagged when estimated/available > 1.15 (warn) or ≥ 2 (error). It is an
+estimate, not a text layout: verify against the golden, and export
+`text`/`fontSize`/`maxLines` to sharpen it.
+
+### Exporting from `flutter test`
+
+Drop this helper into your test folder, wrap the app in a
+`RepaintBoundary`, and export each screen you want checked. It writes
+the PNG and semantics JSON side by side; existing `matchesGoldenFile`
+goldens also work if you place a matching `.semantics.json` beside each
+PNG. (Honest limit: this snippet has not been run against a real
+Flutter SDK by this project — the format it writes is what ShotVerdict's
+tests cover. On newer Flutter versions `data.hasFlag(...)` is deprecated
+in favour of `data.flags.…`; adapt those lines if your analyzer says so.
+`dart:io` file writes need a non-web test target.)
+
+```dart
+// test/shotverdict_export_test.dart
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final _boundaryKey = GlobalKey();
+
+Future<void> exportShotVerdict(
+  WidgetTester tester,
+  String name, {
+  String dir = 'shotverdict-goldens',
+  String theme = 'light',
+}) async {
+  final semantics = tester.ensureSemantics();
+  await tester.pumpAndSettle();
+
+  // 1. Golden PNG from the RepaintBoundary wrapping the app.
+  final boundary = _boundaryKey.currentContext!.findRenderObject()!
+      as RenderRepaintBoundary;
+  final image = await boundary.toImage(pixelRatio: tester.view.devicePixelRatio);
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+
+  // 2. Semantics tree -> nodes with global logical-pixel rects.
+  final nodes = <Map<String, Object?>>[];
+  void walk(SemanticsNode node, Matrix4 parentTransform) {
+    final transform = parentTransform * (node.transform ?? Matrix4.identity());
+    final rect = MatrixUtils.transformRect(transform, node.rect);
+    final data = node.getSemanticsData();
+    final flags = <String>[
+      if (data.hasFlag(SemanticsFlag.hasTapAction)) 'hasTapAction',
+      if (data.hasFlag(SemanticsFlag.hasLongPressAction)) 'hasLongPressAction',
+      if (data.hasFlag(SemanticsFlag.isButton)) 'isButton',
+      if (data.hasFlag(SemanticsFlag.isLink)) 'isLink',
+      if (data.hasFlag(SemanticsFlag.isTextField)) 'isTextField',
+      if (data.hasFlag(SemanticsFlag.isImage)) 'isImage',
+      if (data.hasFlag(SemanticsFlag.isHidden)) 'isHidden',
+      if (data.hasFlag(SemanticsFlag.hasEnabledState)) 'hasEnabledState',
+      if (data.hasFlag(SemanticsFlag.isEnabled)) 'isEnabled',
+    ];
+    if (!rect.isEmpty || data.label.isNotEmpty || flags.isNotEmpty) {
+      nodes.add({
+        'label': data.label,
+        if (data.hint.isNotEmpty) 'hint': data.hint,
+        if (data.tooltip.isNotEmpty) 'tooltip': data.tooltip,
+        'rect': {
+          'x': rect.left, 'y': rect.top,
+          'width': rect.width, 'height': rect.height,
+        },
+        'flags': flags,
+      });
+    }
+    node.visitChildren((child) {
+      walk(child, transform);
+      return true;
+    });
+  }
+
+  final root = tester.binding.pipelineOwner.semanticsOwner?.rootSemanticsNode;
+  if (root != null) walk(root, Matrix4.identity());
+
+  final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+  final out = Directory(dir)..createSync(recursive: true);
+  File('${out.path}/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+  File('${out.path}/$name.semantics.json').writeAsStringSync(jsonEncode({
+    'name': name,
+    'theme': theme,
+    'width': size.width,
+    'height': size.height,
+    'devicePixelRatio': tester.view.devicePixelRatio,
+    'nodes': nodes,
+  }));
+  semantics.dispose();
+}
+
+void main() {
+  testWidgets('export home for ShotVerdict', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532); // 390x844 @3x
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      RepaintBoundary(key: _boundaryKey, child: const MyApp()),
+    );
+    await exportShotVerdict(tester, 'home');
+    // Export dark too: pump with ThemeMode.dark, then
+    // await exportShotVerdict(tester, 'home.dark', theme: 'dark');
+  });
+}
+```
+
+```bash
+flutter test test/shotverdict_export_test.dart
+npx shotverdict flutter ./shotverdict-goldens
+```
 
 ## Proxy and the false-clean guard
 
@@ -330,7 +542,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v0.4.0
+      - uses: hidecard/shotverdict@v1.0.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -359,7 +571,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v0.4.0
+      - uses: hidecard/shotverdict@v1.0.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -370,11 +582,14 @@ jobs:
           # browser: firefox                      # optional: chromium (default) | firefox | webkit
           # storybook: http://localhost:6006      # optional: check stories instead of url
           # max-stories: '20'                     # optional: Storybook story cap (default 50)
+          # flutter-dir: shotverdict-goldens      # optional: check Flutter goldens instead of url (no browser installed)
 ```
 
 Inputs: `url`, `config` (path to `shotverdict.config.json` with routes),
 `expand`, `fail-on`, `baseline`, `sarif`, `proxy`, `browser` (default
-`chromium`), `storybook`, `max-stories`, `report-dir` (default
+`chromium`), `storybook`, `max-stories`, `flutter-dir` (Flutter goldens
+directory; skips the browser install and the web-only inputs),
+`report-dir` (default
 `shotverdict-report`), `node-version` (default 22). The action installs
 the Playwright engine named by `browser`. With `baseline` set,
 the `errors`/`warnings` outputs and the job summary count only new
@@ -425,6 +640,9 @@ Optional `shotverdict.config.json` in the working directory:
 - `storybook` + `maxStories` are the config equivalents of `--storybook`
   and `--max-stories`; with `storybook` set, stories are checked instead
   of `baseUrl`/`routes`.
+- `shotverdict flutter` reads the mode-neutral keys from the same config
+  (`severityOverrides`, `failOn`, `outputDir`, `baseline`, `sarif`) and
+  ignores the web keys.
 
 ## Use it with a coding agent
 
@@ -454,12 +672,20 @@ const { discoverStories } = require('shotverdict');
 const { targets, info } = await discoverStories('http://localhost:6006', { maxStories: 50 });
 const storyResult = await runChecks({ targets, storybook: info, viewports: [...], themes: ['light', 'dark'] });
 console.log(result.summary, result.findings);
+
+// Flutter: goldens + semantics from a directory, same RunResult shape.
+const { runFlutterChecks } = require('shotverdict');
+const flutterResult = await runFlutterChecks('./shotverdict-goldens', {
+  screenshotDir: 'shotverdict-report/screenshots', // annotated golden copies
+});
+console.log(flutterResult.flutter, flutterResult.findings);
 ```
 
 ## Honest limits
 
-- **It needs a live page.** Screenshot-only input has no DOM to measure; ShotVerdict
-  checks URLs (localhost or live), not image files.
+- **Web mode needs a live page.** Screenshot-only input has no DOM to measure;
+  web checks run against URLs (localhost or live). Flutter mode is the
+  exception: it measures golden PNGs + semantics exports, not a running app.
 - **Canvas/WebGL apps** have no DOM geometry to check. Elements drawn on canvas
   are invisible to these checks — a clean report there means "nothing checkable
   was wrong", not "the UI is correct".
@@ -510,6 +736,19 @@ console.log(result.summary, result.findings);
   block page with a title and real markup (some WAF/challenge pages) still
   gets checked as if it were the app — read the report's route/title evidence
   when a "clean" result on a staging URL looks too good.
+- **Flutter text-overflow is a length heuristic**, not text layout (see
+  Flutter mode for the exact formula): proportional fonts, weight, letter
+  spacing and shaping move the true width. It warns at >1.15x the
+  available width and only errors at >=2x; export `fontSize`/`maxLines`
+  (or the true visible `text`) to sharpen it. Semantics quality bounds
+  every Flutter check — merged/container nodes, a label that is not the
+  visible text, or a stale export all limit what can be seen. Contrast,
+  tofu-glyph and line-clipping do not run in Flutter mode (no colours or
+  fonts in the semantics export). Fully-contained tappables (parent/child,
+  badge-in-button) are not flagged as overlap. Interlaced PNGs are
+  INCOMPLETE, not decoded. The Dart exporter snippet has not been run
+  against a real Flutter SDK by this project; the PNG/JSON format it
+  writes is what the test suite covers, with generated fixtures.
 - **The MCP server handles one request at a time** and checks an already
   running app; it does not start your dev server, and a long check delays
   later requests (including ping) until it finishes.
@@ -530,7 +769,10 @@ console.log(result.summary, result.findings);
 - **V0.4** ✅ — Firefox/WebKit renders (`--browser`, doctor reports every
   engine) and Storybook mode (`--storybook`, index.json/stories.json
   discovery, `--max-stories` cap).
-- **V1.0** — Flutter support via golden-test screenshots + semantics tree.
+- **V1.0** ✅ — Flutter support via golden-test screenshots + semantics tree
+  (`shotverdict flutter <dir>`: tap targets, tappable overlap, missing
+  labels, estimated text overflow, blank/near-blank goldens; same report,
+  evidence, baseline, SARIF and exit codes; GitHub Action `flutter-dir`).
 
 ## Development
 
@@ -542,7 +784,9 @@ npm test        # builds, serves fixtures locally, runs the full suite
 ```
 
 Fixtures live in `fixtures/` (`broken-*.html`, `clean*.html`, plus fake
-Storybooks in `fixtures/storybook/` and `fixtures/storybook-v6/`); tests in
+Storybooks in `fixtures/storybook/` and `fixtures/storybook-v6/`; Flutter
+goldens/semantics are generated in `test/flutter.test.mjs`, clean and
+broken, so no binary fixtures are committed); tests in
 `test/` prove each check catches its broken fixture and stays silent on the
 clean ones. Engine tests run Firefox/WebKit for real when those engines are
 installed and launching; where they are not, the tests assert the exact

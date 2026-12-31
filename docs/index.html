@@ -31,7 +31,7 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v0.4.0</span>
+    <span class="ver">v1.0.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -48,11 +48,12 @@
     <a href="#problem">The problem</a>
     <a href="#getting-started">Getting started</a>
     <a href="#how-it-works">How it works</a>
-    <a href="#checks">The 11 checks</a>
+    <a href="#checks">The 13 checks</a>
     <a href="#usage">Usage / CLI</a>
     <a href="#config">Configuration</a>
     <a href="#complex-scripts">Complex scripts</a>
     <a href="#engines-storybook">Engines &amp; Storybook</a>
+    <a href="#flutter">Flutter</a>
     <a href="#baseline">Baseline mode</a>
     <a href="#sarif">SARIF</a>
     <a href="#mcp">MCP server</a>
@@ -67,11 +68,12 @@
     <a href="#problem">ပြဿနာ</a>
     <a href="#getting-started">စတင်အသုံးပြုနည်း</a>
     <a href="#how-it-works">ဘယ်လိုအလုပ်လုပ်သလဲ</a>
-    <a href="#checks">စစ်ဆေးမှု ၁၁ မျိုး</a>
+    <a href="#checks">စစ်ဆေးမှု ၁၃ မျိုး</a>
     <a href="#usage">အသုံးပြုနည်း / CLI</a>
     <a href="#config">Configuration</a>
     <a href="#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
     <a href="#engines-storybook">Engine များနှင့် Storybook</a>
+    <a href="#flutter">Flutter</a>
     <a href="#baseline">Baseline mode</a>
     <a href="#sarif">SARIF</a>
     <a href="#mcp">MCP server</a>
@@ -91,11 +93,12 @@
       <a href="#problem">The problem</a>
       <a href="#getting-started">Getting started</a>
       <a href="#how-it-works">How it works</a>
-      <a href="#checks">The 11 checks</a>
+      <a href="#checks">The 13 checks</a>
       <a href="#usage">Usage / CLI</a>
       <a href="#config">Configuration</a>
       <a href="#complex-scripts">Complex scripts</a>
       <a href="#engines-storybook">Engines &amp; Storybook</a>
+      <a href="#flutter">Flutter</a>
       <a href="#baseline">Baseline mode</a>
       <a href="#sarif">SARIF</a>
       <a href="#mcp">MCP server</a>
@@ -111,11 +114,12 @@
       <a href="#problem">ပြဿနာ</a>
       <a href="#getting-started">စတင်အသုံးပြုနည်း</a>
       <a href="#how-it-works">ဘယ်လိုအလုပ်လုပ်သလဲ</a>
-      <a href="#checks">စစ်ဆေးမှု ၁၁ မျိုး</a>
+      <a href="#checks">စစ်ဆေးမှု ၁၃ မျိုး</a>
       <a href="#usage">အသုံးပြုနည်း / CLI</a>
       <a href="#config">Configuration</a>
       <a href="#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
       <a href="#engines-storybook">Engine များနှင့် Storybook</a>
+      <a href="#flutter">Flutter</a>
       <a href="#baseline">Baseline mode</a>
       <a href="#sarif">SARIF</a>
       <a href="#mcp">MCP server</a>
@@ -136,11 +140,11 @@ npx playwright install chromium   # one-time browser download
 npx shotverdict check http://localhost:3000</code></pre>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#getting-started">Get started</a>
-      <a class="btn btn-ghost" href="#checks">See the 11 checks</a>
+      <a class="btn btn-ghost" href="#checks">See the 13 checks</a>
       <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
     </div>
     <div class="tiles">
-      <div class="tile"><div class="num">11</div><div class="lbl">checks: overflow, clipping, contrast, tap targets, images, tofu glyphs, and more</div></div>
+      <div class="tile"><div class="num">13</div><div class="lbl">checks: overflow, clipping, contrast, tap targets, images, tofu glyphs, Flutter labels and blank goldens</div></div>
       <div class="tile"><div class="num">4</div><div class="lbl">renders of every route: phone + desktop, light + dark</div></div>
       <div class="tile"><div class="num">7</div><div class="lbl">complex scripts checked for missing glyphs and clipped marks</div></div>
       <div class="tile"><div class="num">0</div><div class="lbl">cloud, API keys or accounts — screenshots never leave your machine</div></div>
@@ -255,8 +259,8 @@ Result: FAIL (error-severity findings present)</code></pre>
   </section>
 
   <section id="checks">
-    <h2>The 11 checks</h2>
-    <p>These 11 checks run on every render. The table is the short version; below it, each check is explained in plain words: what it catches, when it triggers, and how to fix it.</p>
+    <h2>The 13 checks</h2>
+    <p>Eleven checks run on every web render; Flutter mode reuses <code>tap-target</code>, <code>overlap</code> and <code>text-overflow</code> on semantics nodes and adds <code>missing-label</code> and <code>blank-image</code> — 13 in total. The table is the short version; below it, each check is explained in plain words: what it catches, when it triggers, and how to fix it.</p>
     <div class="table-wrap"><table>
       <thead><tr><th>Check</th><th>What it catches</th><th>Default severity</th></tr></thead>
       <tbody>
@@ -271,6 +275,8 @@ Result: FAIL (error-severity findings present)</code></pre>
         <tr><td><a class="cell-link" href="#check-tofu-glyph"><code>tofu-glyph</code></a></td><td>Characters shown as □ boxes because no font has them</td><td><span class="sev sev-error">error</span></td></tr>
         <tr><td><a class="cell-link" href="#check-line-clipping"><code>line-clipping</code></a></td><td>Stacked marks (Myanmar, Thai…) clipped by tight line-height</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-console-error"><code>console-error</code></a></td><td>JavaScript errors while the page loads</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-missing-label"><code>missing-label</code></a></td><td>Flutter: tappable element with no label for a screen reader</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-blank-image"><code>blank-image</code></a></td><td>Flutter: golden screenshot is blank or near-blank</td><td><span class="sev sev-error">error</span></td></tr>
       </tbody>
     </table></div>
     <p>Every check has test pages in the repo: a deliberately broken page it must catch, and clean pages it must stay silent on in all 4 renders. False alarms kill QA tools, so “stays silent on clean pages” is part of the test suite, not a promise.</p>
@@ -351,6 +357,20 @@ Result: FAIL (error-severity findings present)</code></pre>
       <p><strong>When it triggers:</strong> a console error or uncaught exception during load. The page is auto-scrolled once first, so errors from lazy-loaded content count too.</p>
       <p><strong>How to fix:</strong> fix the underlying error. If the only console errors are 404 images already reported as <code>broken-image</code>, turning this check <code>"off"</code> in <code>severityOverrides</code> is a reasonable, explicit choice.</p>
     </article>
+
+    <article class="check" id="check-missing-label">
+      <h3><code>missing-label</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> a tappable Flutter element has no name. A screen reader announces it as an unnamed button, so blind users cannot tell what it does. (Flutter mode only — see <a href="#flutter">Flutter</a>.)</p>
+      <p><strong>When it triggers:</strong> a semantics node with a tap/long-press action, <code>isButton</code> or <code>isLink</code> flag has no label, text, hint or tooltip. Disabled elements still need a label; hidden nodes are ignored.</p>
+      <p><strong>How to fix:</strong> wrap it in <code>Semantics(label: "...", button: true)</code> or give the <code>IconButton</code> a <code>tooltip</code>.</p>
+    </article>
+
+    <article class="check" id="check-blank-image">
+      <h3><code>blank-image</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> the Flutter golden screenshot is one flat colour — the screen rendered nothing, or the capture happened before the first frame. (Flutter mode only.)</p>
+      <p><strong>When it triggers:</strong> one colour covers at least 99.95% of pixels (blank, error) or at least 99.5% (near-blank, warn — a splash or loading screen can legitimately look like that, so verify it is intended). A fully transparent golden counts as blank.</p>
+      <p><strong>How to fix:</strong> check the widget actually builds (exceptions in the test log?), pump/settle before capturing, and confirm the golden is not an empty placeholder. Intended empty states can be recorded in the baseline.</p>
+    </article>
   </section>
 
   <section id="usage">
@@ -375,6 +395,7 @@ shotverdict check http://localhost:3000 --sarif shotverdict.sarif
 shotverdict check https://staging.example.com --proxy http://proxy:3128
 shotverdict check http://localhost:3000 --browser firefox   # chromium (default) | firefox | webkit
 shotverdict check --storybook http://localhost:6006         # check every Storybook story
+shotverdict flutter ./shotverdict-goldens                   # Flutter goldens + semantics
 shotverdict doctor                                          # which engines launch here?
 shotverdict mcp                                            # MCP server (stdio)</code></pre>
     <p>Behind a proxy? <code>--proxy http://proxy:3128</code> (or <code>socks5://…</code>) routes the browser through it. Precedence: <code>--proxy</code> flag &gt; <code>"proxy"</code> in config &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>. <code>localhost</code>, <code>127.0.0.1</code> and <code>NO_PROXY</code> hosts always bypass it, so local dev-server checks are never intercepted. Credentials in the proxy URL are never printed or written to a report.</p>
@@ -386,6 +407,7 @@ shotverdict mcp                                            # MCP server (stdio)<
       <tbody>
         <tr><td><code>shotverdict check &lt;url&gt; [options]</code></td><td>Check one URL (or the config routes resolved against it)</td></tr>
         <tr><td><code>shotverdict check [options]</code></td><td>Check the URL/routes from <code>shotverdict.config.json</code></td></tr>
+        <tr><td><code>shotverdict flutter &lt;dir&gt; [options]</code></td><td>Check Flutter golden PNGs + semantics exports in a directory (no browser). See <a href="#flutter">Flutter</a></td></tr>
         <tr><td><code>shotverdict doctor [--config &lt;path&gt;]</code></td><td>Report Node/Playwright versions and which browser engines (chromium, firefox, webkit) are installed and actually launch, with the exact install command for any that cannot</td></tr>
         <tr><td><code>shotverdict mcp [--config &lt;path&gt;]</code></td><td><a href="#mcp">MCP server</a> for coding agents (tools: <code>shotverdict_check</code>, <code>shotverdict_doctor</code>)</td></tr>
         <tr><td><code>shotverdict --help</code></td><td>Show help (also <code>-h</code>, <code>help</code>, <code>check --help</code>)</td></tr>
@@ -424,7 +446,7 @@ shotverdict mcp                                            # MCP server (stdio)<
       <tbody>
         <tr><td><code>0</code></td><td>Pass. No findings at or above the <code>--fail-on</code> level. (Also returned after <code>--write-baseline</code>, and always for findings with <code>--fail-on never</code>.)</td></tr>
         <tr><td><code>1</code></td><td>Fail. Findings at or above the <code>--fail-on</code> level — gate your merge on this. With a baseline, only <em>new</em> findings count.</td></tr>
-        <tr><td><code>2</code></td><td>Something is wrong with the run itself: an unknown flag, a missing config file, every render failing to load (is the server running?), or a render marked <strong>INCOMPLETE</strong> — the loaded page looked like a block/error/intercept page, not the app (no title, ≤6 elements, ≤60 characters of text), so it was not checked and is not clean.</td></tr>
+        <tr><td><code>2</code></td><td>Something is wrong with the run itself: an unknown flag, a missing config file, every render failing to load (is the server running?), or a render marked <strong>INCOMPLETE</strong> — the loaded page looked like a block/error/intercept page, not the app (no title, ≤6 elements, ≤60 characters of text), so it was not checked and is not clean. In Flutter mode: a golden that could not be decoded, a malformed semantics file, or a semantics file with no PNG.</td></tr>
       </tbody>
     </table></div>
     <p>By default (<code>--fail-on error</code>) warnings are reported but pass. <code>--fail-on warn</code> makes warnings fail too. <code>--fail-on never</code> always passes — useful while adopting, though <a href="#baseline">baseline mode</a> is usually better because new breakage still fails.</p>
@@ -438,7 +460,11 @@ const result = await runChecks({
   themes: ['light', 'dark'],
   expandPercent: 40, // optional text-expansion renders
 });
-console.log(result.summary, result.findings);</code></pre>
+console.log(result.summary, result.findings);
+
+const { runFlutterChecks } = require('shotverdict');
+const flutterResult = await runFlutterChecks('./shotverdict-goldens');
+console.log(flutterResult.flutter, flutterResult.findings);</code></pre>
     <p><code>runChecks</code> also accepts <code>ignoreSelectors</code>, <code>severityOverrides</code>, <code>screenshotDir</code> (omit to skip crops), <code>timeoutMs</code> (page load timeout, default 30000), <code>proxy</code> (URL string; else <code>HTTPS_PROXY</code>/<code>HTTP_PROXY</code>) and an <code>onProgress</code> callback. A render that loaded a block/error page instead of the app carries an <code>incomplete</code> reason and is counted in <code>summary.incomplete</code>.</p>
   </section>
 
@@ -542,6 +568,150 @@ shotverdict check --storybook http://localhost:6006 --max-stories 20 --browser f
     <p><code>--max-stories</code> caps how many stories are checked (default 50). When the cap cuts the list, the output says so and names how many stories were <strong>not</strong> checked — truncation is never silent. Storybook mode cannot be combined with a positional URL; it discovers its own URLs. Small stories are checked, not blocked: a story iframe is legitimately near-empty (one button, no title), so story renders skip the false-clean INCOMPLETE guard — discovery already proved the index is reachable. If neither index file yields stories, the run fails loudly (exit 2) naming both failures instead of checking nothing and calling it clean. ShotVerdict does not start Storybook for you; serve it first. Story args, play functions and interactions are not exercised — stories are checked as they load.</p>
   </section>
 
+  <section id="flutter">
+    <h2>Flutter: goldens + semantics</h2>
+    <p><strong>The idea:</strong> your Flutter app already has golden tests — or should. Point ShotVerdict at the folder of golden screenshots plus a semantics-tree export for each screen, and it checks tap targets, overlapping tappables, missing labels, estimated text overflow and blank screens. Same report, same <code>evidence.json</code>, same exit codes as web mode. No browser is launched and no Flutter SDK is needed to run the check.</p>
+    <pre data-lang="bash"><code>shotverdict flutter ./shotverdict-goldens
+shotverdict flutter ./shotverdict-goldens --fail-on warn --sarif shotverdict.sarif
+shotverdict flutter ./shotverdict-goldens --write-baseline shotverdict-baseline.json</code></pre>
+    <p>The directory is scanned recursively. Each <code>&lt;name&gt;.png</code> is one render; an optional sibling <code>&lt;name&gt;.semantics.json</code> carries that screen's semantics tree. <code>&lt;name&gt;.dark.png</code> / <code>&lt;name&gt;.light.png</code> set the theme from the file name. PNGs are decoded by a small built-in reader — non-interlaced PNGs, which is what Flutter goldens are; an interlaced file is INCOMPLETE (exit 2), never silently misread.</p>
+
+    <h3>The semantics format</h3>
+    <p>Rects are in <strong>logical pixels</strong>, origin at the top-left. Flags use Flutter <code>SemanticsFlag</code> names:</p>
+    <pre data-lang="json"><code>{
+  "name": "Home",
+  "theme": "light",
+  "width": 390,
+  "height": 844,
+  "devicePixelRatio": 3,
+  "nodes": [
+    { "label": "Welcome back", "text": "Welcome back",
+      "rect": { "x": 16, "y": 180, "width": 300, "height": 24 },
+      "flags": [] },
+    { "label": "Save", "text": "Save",
+      "rect": { "x": 16, "y": 700, "width": 358, "height": 48 },
+      "flags": ["isButton", "hasTapAction"] },
+    { "label": "Settings",
+      "rect": { "x": 330, "y": 16, "width": 44, "height": 44 },
+      "flags": ["isButton", "hasTapAction"] }
+  ]
+}</code></pre>
+    <p><code>name</code>, <code>theme</code>, <code>width</code>, <code>height</code> and <code>devicePixelRatio</code> are optional. Per node, <code>label</code> and <code>rect</code> are required; <code>text</code> (visible text), <code>hint</code>, <code>tooltip</code>, <code>id</code>, <code>fontSize</code> and <code>maxLines</code> are optional. A bare array of nodes works instead of the object, <code>flags</code> may be an object, flag booleans may sit on the node, and an <code>actions</code> array (<code>["tap"]</code>) is understood.</p>
+
+    <h3>The Flutter checks</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Check</th><th>Rule</th><th>Severity</th></tr></thead>
+      <tbody>
+        <tr><td><code>tap-target</code></td><td>Tappable node under 44×44 logical px (disabled exempt)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><code>overlap</code></td><td>Tappable nodes overlapping &gt;8px both ways and ≥15% of the smaller; full containment (parent/child, badge-in-button) is not flagged</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><code>missing-label</code></td><td>Tappable node with no label, text, hint or tooltip</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><code>text-overflow</code></td><td>Estimated text width vs rect width (heuristic below)</td><td><span class="sev sev-warn">warn</span> / <span class="sev sev-error">error</span> at ≥2×</td></tr>
+        <tr><td><code>blank-image</code></td><td>One colour covers ≥99.95% of pixels (blank) or ≥99.5% (near-blank)</td><td><span class="sev sev-error">error</span> / <span class="sev sev-warn">warn</span></td></tr>
+      </tbody>
+    </table></div>
+    <p>A golden <strong>without</strong> a semantics file still gets the blank-image check and is counted and reported as semantics-less — never silently treated as fully checked. A semantics file with no PNG, a malformed semantics file, or an undecodable PNG makes that render <strong>INCOMPLETE</strong> (exit 2), the same false-clean rule as web mode. An empty or missing directory is a usage error, not a clean pass. Annotated evidence is a copy of the golden with the finding boxed; <code>--baseline</code>, <code>--sarif</code>, <code>--fail-on</code>, <code>--out</code>, <code>--no-screenshots</code> and config <code>severityOverrides</code> all work as in web mode.</p>
+
+    <h3>Text-overflow is an estimate — here is the formula</h3>
+    <p>Estimated width is the sum of per-glyph advances × font size (node <code>fontSize</code>, else 14). Advances as a fraction of font size: combining marks 0 (they stack on their base — Myanmar kinzi and vowel signs cost no width), spaces and narrow glyphs 0.3, wide Latin (<code>M W @ %</code>) 0.8, CJK/fullwidth 1.0, Myanmar/Thai/Lao/Khmer/Arabic/Devanagari/Ethiopic base glyphs 0.65, everything else 0.5. Available width is the rect width (minus 16px padding for tappables) times the assumed lines: tappables 1 line unless <code>maxLines</code> says more; plain text wraps into the lines its height allows. Visible <code>text</code> is preferred; the <code>label</code> counts as text only for non-tappable nodes and wide tappables — a square icon button's label is an accessibility name, not visible text, and is never estimated. Flagged above 1.15× (warn) and at 2× or more (error). It is not a text layout: verify against the golden, and export <code>text</code>/<code>fontSize</code>/<code>maxLines</code> to sharpen it.</p>
+
+    <h3>Exporting from <code>flutter test</code></h3>
+    <p>Drop this helper into your test folder, wrap the app in a <code>RepaintBoundary</code>, and export each screen. Existing <code>matchesGoldenFile</code> goldens also work if a matching <code>.semantics.json</code> sits beside each PNG. Honest limit: this snippet has not been run against a real Flutter SDK by this project — the PNG/JSON format it writes is what the tests cover. On newer Flutter versions <code>data.hasFlag(...)</code> is deprecated in favour of <code>data.flags.…</code>; adapt those lines if your analyzer says so. File writes need a non-web test target.</p>
+    <pre data-lang="dart"><code>// test/shotverdict_export_test.dart
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final _boundaryKey = GlobalKey();
+
+Future&lt;void&gt; exportShotVerdict(
+  WidgetTester tester,
+  String name, {
+  String dir = 'shotverdict-goldens',
+  String theme = 'light',
+}) async {
+  final semantics = tester.ensureSemantics();
+  await tester.pumpAndSettle();
+
+  // 1. Golden PNG from the RepaintBoundary wrapping the app.
+  final boundary = _boundaryKey.currentContext!.findRenderObject()!
+      as RenderRepaintBoundary;
+  final image = await boundary.toImage(pixelRatio: tester.view.devicePixelRatio);
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+
+  // 2. Semantics tree -&gt; nodes with global logical-pixel rects.
+  final nodes = &lt;Map&lt;String, Object?&gt;&gt;[];
+  void walk(SemanticsNode node, Matrix4 parentTransform) {
+    final transform = parentTransform * (node.transform ?? Matrix4.identity());
+    final rect = MatrixUtils.transformRect(transform, node.rect);
+    final data = node.getSemanticsData();
+    final flags = &lt;String&gt;[
+      if (data.hasFlag(SemanticsFlag.hasTapAction)) 'hasTapAction',
+      if (data.hasFlag(SemanticsFlag.hasLongPressAction)) 'hasLongPressAction',
+      if (data.hasFlag(SemanticsFlag.isButton)) 'isButton',
+      if (data.hasFlag(SemanticsFlag.isLink)) 'isLink',
+      if (data.hasFlag(SemanticsFlag.isTextField)) 'isTextField',
+      if (data.hasFlag(SemanticsFlag.isImage)) 'isImage',
+      if (data.hasFlag(SemanticsFlag.isHidden)) 'isHidden',
+      if (data.hasFlag(SemanticsFlag.hasEnabledState)) 'hasEnabledState',
+      if (data.hasFlag(SemanticsFlag.isEnabled)) 'isEnabled',
+    ];
+    if (!rect.isEmpty || data.label.isNotEmpty || flags.isNotEmpty) {
+      nodes.add({
+        'label': data.label,
+        if (data.hint.isNotEmpty) 'hint': data.hint,
+        if (data.tooltip.isNotEmpty) 'tooltip': data.tooltip,
+        'rect': {
+          'x': rect.left, 'y': rect.top,
+          'width': rect.width, 'height': rect.height,
+        },
+        'flags': flags,
+      });
+    }
+    node.visitChildren((child) {
+      walk(child, transform);
+      return true;
+    });
+  }
+
+  final root = tester.binding.pipelineOwner.semanticsOwner?.rootSemanticsNode;
+  if (root != null) walk(root, Matrix4.identity());
+
+  final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+  final out = Directory(dir)..createSync(recursive: true);
+  File('${out.path}/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+  File('${out.path}/$name.semantics.json').writeAsStringSync(jsonEncode({
+    'name': name,
+    'theme': theme,
+    'width': size.width,
+    'height': size.height,
+    'devicePixelRatio': tester.view.devicePixelRatio,
+    'nodes': nodes,
+  }));
+  semantics.dispose();
+}
+
+void main() {
+  testWidgets('export home for ShotVerdict', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532); // 390x844 @3x
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      RepaintBoundary(key: _boundaryKey, child: const MyApp()),
+    );
+    await exportShotVerdict(tester, 'home');
+    // Dark too: pump with ThemeMode.dark, then
+    // await exportShotVerdict(tester, 'home.dark', theme: 'dark');
+  });
+}</code></pre>
+    <pre data-lang="bash"><code>flutter test test/shotverdict_export_test.dart
+npx shotverdict flutter ./shotverdict-goldens</code></pre>
+  </section>
+
   <section id="baseline">
     <h2>Baseline mode</h2>
     <p><strong>The idea:</strong> your app already has layout bugs you cannot fix today. You still want CI to catch <em>new</em> ones. Baseline mode records today's findings once; after that, only new findings fail the run.</p>
@@ -569,7 +739,7 @@ shotverdict check --storybook http://localhost:6006 --max-stories 20 --browser f
     <p><strong>The idea:</strong> send ShotVerdict findings to GitHub code scanning, so they appear in the Security tab next to your other scanning results.</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>This writes <strong>SARIF 2.1.0</strong>: one rule per check type, one result per finding, with viewport/theme/selector/measured values in <code>properties</code> and a stable fingerprint for deduplication. Baselined findings are included as suppressed, not dropped. In GitHub Actions, upload it like this:</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v0.4.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.0.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -643,7 +813,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v0.4.0
+      - uses: hidecard/shotverdict@v1.0.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -653,7 +823,8 @@ jobs:
           # proxy: http://proxy:3128              # optional: browser proxy (secret if it has credentials)
           # browser: firefox                      # optional: chromium (default) | firefox | webkit
           # storybook: http://localhost:6006      # optional: check stories instead of url
-          # max-stories: '20'                     # optional: Storybook story cap (default 50)</code></pre>
+          # max-stories: '20'                     # optional: Storybook story cap (default 50)
+          # flutter-dir: shotverdict-goldens      # optional: Flutter goldens instead of url (no browser)</code></pre>
     <p>The action installs ShotVerdict and the chosen Playwright engine, runs the check, writes a findings table to the job summary, and uploads <code>report.html</code> + <code>evidence.json</code> + annotated crops as the <code>shotverdict-report</code> artifact — even when the check fails. Then the job fails with the check's exit code.</p>
     <h3>Inputs</h3>
     <div class="table-wrap"><table>
@@ -669,6 +840,7 @@ jobs:
         <tr><td><code>browser</code></td><td><code>chromium</code></td><td>Engine to render with: <code>chromium</code>, <code>firefox</code> or <code>webkit</code> (the action installs it)</td></tr>
         <tr><td><code>storybook</code></td><td>—</td><td>Storybook base URL; stories are checked instead of <code>url</code></td></tr>
         <tr><td><code>max-stories</code></td><td>—</td><td>Cap stories checked in Storybook mode (default 50)</td></tr>
+        <tr><td><code>flutter-dir</code></td><td>—</td><td>Directory of Flutter golden PNGs (+ semantics) to check instead of <code>url</code>; no browser is installed</td></tr>
         <tr><td><code>report-dir</code></td><td><code>shotverdict-report</code></td><td>Where report files are written</td></tr>
         <tr><td><code>node-version</code></td><td><code>22</code></td><td>Node.js version used to run ShotVerdict</td></tr>
       </tbody>
@@ -712,7 +884,7 @@ jobs:
     </details>
     <details>
       <summary>Can it check a screenshot or image file?</summary>
-      <p>No. It needs a live page — a screenshot has no DOM to measure. It checks URLs (localhost or deployed) and does not start your dev server.</p>
+      <p>Web mode needs a live page — a screenshot has no DOM to measure; it checks URLs (localhost or deployed) and does not start your dev server. Flutter mode is the exception: <code>shotverdict flutter &lt;dir&gt;</code> measures golden PNGs plus a semantics-tree export. See <a href="#flutter">Flutter</a>.</p>
     </details>
     <details>
       <summary>Which browsers does it use?</summary>
@@ -767,8 +939,12 @@ jobs:
       <p>The MCP server handles one request at a time. A long check delays later requests until it finishes.</p>
     </details>
     <details>
+      <summary>What does Flutter mode not check?</summary>
+      <p>Contrast, tofu-glyph and line-clipping do not run there — the semantics export carries no colours or fonts. Text-overflow is a length estimate, not text layout. And it measures the export, not the running app: stale goldens or merged semantics bound what it can see. The Dart exporter snippet has not been run against a real Flutter SDK by this project; the PNG/JSON format it writes is what the tests cover.</p>
+    </details>
+    <details>
       <summary>What is on the roadmap?</summary>
-      <p>V0.2 (complex-script checks, text expansion, GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy support, false-clean INCOMPLETE guard) and V0.4 (Firefox/WebKit renders, Storybook mode) are done. V1.0: Flutter support.</p>
+      <p>V0.2 (complex-script checks, text expansion, GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy support, false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit renders, Storybook mode) and V1.0 (Flutter goldens + semantics) are done.</p>
     </details>
 
     <h3>Development</h3>
@@ -776,7 +952,7 @@ jobs:
 npx playwright install chromium
 npm run build
 npm test        # builds, serves fixtures locally, runs the full suite</code></pre>
-    <p>Fixtures live in <code>fixtures/</code> (<code>broken-*.html</code>, <code>clean*.html</code>, fake Storybooks in <code>fixtures/storybook/</code> and <code>fixtures/storybook-v6/</code>); tests in <code>test/</code> prove each check catches its broken fixture and stays silent on the clean ones, and run Firefox/WebKit for real when those engines launch. This documentation site is plain HTML/CSS/JS in <code>docs/</code> — zero build step, zero external CDN or fonts — and is itself checked with ShotVerdict, in English and Myanmar.</p>
+    <p>Fixtures live in <code>fixtures/</code> (<code>broken-*.html</code>, <code>clean*.html</code>, fake Storybooks in <code>fixtures/storybook/</code> and <code>fixtures/storybook-v6/</code>; Flutter goldens/semantics are generated in the tests, clean and broken); tests in <code>test/</code> prove each check catches its broken fixture and stays silent on the clean ones, and run Firefox/WebKit for real when those engines launch. This documentation site is plain HTML/CSS/JS in <code>docs/</code> — zero build step, zero external CDN or fonts — and is itself checked with ShotVerdict, in English and Myanmar.</p>
   </section>
   </main>
 
@@ -791,11 +967,11 @@ npx playwright install chromium   # browser ကို တစ်ကြိမ်�
 npx shotverdict check http://localhost:3000</code></pre>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#getting-started">စတင်အသုံးပြုရန်</a>
-      <a class="btn btn-ghost" href="#checks">စစ်ဆေးမှု ၁၁ မျိုးကို ကြည့်ရန်</a>
+      <a class="btn btn-ghost" href="#checks">စစ်ဆေးမှု ၁၃ မျိုးကို ကြည့်ရန်</a>
       <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
     </div>
     <div class="tiles">
-      <div class="tile"><div class="num">11</div><div class="lbl">စစ်ဆေးမှု — overflow, clipping, contrast, tap target, ပုံများ, tofu အကွက် စသည်တို့</div></div>
+      <div class="tile"><div class="num">13</div><div class="lbl">စစ်ဆေးမှု — overflow, clipping, contrast, tap target, ပုံများ, tofu အကွက်, Flutter label နှင့် blank golden စသည်တို့</div></div>
       <div class="tile"><div class="num">4</div><div class="lbl">route တိုင်းကို render လုပ်သည့်အကြိမ် — ဖုန်း + desktop, light + dark</div></div>
       <div class="tile"><div class="num">7</div><div class="lbl">ပျောက်နေသော အက္ခရာနှင့် ပြတ်နေသော အမှတ်အသားများကို စစ်ဆေးသည့် ရှုပ်ထွေးသော အက္ခရာစနစ်</div></div>
       <div class="tile"><div class="num">0</div><div class="lbl">cloud, API key, account — screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ</div></div>
@@ -849,7 +1025,7 @@ npx playwright install chromium   # browser ကို တစ်ကြိမ်�
       <li>
         <h3>စစ်ဆေးမှုကို run ပါ</h3>
         <pre data-lang="bash"><code>npx shotverdict check http://localhost:3000</code></pre>
-        <p>ShotVerdict က စာမျက်နှာကို ၄ ကြိမ် render လုပ်ပြီး (ဖုန်း/desktop × light/dark) render တိုင်းမှာ စစ်ဆေးမှု ၁၁ မျိုးလုံးကို run ပါတယ်။</p>
+        <p>ShotVerdict က စာမျက်နှာကို ၄ ကြိမ် render လုပ်ပြီး (ဖုန်း/desktop × light/dark) render တိုင်းမှာ စစ်ဆေးမှု ၁၃ မျိုးလုံးကို run ပါတယ်။</p>
       </li>
       <li>
         <h3>အစီရင်ခံစာကို ဖတ်ပါ</h3>
@@ -910,8 +1086,8 @@ Result: FAIL (error-severity findings present)</code></pre>
   </section>
 
   <section id="mm-checks">
-    <h2>စစ်ဆေးမှု ၁၁ မျိုး</h2>
-    <p>ဒီစစ်ဆေးမှု ၁၁ မျိုးက render တိုင်းမှာ run ပါတယ်။ ဇယားက အကျဉ်းချုပ်ပါ။ အောက်မှာတော့ စစ်ဆေးမှုတစ်ခုချင်းစီကို ရှင်းရှင်းလင်းလင်း ရှင်းပြထားပါတယ် — ဘာကို ဖမ်းလဲ၊ ဘယ်အချိန်မှာ ပေါ်လဲ၊ ဘယ်လိုပြင်ရမလဲ ဆိုတာပါ။</p>
+    <h2>စစ်ဆေးမှု ၁၃ မျိုး</h2>
+    <p>စစ်ဆေးမှု ၁၁ မျိုးက web render တိုင်းမှာ run ပါတယ်။ Flutter mode က <code>tap-target</code>, <code>overlap</code>, <code>text-overflow</code> ကို semantics node တွေပေါ်မှာ ပြန်သုံးပြီး <code>missing-label</code> နဲ့ <code>blank-image</code> ကို ထည့်ပါတယ် — စုစုပေါင်း ၁၃ မျိုးပါ။ ဇယားက အကျဉ်းချုပ်ပါ။ အောက်မှာတော့ စစ်ဆေးမှုတစ်ခုချင်းစီကို ရှင်းရှင်းလင်းလင်း ရှင်းပြထားပါတယ် — ဘာကို ဖမ်းလဲ၊ ဘယ်အချိန်မှာ ပေါ်လဲ၊ ဘယ်လိုပြင်ရမလဲ ဆိုတာပါ။</p>
     <div class="table-wrap"><table>
       <thead><tr><th>စစ်ဆေးမှု</th><th>ဘာကို ဖမ်းလဲ</th><th>ပုံမှန် ပြင်းထန်မှုအဆင့်</th></tr></thead>
       <tbody>
@@ -926,6 +1102,8 @@ Result: FAIL (error-severity findings present)</code></pre>
         <tr><td><a class="cell-link" href="#check-tofu-glyph"><code>tofu-glyph</code></a></td><td>Font တစ်ခုမှာမှ မရှိသဖြင့် အက္ခရာများ □ အကွက်အဖြစ် ပေါ်နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
         <tr><td><a class="cell-link" href="#check-line-clipping"><code>line-clipping</code></a></td><td>ထပ်ဆင့်အမှတ်အသားများ (မြန်မာ၊ ထိုင်း…) line-height ကျဉ်းသဖြင့် ပြတ်နေခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-console-error"><code>console-error</code></a></td><td>စာမျက်နှာ load ဖြစ်စဉ် JavaScript error များ</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-missing-label"><code>missing-label</code></a></td><td>Flutter — screen reader အတွက် label မရှိသော tappable element</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-blank-image"><code>blank-image</code></a></td><td>Flutter — golden screenshot က blank ဒါမှမဟုတ် near-blank ဖြစ်နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
       </tbody>
     </table></div>
     <p>စစ်ဆေးမှုတိုင်းမှာ repo ထဲ၌ test စာမျက်နှာများ ရှိပါတယ် — ဖမ်းမိရမယ့် တမင်ပျက်အောင် လုပ်ထားတဲ့ စာမျက်နှာတစ်ခုနဲ့၊ render ၄ ခုလုံးမှာ တိတ်တိတ်နေရမယ့် သန့်ရှင်းတဲ့ စာမျက်နှာတွေပါ။ အမှားအယွင်း သတိပေးချက်တွေက QA tool တွေကို သေစေတာမို့ “သန့်ရှင်းတဲ့ စာမျက်နှာမှာ တိတ်နေခြင်း” က ကတိမဟုတ်ဘဲ test suite ရဲ့ အစိတ်အပိုင်း ဖြစ်ပါတယ်။</p>
@@ -1006,6 +1184,20 @@ Result: FAIL (error-severity findings present)</code></pre>
       <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> load ဖြစ်စဉ်မှာ console error ဒါမှမဟုတ် မဖမ်းထားတဲ့ exception ပေါ်တဲ့အခါပါ။ စာမျက်နှာကို အရင် တစ်ကြိမ် auto-scroll လုပ်တာမို့ lazy-load content က error တွေလည်း ပါပါတယ်။</p>
       <p><strong>ဘယ်လိုပြင်မလဲ —</strong> အခြေခံ error ကို ပြင်ပါ။ Console error တွေက <code>broken-image</code> အဖြစ် အစီရင်ခံပြီးသား 404 ပုံတွေပဲ ဆိုရင် ဒီစစ်ဆေးမှုကို <code>severityOverrides</code> ထဲမှာ <code>"off"</code> လုပ်တာက ကျိုးကြောင်းဆီလျော်တဲ့ ရှင်းလင်းတဲ့ ရွေးချယ်မှုပါ။</p>
     </article>
+
+    <article class="check" id="mm-check-missing-label">
+      <h3><code>missing-label</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> နှိပ်နိုင်တဲ့ Flutter element တစ်ခုမှာ အမည် မရှိပါ။ Screen reader က အမည်မရှိတဲ့ button လို့ ကြေညာတာမို့ မျက်မမြင် user တွေက သူ ဘာလုပ်တယ်ဆိုတာ မသိနိုင်ပါ။ (Flutter mode သက်သက်ပါ — <a href="#flutter">Flutter</a> ကို ကြည့်ပါ။)</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> tap/long-press action, <code>isButton</code> ဒါမှမဟုတ် <code>isLink</code> flag ပါတဲ့ semantics node မှာ label, text, hint, tooltip တစ်ခုမှ မရှိတဲ့အခါပါ။ Disabled element တွေလည်း label လိုပါတယ်၊ hidden node တွေကို လျစ်လျူရှုပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> <code>Semantics(label: "...", button: true)</code> နဲ့ ပတ်ပါ ဒါမှမဟုတ် <code>IconButton</code> ကို <code>tooltip</code> ပေးပါ။</p>
+    </article>
+
+    <article class="check" id="mm-check-blank-image">
+      <h3><code>blank-image</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> Flutter golden screenshot က အရောင်အပြည့်တစ်ခုတည်းပါ — မျက်နှာပြင်က ဘာမှ render မလုပ်ခဲ့တာ၊ ဒါမှမဟုတ် ပထမ frame မတိုင်ခင် capture လုပ်ခဲ့တာပါ။ (Flutter mode သက်သက်ပါ။)</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> အရောင်တစ်ခုက pixel တွေရဲ့ အနည်းဆုံး 99.95% ကို ဖုံးတဲ့အခါ (blank, error) ဒါမှမဟုတ် အနည်းဆုံး 99.5% ဖုံးတဲ့အခါ (near-blank, warn — splash ဒါမှမဟုတ် loading မျက်နှာပြင်က တကယ်ကို အဲလိုထင်ရနိုင်တာမို့ ရည်ရွယ်ထားတာလား စစ်ပါ) ပါ။ အပြည့်အဝ ဖောက်ထွင်းမြင်ရတဲ့ golden ကိုလည်း blank လို့ သတ်မှတ်ပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> widget က တကယ် build ဖြစ်လား စစ်ပါ (test log ထဲက exception တွေလား?)၊ capture မလုပ်ခင် pump/settle လုပ်ပါ၊ golden က အလွတ် placeholder မဟုတ်ကြောင်း သေချာလုပ်ပါ။ ရည်ရွယ်ထားတဲ့ အလွတ်အခြေအနေတွေကို baseline ထဲမှာ မှတ်တမ်းတင်နိုင်ပါတယ်။</p>
+    </article>
   </section>
 
   <section id="mm-usage">
@@ -1030,6 +1222,7 @@ shotverdict check http://localhost:3000 --sarif shotverdict.sarif
 shotverdict check https://staging.example.com --proxy http://proxy:3128
 shotverdict check http://localhost:3000 --browser firefox   # chromium (default) | firefox | webkit
 shotverdict check --storybook http://localhost:6006         # check every Storybook story
+shotverdict flutter ./shotverdict-goldens                   # Flutter golden + semantics
 shotverdict doctor                                          # which engines launch here?
 shotverdict mcp                                            # MCP server (stdio)</code></pre>
     <p>Proxy နောက်မှာ ရှိလား? <code>--proxy http://proxy:3128</code> (ဒါမှမဟုတ် <code>socks5://…</code>) က browser ကို ၎င်းမှတဆင့် လမ်းကြောင်းပေးပါတယ်။ ဦးစားပေးအစဉ် — <code>--proxy</code> flag &gt; config ထဲက <code>"proxy"</code> &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>။ <code>localhost</code>, <code>127.0.0.1</code> နှင့် <code>NO_PROXY</code> host တွေက အမြဲ ကျော်သွားပါတယ်၊ ဒါကြောင့် local dev server စစ်ဆေးမှုတွေကို ဘယ်တော့မှ ကြားဖြတ်မခံရပါ။ Proxy URL ထဲက credential တွေကို ဘယ်တော့မှ print မလုပ်ပါ၊ အစီရင်ခံစာထဲလည်း မရေးပါ။</p>
@@ -1041,6 +1234,7 @@ shotverdict mcp                                            # MCP server (stdio)<
       <tbody>
         <tr><td><code>shotverdict check &lt;url&gt; [options]</code></td><td>URL တစ်ခုကို စစ်ပါ (ဒါမှမဟုတ် ၎င်းကို အခြေခံဖြေရှင်းထားသော config route များ)</td></tr>
         <tr><td><code>shotverdict check [options]</code></td><td><code>shotverdict.config.json</code> က URL/route များကို စစ်ပါ</td></tr>
+        <tr><td><code>shotverdict flutter &lt;dir&gt; [options]</code></td><td>Directory ထဲက Flutter golden PNG + semantics export များကို စစ်ပါ (browser မလို)။ <a href="#flutter">Flutter</a> ကို ကြည့်ပါ</td></tr>
         <tr><td><code>shotverdict doctor [--config &lt;path&gt;]</code></td><td>Node/Playwright ဗားရှင်းများနှင့် browser engine များ (chromium, firefox, webkit) ဘယ်ဟာတွေ install လုပ်ထားပြီး တကယ် launch ဖြစ်သလဲ၊ မဖြစ်တာအတွက် အတိအကျ install command နဲ့တကွ အစီရင်ခံပါ</td></tr>
         <tr><td><code>shotverdict mcp [--config &lt;path&gt;]</code></td><td>Coding agent များအတွက် <a href="#mcp">MCP server</a> (tool များ — <code>shotverdict_check</code>, <code>shotverdict_doctor</code>)</td></tr>
         <tr><td><code>shotverdict --help</code></td><td>အကူအညီ ပြပါ (<code>-h</code>, <code>help</code>, <code>check --help</code> လည်း ရပါတယ်)</td></tr>
@@ -1193,8 +1387,152 @@ shotverdict doctor   # ဒီစက်မှာ ဘယ် engine တွေ insta
     <p><strong>အယူအဆ —</strong> သင့် component တွေမှာ story တွေ ရှိပြီးသားပါ — route တွေပဲ မဟုတ်ဘဲ story တိုင်းကို စစ်ပါ။ အလုပ်လုပ်နေတဲ့ (ဒါမှမဟုတ် build လုပ်ပြီး serve ထားတဲ့) Storybook ကို ShotVerdict ညွှန်ပြပါ —</p>
     <pre data-lang="bash"><code>shotverdict check --storybook http://localhost:6006
 shotverdict check --storybook http://localhost:6006 --max-stories 20 --browser firefox</code></pre>
-    <p>Story တွေကို Storybook ကိုယ်တိုင် serve လုပ်တဲ့ index ကနေ ရှာပါတယ် — Storybook 7+ မှာ <code>index.json</code> (<code>type: "story"</code> entry တွေပဲ၊ docs စာမျက်နှာတွေကို ကျော်ပါတယ်)၊ Storybook 6 မှာ <code>stories.json</code> ကို fallback သုံးပါတယ်။ Story တစ်ခုချင်းစီကို ၎င်းရဲ့ preview iframe (<code>iframe.html?id=&lt;story-id&gt;&amp;viewMode=story</code>၊ manager chrome မပါ) မှာ ဖုန်း + desktop၊ light + dark နဲ့ စစ်ဆေးမှု ၁၁ မျိုးလုံးနဲ့ render လုပ်ပါတယ် — <code>--expand</code>၊ baseline နှင့် SARIF လည်း အလုပ်လုပ်ပါတယ်။ တွေ့ရှိချက်တွေမှာ story route နာမည် (<code>Components/Button / Primary</code>) ကို iframe URL ဘေးမှာ terminal၊ အစီရင်ခံစာနှင့် <code>evidence.json</code> (<code>routeName</code>၊ discovery source နှင့် အရေအတွက်ပါတဲ့ <code>storybook</code> block) မှာ ဖော်ပြပါတယ်။</p>
+    <p>Story တွေကို Storybook ကိုယ်တိုင် serve လုပ်တဲ့ index ကနေ ရှာပါတယ် — Storybook 7+ မှာ <code>index.json</code> (<code>type: "story"</code> entry တွေပဲ၊ docs စာမျက်နှာတွေကို ကျော်ပါတယ်)၊ Storybook 6 မှာ <code>stories.json</code> ကို fallback သုံးပါတယ်။ Story တစ်ခုချင်းစီကို ၎င်းရဲ့ preview iframe (<code>iframe.html?id=&lt;story-id&gt;&amp;viewMode=story</code>၊ manager chrome မပါ) မှာ ဖုန်း + desktop၊ light + dark နဲ့ စစ်ဆေးမှု ၁၃ မျိုးလုံးနဲ့ render လုပ်ပါတယ် — <code>--expand</code>၊ baseline နှင့် SARIF လည်း အလုပ်လုပ်ပါတယ်။ တွေ့ရှိချက်တွေမှာ story route နာမည် (<code>Components/Button / Primary</code>) ကို iframe URL ဘေးမှာ terminal၊ အစီရင်ခံစာနှင့် <code>evidence.json</code> (<code>routeName</code>၊ discovery source နှင့် အရေအတွက်ပါတဲ့ <code>storybook</code> block) မှာ ဖော်ပြပါတယ်။</p>
     <p><code>--max-stories</code> က စစ်မယ့် story အရေအတွက်ကို ကန့်သတ်ပါတယ် (ပုံမှန် 50)။ ကန့်သတ်ချက်က စာရင်းကို ဖြတ်ရင် output က ပြောပြီး story ဘယ်နှစ်ခု <strong>မစစ်ရသေး</strong>ကြောင်း ဖော်ပြပါတယ် — တိတ်တိတ် ဖြတ်တာ ဘယ်တော့မှ မရှိပါ။ Storybook mode ကို positional URL နဲ့ တွဲသုံးလို့ မရပါ၊ ၎င်းရဲ့ URL တွေကို ကိုယ်တိုင် ရှာပါတယ်။ Story အသေးလေးတွေကို တားမထားဘဲ စစ်ပါတယ် — story iframe က တကယ်ကို နီးပါး ဗလာဖြစ်နေတတ်ပါတယ် (button တစ်ခု၊ title မရှိ)၊ ဒါကြောင့် story render တွေက false-clean INCOMPLETE guard ကို ကျော်ပါတယ် — discovery က index ကို ရောက်နိုင်ကြောင်း သက်သေပြပြီးသားပါ။ Index ဖိုင် နှစ်ခုလုံးက story မပေးရင် run က exit 2 နဲ့ ကျယ်ကျယ်လောင်လောင် fail ဖြစ်ပြီး failure နှစ်ခုလုံးကို ဖော်ပြပါတယ်၊ ဘာမှ မစစ်ဘဲ သန့်ရှင်းတယ်လို့ မပြောပါ။ ShotVerdict က Storybook ကို သင့်အတွက် စတင်မပေးပါ၊ အရင် serve လုပ်ထားပါ။ Story args၊ play function နှင့် interaction တွေကို မစမ်းပါ — story တွေကို load ဖြစ်တဲ့အတိုင်း စစ်ပါတယ်။</p>
+  </section>
+
+  <section id="mm-flutter">
+    <h2>Flutter: golden နှင့် semantics</h2>
+    <p><strong>အတွေးအခေါ်က —</strong> သင့် Flutter app မှာ golden test တွေ ရှိနေပြီ (ဒါမှမဟုတ် ရှိသင့်ပါတယ်)။ Golden screenshot folder နဲ့ မျက်နှာပြင်တစ်ခုချင်းစီရဲ့ semantics-tree export ကို ShotVerdict ကို ညွှန်ပြလိုက်ရင် tap target, ထပ်နေတဲ့ tappable, ပျောက်နေတဲ့ label, ခန့်မှန်း text overflow နဲ့ blank မျက်နှာပြင်တွေကို စစ်ပေးပါတယ်။ Report, <code>evidence.json</code>, exit code တွေက web mode နဲ့ အတူတူပါပဲ။ Browser မဖွင့်ပါ၊ စစ်ဆေးမှုကို run ဖို့ Flutter SDK လည်း မလိုပါ။</p>
+    <pre data-lang="bash"><code>shotverdict flutter ./shotverdict-goldens
+shotverdict flutter ./shotverdict-goldens --fail-on warn --sarif shotverdict.sarif
+shotverdict flutter ./shotverdict-goldens --write-baseline shotverdict-baseline.json</code></pre>
+    <p>Directory ကို recursively scan လုပ်ပါတယ်။ <code>&lt;name&gt;.png</code> တစ်ခုစီက render တစ်ခုဖြစ်ပြီး ဘေးမှာ ရွေးချယ်နိုင်တဲ့ <code>&lt;name&gt;.semantics.json</code> က အဲဒီမျက်နှာပြင်ရဲ့ semantics tree ကို သယ်ဆောင်ပါတယ်။ <code>&lt;name&gt;.dark.png</code> / <code>&lt;name&gt;.light.png</code> က theme ကို ဖိုင်အမည်ကနေ သတ်မှတ်ပါတယ်။ PNG တွေကို built-in reader သေးသေးလေးနဲ့ decode လုပ်ပါတယ် — Flutter golden တွေ ဖြစ်တဲ့ non-interlaced PNG တွေပါ။ Interlaced ဖိုင်ဆိုရင် တိတ်တိတ် မှားဖတ်မနေဘဲ INCOMPLETE (exit 2) ဖြစ်ပါတယ်။</p>
+
+    <h3>Semantics format</h3>
+    <p>Rect တွေက <strong>logical pixel</strong> နဲ့ဖြစ်ပြီး origin က အပေါ်ဘယ်ဘက်ပါ။ Flag တွေက Flutter <code>SemanticsFlag</code> အမည်တွေကို သုံးပါတယ် —</p>
+    <pre data-lang="json"><code>{
+  "name": "Home",
+  "theme": "light",
+  "width": 390,
+  "height": 844,
+  "devicePixelRatio": 3,
+  "nodes": [
+    { "label": "Welcome back", "text": "Welcome back",
+      "rect": { "x": 16, "y": 180, "width": 300, "height": 24 },
+      "flags": [] },
+    { "label": "Save", "text": "Save",
+      "rect": { "x": 16, "y": 700, "width": 358, "height": 48 },
+      "flags": ["isButton", "hasTapAction"] },
+    { "label": "Settings",
+      "rect": { "x": 330, "y": 16, "width": 44, "height": 44 },
+      "flags": ["isButton", "hasTapAction"] }
+  ]
+}</code></pre>
+    <p><code>name</code>, <code>theme</code>, <code>width</code>, <code>height</code>, <code>devicePixelRatio</code> တွေက ရွေးချယ်နိုင်ပါတယ်။ Node တစ်ခုချင်းစီမှာ <code>label</code> နဲ့ <code>rect</code> လိုအပ်ပြီး <code>text</code> (မြင်ရတဲ့စာ), <code>hint</code>, <code>tooltip</code>, <code>id</code>, <code>fontSize</code>, <code>maxLines</code> တွေက ရွေးချယ်နိုင်ပါတယ်။ Object အစား node array သက်သက်လည်း ရပါတယ်၊ <code>flags</code> က object ဖြစ်လို့ရပါတယ်၊ flag boolean တွေက node ပေါ်မှာ ရှိနေလို့ရပါတယ်၊ <code>actions</code> array (<code>["tap"]</code>) ကိုလည်း နားလည်ပါတယ်။</p>
+
+    <h3>Flutter စစ်ဆေးမှုများ</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>စစ်ဆေးမှု</th><th>စည်းမျဉ်း</th><th>ပြင်းထန်မှုအဆင့်</th></tr></thead>
+      <tbody>
+        <tr><td><code>tap-target</code></td><td>Tappable node က 44×44 logical px ထက် သေးခြင်း (disabled ကို ချန်ထားသည်)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><code>overlap</code></td><td>Tappable node များ နှစ်ဖက်လုံး &gt;8px ထပ်ပြီး သေးတဲ့တစ်ခုရဲ့ ≥15% ဖြစ်ခြင်း၊ အပြည့်ပါဝင်နေခြင်း (parent/child, badge-in-button) ကို မဖော်ပြပါ</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><code>missing-label</code></td><td>Tappable node မှာ label, text, hint, tooltip တစ်ခုမှ မရှိခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><code>text-overflow</code></td><td>ခန့်မှန်း စာအကျယ်နဲ့ rect အကျယ် နှိုင်းယှဉ်ခြင်း (အောက်က heuristic)</td><td><span class="sev sev-warn">warn</span> / <span class="sev sev-error">error</span> / ≥2× ဆိုရင်</td></tr>
+        <tr><td><code>blank-image</code></td><td>အရောင်တစ်ခုက pixel တွေရဲ့ ≥99.95% (blank) ဒါမှမဟုတ် ≥99.5% (near-blank) ကို ဖုံးနေခြင်း</td><td><span class="sev sev-error">error</span> / <span class="sev sev-warn">warn</span></td></tr>
+      </tbody>
+    </table></div>
+    <p>Semantics ဖိုင် <strong>မရှိတဲ့</strong> golden က blank-image စစ်ဆေးမှုကိုတော့ ရပြီး semantics မရှိဘူးလို့ ရေတွက်အစီရင်ခံပါတယ် — အပြည့်အဝ စစ်ပြီးသားလို့ တိတ်တိတ် မသတ်မှတ်ပါ။ PNG မရှိတဲ့ semantics ဖိုင်၊ ပုံစံပျက်နေတဲ့ semantics ဖိုင်၊ decode လုပ်မရတဲ့ PNG ဆိုရင် အဲဒီ render က <strong>INCOMPLETE</strong> (exit 2) ဖြစ်ပါတယ် — web mode ရဲ့ false-clean စည်းမျဉ်းအတိုင်းပါပဲ။ Directory အလွတ် ဒါမှမဟုတ် မရှိရင် usage error ဖြစ်ပြီး clean pass မဟုတ်ပါ။ အထောက်အထားက တွေ့ရှိချက်ကို အကွက်ခတ်ထားတဲ့ golden မိတ္တူဖြစ်ပြီး <code>--baseline</code>, <code>--sarif</code>, <code>--fail-on</code>, <code>--out</code>, <code>--no-screenshots</code> နဲ့ config <code>severityOverrides</code> တွေက web mode အတိုင်း အလုပ်လုပ်ပါတယ်။</p>
+
+    <h3>Text-overflow က ခန့်မှန်းချက်ပါ — formula က ဒီမှာပါ</h3>
+    <p>ခန့်မှန်းအကျယ်က glyph တစ်ခုချင်းစီရဲ့ advance ပေါင်းလဒ် × font size (node <code>fontSize</code>၊ မရှိရင် 14) ပါ။ Font size ရဲ့ အချိုးအဖြစ် advance တွေ — ပေါင်းစပ်အမှတ်အသားတွေ 0 (သူတို့ base ပေါ်မှာ ထပ်နေတာမို့ မြန်မာ kinzi နဲ့ သရအမှတ်တွေ အကျယ် မစားပါ)၊ space နဲ့ ကျဉ်းတဲ့ glyph တွေ 0.3၊ ကျယ်တဲ့ Latin (<code>M W @ %</code>) 0.8၊ CJK/fullwidth 1.0၊ မြန်မာ/ထိုင်း/လာအို/ခမာ/အာရဗီ/Devanagari/Ethiopic base glyph တွေ 0.65၊ ကျန်တာအားလုံး 0.5 ပါ။ ရနိုင်တဲ့အကျယ်က rect အကျယ် (tappable အတွက် padding 16px နုတ်ပြီး) × ယူဆထားတဲ့ စာကြောင်းအရေအတွက်ပါ — tappable က <code>maxLines</code> မပြောရင် 1 ကြောင်း၊ စာသက်သက်က သူ့အမြင့်က ခွင့်ပြုတဲ့ ကြောင်းအရေအတွက်အထိ wrap ဖြစ်ပါတယ်။ မြင်ရတဲ့ <code>text</code> ကို ဦးစားပေးပါတယ်။ <code>label</code> ကို စာအဖြစ် သတ်မှတ်တာက non-tappable node တွေနဲ့ ကျယ်တဲ့ tappable တွေအတွက်ပဲပါ — လေးထောင့်ပုံ icon button ရဲ့ label က accessibility အမည်ဖြစ်ပြီး မြင်ရတဲ့စာ မဟုတ်တာမို့ ဘယ်တော့မှ မခန့်မှန်းပါ။ 1.15× အထက်ဆိုရင် warn၊ 2× နဲ့ အထက်ဆိုရင် error ဖော်ပြပါတယ်။ ဒါက text layout မဟုတ်ပါ — golden နဲ့ တိုက်စစ်ပြီး <code>text</code>/<code>fontSize</code>/<code>maxLines</code> export လုပ်ပြီး ပိုတိကျအောင် လုပ်ပါ။</p>
+
+    <h3><code>flutter test</code> ကနေ export လုပ်ခြင်း</h3>
+    <p>ဒီ helper ကို သင့် test folder ထဲ ထည့်ပါ၊ app ကို <code>RepaintBoundary</code> နဲ့ ပတ်ပါ၊ မျက်နှာပြင်တစ်ခုချင်းစီကို export လုပ်ပါ။ PNG တစ်ခုချင်းစီဘေးမှာ ကိုက်ညီတဲ့ <code>.semantics.json</code> ရှိရင် ရှိပြီးသား <code>matchesGoldenFile</code> golden တွေလည်း အလုပ်လုပ်ပါတယ်။ ရိုးသားတဲ့ ကန့်သတ်ချက် — ဒီ snippet ကို ဒီ project က တကယ့် Flutter SDK နဲ့ မ run ဖူးသေးပါ၊ သူရေးတဲ့ PNG/JSON format က test တွေ ဖုံးလွှမ်းထားတာပါ။ Flutter ဗားရှင်းအသစ်တွေမှာ <code>data.hasFlag(...)</code> က <code>data.flags.…</code> အတွက် deprecated ဖြစ်ပါတယ်၊ analyzer က ပြောရင် အဲဒီစာကြောင်းတွေကို ပြင်ပါ။ ဖိုင်ရေးတာက non-web test target လိုပါတယ်။</p>
+    <pre data-lang="dart"><code>// test/shotverdict_export_test.dart
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final _boundaryKey = GlobalKey();
+
+Future&lt;void&gt; exportShotVerdict(
+  WidgetTester tester,
+  String name, {
+  String dir = 'shotverdict-goldens',
+  String theme = 'light',
+}) async {
+  final semantics = tester.ensureSemantics();
+  await tester.pumpAndSettle();
+
+  // 1. Golden PNG from the RepaintBoundary wrapping the app.
+  final boundary = _boundaryKey.currentContext!.findRenderObject()!
+      as RenderRepaintBoundary;
+  final image = await boundary.toImage(pixelRatio: tester.view.devicePixelRatio);
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+
+  // 2. Semantics tree -&gt; nodes with global logical-pixel rects.
+  final nodes = &lt;Map&lt;String, Object?&gt;&gt;[];
+  void walk(SemanticsNode node, Matrix4 parentTransform) {
+    final transform = parentTransform * (node.transform ?? Matrix4.identity());
+    final rect = MatrixUtils.transformRect(transform, node.rect);
+    final data = node.getSemanticsData();
+    final flags = &lt;String&gt;[
+      if (data.hasFlag(SemanticsFlag.hasTapAction)) 'hasTapAction',
+      if (data.hasFlag(SemanticsFlag.hasLongPressAction)) 'hasLongPressAction',
+      if (data.hasFlag(SemanticsFlag.isButton)) 'isButton',
+      if (data.hasFlag(SemanticsFlag.isLink)) 'isLink',
+      if (data.hasFlag(SemanticsFlag.isTextField)) 'isTextField',
+      if (data.hasFlag(SemanticsFlag.isImage)) 'isImage',
+      if (data.hasFlag(SemanticsFlag.isHidden)) 'isHidden',
+      if (data.hasFlag(SemanticsFlag.hasEnabledState)) 'hasEnabledState',
+      if (data.hasFlag(SemanticsFlag.isEnabled)) 'isEnabled',
+    ];
+    if (!rect.isEmpty || data.label.isNotEmpty || flags.isNotEmpty) {
+      nodes.add({
+        'label': data.label,
+        if (data.hint.isNotEmpty) 'hint': data.hint,
+        if (data.tooltip.isNotEmpty) 'tooltip': data.tooltip,
+        'rect': {
+          'x': rect.left, 'y': rect.top,
+          'width': rect.width, 'height': rect.height,
+        },
+        'flags': flags,
+      });
+    }
+    node.visitChildren((child) {
+      walk(child, transform);
+      return true;
+    });
+  }
+
+  final root = tester.binding.pipelineOwner.semanticsOwner?.rootSemanticsNode;
+  if (root != null) walk(root, Matrix4.identity());
+
+  final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+  final out = Directory(dir)..createSync(recursive: true);
+  File('${out.path}/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+  File('${out.path}/$name.semantics.json').writeAsStringSync(jsonEncode({
+    'name': name,
+    'theme': theme,
+    'width': size.width,
+    'height': size.height,
+    'devicePixelRatio': tester.view.devicePixelRatio,
+    'nodes': nodes,
+  }));
+  semantics.dispose();
+}
+
+void main() {
+  testWidgets('export home for ShotVerdict', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532); // 390x844 @3x
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      RepaintBoundary(key: _boundaryKey, child: const MyApp()),
+    );
+    await exportShotVerdict(tester, 'home');
+    // Dark too: pump with ThemeMode.dark, then
+    // await exportShotVerdict(tester, 'home.dark', theme: 'dark');
+  });
+}</code></pre>
+    <pre data-lang="bash"><code>flutter test test/shotverdict_export_test.dart
+npx shotverdict flutter ./shotverdict-goldens</code></pre>
   </section>
 
   <section id="mm-baseline">
@@ -1224,7 +1562,7 @@ shotverdict check --storybook http://localhost:6006 --max-stories 20 --browser f
     <p><strong>အယူအဆ —</strong> ShotVerdict တွေ့ရှိချက်တွေကို GitHub code scanning ဆီ ပို့ပါ။ ဒါဆို သင့် တခြား scanning ရလဒ်တွေနဲ့အတူ Security tab မှာ ပေါ်လာပါမယ်။</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>ဒါက <strong>SARIF 2.1.0</strong> ကို ရေးပါတယ် — စစ်ဆေးမှုအမျိုးအစားတိုင်းအတွက် rule တစ်ခု၊ တွေ့ရှိချက်တိုင်းအတွက် ရလဒ်တစ်ခု၊ viewport/theme/selector/တိုင်းတာထားသော တန်ဖိုးများ <code>properties</code> ထဲမှာ၊ ထပ်နေတာတွေ ဖယ်ဖို့ တည်ငြိမ်တဲ့ fingerprint နဲ့အတူပါ။ Baseline ထဲက တွေ့ရှိချက်တွေကို ချန်မထားဘဲ suppressed အဖြစ် ထည့်ထားပါတယ်။ GitHub Actions မှာ ဒီလို upload လုပ်ပါ —</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v0.4.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.0.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1298,7 +1636,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v0.4.0
+      - uses: hidecard/shotverdict@v1.0.0
         with:
           url: http://localhost:3000
           expand: '40'        # ရွေးချယ်နိုင် — စာ 40% ပိုရှည်တာကိုပါ စစ်ပါ
@@ -1308,7 +1646,8 @@ jobs:
           # proxy: http://proxy:3128              # ရွေးချယ်နိုင် — browser proxy (credential ပါရင် secret သုံးပါ)
           # browser: firefox                      # ရွေးချယ်နိုင် — chromium (ပုံမှန်) | firefox | webkit
           # storybook: http://localhost:6006      # ရွေးချယ်နိုင် — url အစား story များ စစ်ပါ
-          # max-stories: '20'                     # ရွေးချယ်နိုင် — Storybook story ကန့်သတ်ချက် (ပုံမှန် 50)</code></pre>
+          # max-stories: '20'                     # ရွေးချယ်နိုင် — Storybook story ကန့်သတ်ချက် (ပုံမှန် 50)
+          # flutter-dir: shotverdict-goldens      # ရွေးချယ်နိုင် — url အစား Flutter golden များ (browser မလို)</code></pre>
     <p>Action က ShotVerdict နဲ့ ရွေးထားတဲ့ Playwright engine ကို install လုပ်ပြီး စစ်ဆေးမှုကို run ကာ job summary ထဲမှာ တွေ့ရှိချက် ဇယားတစ်ခု ရေးပြီး <code>report.html</code> + <code>evidence.json</code> + အမှတ်အသားပြထားသော crop များကို <code>shotverdict-report</code> artifact အဖြစ် upload လုပ်ပါတယ် — စစ်ဆေးမှု fail ဖြစ်ရင်တောင် လုပ်ပါတယ်။ ပြီးရင် job က စစ်ဆေးမှုရဲ့ exit code နဲ့ fail ဖြစ်ပါတယ်။</p>
     <h3>Input များ</h3>
     <div class="table-wrap"><table>
@@ -1324,6 +1663,7 @@ jobs:
         <tr><td><code>browser</code></td><td><code>chromium</code></td><td>Render လုပ်မယ့် engine — <code>chromium</code>, <code>firefox</code> ဒါမှမဟုတ် <code>webkit</code> (action က install လုပ်ပေးပါတယ်)</td></tr>
         <tr><td><code>storybook</code></td><td>—</td><td>Storybook base URL၊ <code>url</code> အစား story များ စစ်ပါတယ်</td></tr>
         <tr><td><code>max-stories</code></td><td>—</td><td>Storybook mode မှာ စစ်မယ့် story ကန့်သတ်ချက် (ပုံမှန် 50)</td></tr>
+        <tr><td><code>flutter-dir</code></td><td>—</td><td><code>url</code> အစား စစ်မယ့် Flutter golden PNG (+ semantics) directory၊ browser install မလုပ်ပါ</td></tr>
         <tr><td><code>report-dir</code></td><td><code>shotverdict-report</code></td><td>အစီရင်ခံစာ ဖိုင်များ ရေးမယ့်နေရာ</td></tr>
         <tr><td><code>node-version</code></td><td><code>22</code></td><td>ShotVerdict run ရန် သုံးမယ့် Node.js ဗားရှင်း</td></tr>
       </tbody>
@@ -1367,7 +1707,7 @@ jobs:
     </details>
     <details>
       <summary>Screenshot ဒါမှမဟုတ် ပုံဖိုင်ကို စစ်နိုင်လား?</summary>
-      <p>မစစ်နိုင်ပါ။ Live စာမျက်နှာ လိုအပ်ပါတယ် — screenshot မှာ တိုင်းတာစရာ DOM မရှိပါ။ URL များ (localhost ဒါမှမဟုတ် deploy လုပ်ထားတာ) ကို စစ်ဆေးပြီး သင့် dev server ကို စတင်ပေးတာ မဟုတ်ပါ။</p>
+      <p>Web mode က live စာမျက်နှာ လိုအပ်ပါတယ် — screenshot မှာ တိုင်းတာစရာ DOM မရှိပါ။ URL များ (localhost ဒါမှမဟုတ် deploy လုပ်ထားတာ) ကို စစ်ဆေးပြီး သင့် dev server ကို စတင်ပေးတာ မဟုတ်ပါ။ Flutter mode က ခြွင်းချက်ပါ — <code>shotverdict flutter &lt;dir&gt;</code> က golden PNG တွေနဲ့ semantics-tree export ကို တိုင်းတာပါတယ်။ <a href="#flutter">Flutter</a> ကို ကြည့်ပါ။</p>
     </details>
     <details>
       <summary>ဘယ် browser တွေ သုံးလဲ?</summary>
@@ -1422,8 +1762,12 @@ jobs:
       <p>MCP server က request တွေကို တစ်ခုချင်းစီ ကိုင်တွယ်ပါတယ်။ ရှည်လျားတဲ့ စစ်ဆေးမှုတစ်ခုက ပြီးတဲ့အထိ နောက် request တွေကို နှောင့်နှေးစေပါတယ်။</p>
     </details>
     <details>
+      <summary>Flutter mode က ဘာတွေကို မစစ်လဲ?</summary>
+      <p>Contrast, tofu-glyph နဲ့ line-clipping တွေက အဲဒီမှာ မ run ပါ — semantics export မှာ အရောင်နဲ့ font တွေ မပါပါ။ Text-overflow က စာအရှည် ခန့်မှန်းချက်ဖြစ်ပြီး text layout မဟုတ်ပါ။ ပြီးတော့ run နေတဲ့ app ကို မဟုတ်ဘဲ export ကို တိုင်းတာတာပါ — golden အဟောင်းတွေ ဒါမှမဟုတ် ပေါင်းထားတဲ့ semantics တွေက သူ မြင်နိုင်တာကို ကန့်သတ်ပါတယ်။ Dart exporter snippet ကို ဒီ project က တကယ့် Flutter SDK နဲ့ မ run ဖူးသေးပါ၊ သူရေးတဲ့ PNG/JSON format က test တွေ ဖုံးလွှမ်းထားတာပါ။</p>
+    </details>
+    <details>
       <summary>Roadmap မှာ ဘာရှိလဲ?</summary>
-      <p>V0.2 (ရှုပ်ထွေးသော အက္ခရာစနစ် စစ်ဆေးမှုများ၊ စာအရှည် ချဲ့စမ်းသပ်မှု၊ GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy ထောက်ပံ့မှု၊ false-clean INCOMPLETE guard) နှင့် V0.4 (Firefox/WebKit render များ၊ Storybook mode) ပြီးပါပြီ။ V1.0 — Flutter ထောက်ပံ့မှုပါ။</p>
+      <p>V0.2 (ရှုပ်ထွေးသော အက္ခရာစနစ် စစ်ဆေးမှုများ၊ စာအရှည် ချဲ့စမ်းသပ်မှု၊ GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy ထောက်ပံ့မှု၊ false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit render များ၊ Storybook mode) နှင့် V1.0 (Flutter golden + semantics) ပြီးပါပြီ။</p>
     </details>
 
     <h3>ဖွံ့ဖြိုးတိုးတက်ရေး</h3>
@@ -1431,14 +1775,14 @@ jobs:
 npx playwright install chromium
 npm run build
 npm test        # build လုပ်၊ fixture များကို local serve လုပ်၊ suite အပြည့်အစုံ run</code></pre>
-    <p>Fixture တွေက <code>fixtures/</code> (<code>broken-*.html</code>, <code>clean*.html</code>၊ <code>fixtures/storybook/</code> နှင့် <code>fixtures/storybook-v6/</code> ထဲက အတု Storybook များ) ထဲမှာ ရှိပါတယ်။ <code>test/</code> ထဲက test တွေက စစ်ဆေးမှုတိုင်း သူ့ ပျက်နေတဲ့ fixture ကို ဖမ်းမိပြီး သန့်ရှင်းတာတွေမှာ တိတ်နေကြောင်း သက်သေပြပြီး၊ Firefox/WebKit launch ဖြစ်ရင် တကယ် run ပါတယ်။ ဒီ documentation site က <code>docs/</code> ထဲက plain HTML/CSS/JS ပါ — build step သုည၊ ပြင်ပ CDN ဒါမှမဟုတ် font သုည — ပြီးတော့ English နဲ့ မြန်မာ နှစ်မျိုးလုံးမှာ ShotVerdict နဲ့ပဲ စစ်ဆေးထားပါတယ်။</p>
+    <p>Fixture တွေက <code>fixtures/</code> (<code>broken-*.html</code>, <code>clean*.html</code>၊ <code>fixtures/storybook/</code> နှင့် <code>fixtures/storybook-v6/</code> ထဲက အတု Storybook များ၊ Flutter golden/semantics တွေကို test တွေထဲမှာ သန့်ရှင်းတာရော ပျက်တာရော generate လုပ်ပါတယ်) ထဲမှာ ရှိပါတယ်။ <code>test/</code> ထဲက test တွေက စစ်ဆေးမှုတိုင်း သူ့ ပျက်နေတဲ့ fixture ကို ဖမ်းမိပြီး သန့်ရှင်းတာတွေမှာ တိတ်နေကြောင်း သက်သေပြပြီး၊ Firefox/WebKit launch ဖြစ်ရင် တကယ် run ပါတယ်။ ဒီ documentation site က <code>docs/</code> ထဲက plain HTML/CSS/JS ပါ — build step သုည၊ ပြင်ပ CDN ဒါမှမဟုတ် font သုည — ပြီးတော့ English နဲ့ မြန်မာ နှစ်မျိုးလုံးမှာ ShotVerdict နဲ့ပဲ စစ်ဆေးထားပါတယ်။</p>
   </section>
   </main>
 </div>
 
 <footer>
   <div class="footer-inner" data-lang-panel="en">
-    <p><strong>ShotVerdict v0.4.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v1.0.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
@@ -1447,7 +1791,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
     </nav>
   </div>
   <div class="footer-inner" data-lang-panel="mm" lang="my" hidden>
-    <p><strong>ShotVerdict v0.4.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <p><strong>ShotVerdict v1.0.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
     <nav class="footer-links" aria-label="အောက်ခြေ">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

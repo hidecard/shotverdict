@@ -33,6 +33,8 @@ const CHECK_DESCRIPTIONS: Record<CheckId, string> = {
   'tofu-glyph': 'Complex-script characters render as tofu boxes because no font in the stack has the glyph.',
   'line-clipping': 'Stacked marks are taller than the line box and get clipped or collide.',
   'console-error': 'A console error or uncaught exception occurred during page load.',
+  'missing-label': 'A tappable Flutter semantics node has no label, text, hint or tooltip for assistive technology.',
+  'blank-image': 'A Flutter golden image is blank or near-blank (one dominant colour), so the screen rendered nothing.',
 };
 
 const DEFAULT_LEVEL: Record<CheckId, 'error' | 'warning'> = {
@@ -47,6 +49,8 @@ const DEFAULT_LEVEL: Record<CheckId, 'error' | 'warning'> = {
   'tofu-glyph': 'error',
   'line-clipping': 'warning',
   'console-error': 'warning',
+  'missing-label': 'error',
+  'blank-image': 'error',
 };
 
 function sarifLevel(severity: Severity): 'error' | 'warning' | 'note' {
@@ -141,6 +145,7 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
               target: result.target,
               browser: result.browser || 'chromium',
               ...(result.storybook ? { storybook: result.storybook } : {}),
+              ...(result.flutter ? { flutter: result.flutter } : {}),
               routes: result.summary.routes,
               renders: result.summary.renders,
               errors: result.summary.errors,

@@ -86,6 +86,14 @@ export function probe(options: ProbeOptions): RawFinding[] {
     if (rect.width <= 0 || rect.height <= 0) return false;
     let node: Element | null = el;
     while (node && node !== document.documentElement) {
+      // Content of a closed <details> is hidden, but Chromium still
+      // gives it geometry (overlapping the summaries around it), so
+      // geometry alone would report phantom overlaps. Only the
+      // <summary> (and its descendants) stay visible.
+      if (node.tagName === 'DETAILS' && !(node as HTMLDetailsElement).open) {
+        const summary = node.querySelector(':scope > summary');
+        if (!summary || !summary.contains(el)) return false;
+      }
       const style = getComputedStyle(node);
       if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') {
         return false;

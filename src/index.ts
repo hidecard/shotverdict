@@ -1,5 +1,9 @@
 export { runChecks, launchBrowser, engineStatuses, engineInstalled, engineInstallCommand } from './runner';
 export type { EngineStatus } from './runner';
+export { runFlutterChecks, parseSemantics, checkSemantics, checkGoldenImage, estimateTextWidthPx, isTappable, FLUTTER_MIN_TAP_TARGET, BLANK_DOMINANT_PERCENT, NEAR_BLANK_DOMINANT_PERCENT, TEXT_FIT_DEFAULT_FONT_SIZE, TEXT_FIT_WARN_RATIO, TEXT_FIT_ERROR_RATIO } from './flutter';
+export type { SemanticsNode, SemanticsFile, FlutterOptions } from './flutter';
+export { decodePng, encodePng, pngStats, annotatePng } from './png';
+export type { DecodedPng, PngStats } from './png';
 export { discoverStories, parseStorybookIndex, storybookBaseUrl, DEFAULT_MAX_STORIES } from './storybook';
 export type { StoryEntry, StorybookDiscovery, DiscoverOptions } from './storybook';
 export type { RunOptions } from './runner';

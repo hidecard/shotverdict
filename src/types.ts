@@ -22,6 +22,19 @@ export interface CheckTarget {
   story?: boolean;
 }
 
+export interface FlutterInfo {
+  /** Directory the goldens were read from, as given by the user. */
+  dir: string;
+  /** Golden PNGs found (each becomes one render). */
+  goldens: number;
+  /** Goldens with a sibling <name>.semantics.json (full semantics checks). */
+  withSemantics: number;
+  /** Goldens without one (only the blank-image check ran for them). */
+  withoutSemantics: number;
+  /** <name>.semantics.json files with no sibling <name>.png (INCOMPLETE). */
+  orphanSemantics: number;
+}
+
 export interface StorybookInfo {
   /** Storybook base URL the stories were discovered from. */
   url: string;
@@ -44,7 +57,9 @@ export type CheckId =
   | 'stretched-image'
   | 'tofu-glyph'
   | 'line-clipping'
-  | 'console-error';
+  | 'console-error'
+  | 'missing-label'
+  | 'blank-image';
 
 export interface Viewport {
   name: string;
@@ -107,10 +122,15 @@ export interface RenderResult {
 
 export interface RunResult {
   target: string;
-  /** Browser engine the renders ran in. */
-  browser: BrowserEngine;
+  /**
+   * Browser engine the renders ran in, or "flutter" when the renders
+   * are Flutter golden screenshots + semantics (no browser involved).
+   */
+  browser: BrowserEngine | 'flutter';
   /** Set in Storybook mode: discovery source and story counts. */
   storybook?: StorybookInfo;
+  /** Set in Flutter mode: golden/semantics counts. */
+  flutter?: FlutterInfo;
   generatedAt: string;
   renders: RenderResult[];
   findings: Finding[];
@@ -194,4 +214,6 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   'tofu-glyph': 'Missing glyph (tofu box)',
   'line-clipping': 'Stacked marks clipped by line-height',
   'console-error': 'Console error during load',
+  'missing-label': 'Tappable element has no label',
+  'blank-image': 'Golden image is blank or near-blank',
 };

@@ -3,12 +3,13 @@ import * as path from 'path';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
 import { applyBaseline, loadBaselineFile, writeBaselineFile } from './baseline';
 import { loadConfigFile, parseBrowserEngine, parseExpandPercent, parseFailOn, parseMaxStories, parseViewportFlag, resolveOptions } from './config';
+import { runFlutterChecks } from './flutter';
 import { runMcpServer } from './mcp';
 import { runChecks } from './runner';
 import { discoverStories } from './storybook';
 import { terminalSummary, writeReport } from './report';
 import { writeSarifFile } from './sarif';
-import type { BrowserEngine, CheckTarget, StorybookInfo, Theme, Viewport } from './types';
+import type { BrowserEngine, CheckTarget, RunResult, StorybookInfo, Theme, Viewport } from './types';
 
 function help(): string {
   return `${PRODUCT_NAME} v${VERSION} — visual QA for AI-built apps.
@@ -17,6 +18,9 @@ Phone + desktop, light + dark. Evidence, not opinions.
 Usage:
   ${CLI_NAME} check <url> [options]
   ${CLI_NAME} check [options]          (URL/routes from ${CONFIG_FILE})
+  ${CLI_NAME} flutter <dir> [options]  Check Flutter golden screenshots +
+                                       semantics exports in a directory
+                                       (no browser, no Flutter SDK needed)
   ${CLI_NAME} doctor [--config <path>] Report Node/Playwright version and
                                        which browser engines (chromium,
                                        firefox, webkit) are installed and
@@ -66,13 +70,32 @@ Options:
                       (default 50); truncation is reported, never silent
   --no-screenshots    Skip annotated screenshot crops (faster)
   --help              Show this help
+
+Flutter mode (${CLI_NAME} flutter <dir>):
+  Reads <name>.png goldens recursively from <dir>, each with an
+  optional sibling <name>.semantics.json:
+    { "name": "Home", "theme": "light", "width": 390, "height": 844,
+      "devicePixelRatio": 3,
+      "nodes": [{ "label": "Save", "text": "Save",
+                  "rect": { "x": 16, "y": 700, "width": 358, "height": 48 },
+                  "flags": ["isButton", "hasTapAction"] }] }
+  Rects are logical pixels. <name>.dark.png / <name>.light.png set the
+  theme from the file name. Checks: tap targets <44x44, overlapping
+  tappable nodes, missing labels on tappable nodes, estimated text
+  overflow (length heuristic), blank/near-blank goldens. A golden
+  without semantics gets the blank-image check only and is reported
+  as such. Options: --out, --config (severityOverrides/failOn/
+  outputDir/baseline/sarif), --fail-on, --baseline, --write-baseline,
+  --sarif, --no-screenshots. Same report/evidence/exit codes as check.
   --version           Show version
 
 Checks: horizontal overflow, clipped text, text overflowing button/card,
 WCAG AA contrast per theme, tap targets <44x44 on phone, overlapping
 interactive elements, broken/stretched images, tofu/missing glyphs and
 line-height clipping for complex scripts (Myanmar, Thai, Khmer, Lao,
-Arabic, Devanagari, Ethiopic), console errors.
+Arabic, Devanagari, Ethiopic), console errors. Flutter mode: tap
+targets, tappable overlap, missing labels, estimated text overflow,
+blank/near-blank goldens.
 
 Outputs: terminal summary, <out>/report.html, <out>/evidence.json,
 <out>/screenshots/*.png (annotated crops).
@@ -80,7 +103,9 @@ Outputs: terminal summary, <out>/report.html, <out>/evidence.json,
 Exit codes: 0 = no findings at/above --fail-on level, 1 = findings found,
 2 = usage or runtime error, including a render marked INCOMPLETE because
 the loaded page looked like a block/error/intercept page, not the app
-(no title, very few elements, tiny text) — never reported as clean.
+(no title, very few elements, tiny text), or a Flutter golden that could
+not be decoded / whose semantics file is malformed or has no PNG —
+never reported as clean.
 
 Config (${CONFIG_FILE}):
   {
@@ -193,6 +218,163 @@ function parseArgs(argv: string[]): CliArgs {
   return args;
 }
 
+interface FinishOptions {
+  outputDir: string;
+  baseline?: string;
+  writeBaseline?: string;
+  sarif?: string;
+  failOn: 'error' | 'warn' | 'never';
+  /** Advice printed when renders are INCOMPLETE (exit 2). */
+  incompleteAdvice: (count: number) => string;
+}
+
+/**
+ * Shared tail of `check` and `flutter`: baseline handling, SARIF,
+ * report + terminal summary, and the exit-code rules (0 pass,
+ * 1 findings at/above --fail-on, 2 INCOMPLETE / nothing loaded).
+ */
+function finishRun(result: RunResult, options: FinishOptions): number {
+  const loadFailures = result.renders.filter((r) => r.loadError);
+  const allLoadFailed = loadFailures.length === result.renders.length && result.renders.length > 0;
+  const incompleteRenders = result.renders.filter((r) => r.incomplete);
+  // A baseline recorded from a block page (or a partially checked run)
+  // would hide real findings later; never write one from such a run.
+  const cannotBaseline = allLoadFailed || incompleteRenders.length > 0;
+
+  // Baseline: write mode records the current findings and passes;
+  // compare mode partitions findings into new vs baselined, and only
+  // new findings decide the exit code below.
+  let staleBaselineCount = 0;
+  if (options.writeBaseline && !cannotBaseline) {
+    writeBaselineFile(result.findings, options.writeBaseline);
+    for (const finding of result.findings) finding.baselined = true;
+  } else if (options.baseline) {
+    staleBaselineCount = applyBaseline(result.findings, loadBaselineFile(options.baseline)).staleCount;
+  }
+  const sarifFile = options.sarif ? writeSarifFile(result, options.sarif) : undefined;
+
+  const summaryOptions = {
+    baselineFile: options.baseline && !options.writeBaseline ? path.resolve(options.baseline) : undefined,
+    wroteBaselineFile:
+      options.writeBaseline && !cannotBaseline ? path.resolve(options.writeBaseline) : undefined,
+    staleBaselineCount,
+    sarifFile,
+  };
+  writeReport(result, options.outputDir, summaryOptions);
+  console.log(terminalSummary(result, options.outputDir, summaryOptions));
+
+  if (incompleteRenders.length > 0) {
+    console.error(options.incompleteAdvice(incompleteRenders.length));
+    return 2;
+  }
+  if (allLoadFailed) {
+    console.error('Every render failed to load. Is the server running and the URL reachable?');
+    return 2;
+  }
+  if (options.writeBaseline) return 0;
+  if (options.failOn === 'never') return 0;
+  const counted = options.baseline ? result.findings.filter((f) => !f.baselined) : result.findings;
+  if (counted.some((f) => f.severity === 'error')) return 1;
+  if (options.failOn === 'warn' && counted.some((f) => f.severity === 'warn')) return 1;
+  return 0;
+}
+
+interface FlutterCliArgs {
+  dir?: string;
+  configPath?: string;
+  out?: string;
+  failOn?: 'error' | 'warn' | 'never';
+  baseline?: string;
+  writeBaseline?: string;
+  sarif?: string;
+  screenshots: boolean;
+}
+
+function parseFlutterArgs(argv: string[]): FlutterCliArgs {
+  const args: FlutterCliArgs = { screenshots: true };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    const next = (): string => {
+      const value = argv[++i];
+      if (value === undefined) throw new Error(`Missing value for ${arg}.`);
+      return value;
+    };
+    switch (arg) {
+      case '--config':
+        args.configPath = next();
+        break;
+      case '--out':
+        args.out = next();
+        break;
+      case '--fail-on':
+        args.failOn = parseFailOn(next(), '--fail-on');
+        break;
+      case '--baseline':
+        args.baseline = next();
+        break;
+      case '--write-baseline':
+        args.writeBaseline = next();
+        break;
+      case '--sarif':
+        args.sarif = next();
+        break;
+      case '--no-screenshots':
+        args.screenshots = false;
+        break;
+      default:
+        if (arg.startsWith('-')) {
+          throw new Error(
+            `Unknown option for flutter: ${arg}. Flutter mode takes a goldens directory plus ` +
+              '--out/--config/--fail-on/--baseline/--write-baseline/--sarif/--no-screenshots. Run with --help.'
+          );
+        }
+        if (args.dir) throw new Error(`Unexpected extra argument: ${arg}.`);
+        args.dir = arg;
+    }
+  }
+  if (!args.dir) {
+    throw new Error(
+      `Missing goldens directory. Usage: ${CLI_NAME} flutter <dir> ` +
+        '(the folder holding <name>.png goldens and optional <name>.semantics.json files).'
+    );
+  }
+  return args;
+}
+
+async function runFlutterCommand(rest: string[]): Promise<number> {
+  if (rest.includes('--help') || rest.includes('-h')) {
+    console.log(help());
+    return 0;
+  }
+  const args = parseFlutterArgs(rest);
+  const dir = args.dir as string;
+  // Config contributes the mode-neutral keys only (severityOverrides,
+  // failOn, outputDir, baseline, sarif); web keys are ignored here.
+  const config = loadConfigFile(args.configPath);
+  const outputDir = path.resolve(args.out || config.outputDir || 'shotverdict-report');
+  const result = await runFlutterChecks(dir, {
+    severityOverrides: config.severityOverrides || {},
+    screenshotDir: args.screenshots ? path.join(outputDir, 'screenshots') : undefined,
+    excludeDir: outputDir,
+  });
+  return finishRun(result, {
+    outputDir,
+    baseline: args.baseline !== undefined ? args.baseline : config.baseline,
+    writeBaseline: args.writeBaseline !== undefined ? args.writeBaseline : config.writeBaseline,
+    sarif: args.sarif !== undefined ? args.sarif : config.sarif,
+    failOn:
+      args.failOn !== undefined
+        ? args.failOn
+        : config.failOn !== undefined
+          ? parseFailOn(config.failOn, '"failOn" in config')
+          : 'error',
+    incompleteAdvice: (count) =>
+      `${count} golden(s) INCOMPLETE: a PNG could not be decoded, a semantics file is ` +
+      'malformed, or a semantics file has no sibling PNG, so those screens were not ' +
+      'checked and are not clean. Fix the export and re-run.',
+  });
+}
+
 async function main(argv: string[]): Promise<number> {
   const [command, ...rest] = argv;
   if (!command || command === '--help' || command === '-h' || command === 'help') {
@@ -251,6 +433,9 @@ async function main(argv: string[]): Promise<number> {
     );
     console.log(`  Proxy: ${doctor.proxy || 'none (direct)'}`);
     return engines.chromium && engines.chromium.ok ? 0 : 2;
+  }
+  if (command === 'flutter') {
+    return runFlutterCommand(rest);
   }
   if (command !== 'check') {
     console.error(`Unknown command: ${command}\n\n${help()}`);
@@ -317,60 +502,17 @@ async function main(argv: string[]): Promise<number> {
     screenshotDir: args.screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
 
-  const loadFailures = result.renders.filter((r) => r.loadError);
-  const allLoadFailed = loadFailures.length === result.renders.length && result.renders.length > 0;
-  const incompleteRenders = result.renders.filter((r) => r.incomplete);
-  // A baseline recorded from a block page (or a partially checked run)
-  // would hide real findings later; never write one from such a run.
-  const cannotBaseline = allLoadFailed || incompleteRenders.length > 0;
-
-  // Baseline: write mode records the current findings and passes;
-  // compare mode partitions findings into new vs baselined, and only
-  // new findings decide the exit code below.
-  let staleBaselineCount = 0;
-  if (options.writeBaseline && !cannotBaseline) {
-    writeBaselineFile(result.findings, options.writeBaseline);
-    for (const finding of result.findings) finding.baselined = true;
-  } else if (options.baseline) {
-    staleBaselineCount = applyBaseline(result.findings, loadBaselineFile(options.baseline)).staleCount;
-  }
-  const sarifFile = options.sarif ? writeSarifFile(result, options.sarif) : undefined;
-
-  writeReport(result, outputDir, {
-    baselineFile: options.baseline && !options.writeBaseline ? path.resolve(options.baseline) : undefined,
-    wroteBaselineFile:
-      options.writeBaseline && !cannotBaseline ? path.resolve(options.writeBaseline) : undefined,
-    staleBaselineCount,
-    sarifFile,
+  return finishRun(result, {
+    outputDir,
+    baseline: options.baseline,
+    writeBaseline: options.writeBaseline,
+    sarif: options.sarif,
+    failOn: options.failOn,
+    incompleteAdvice: (count) =>
+      `${count} render(s) INCOMPLETE: the loaded page looked like a ` +
+      'block/error/intercept page, not the app, so it was not checked and is not clean. ' +
+      'Check the URL, network/proxy (--proxy / HTTPS_PROXY) or access restrictions, then re-run.',
   });
-  console.log(
-    terminalSummary(result, outputDir, {
-      baselineFile: options.baseline && !options.writeBaseline ? path.resolve(options.baseline) : undefined,
-      wroteBaselineFile:
-        options.writeBaseline && !cannotBaseline ? path.resolve(options.writeBaseline) : undefined,
-      staleBaselineCount,
-      sarifFile,
-    })
-  );
-
-  if (incompleteRenders.length > 0) {
-    console.error(
-      `${incompleteRenders.length} render(s) INCOMPLETE: the loaded page looked like a ` +
-        'block/error/intercept page, not the app, so it was not checked and is not clean. ' +
-        'Check the URL, network/proxy (--proxy / HTTPS_PROXY) or access restrictions, then re-run.'
-    );
-    return 2;
-  }
-  if (allLoadFailed) {
-    console.error('Every render failed to load. Is the server running and the URL reachable?');
-    return 2;
-  }
-  if (options.writeBaseline) return 0;
-  if (options.failOn === 'never') return 0;
-  const counted = options.baseline ? result.findings.filter((f) => !f.baselined) : result.findings;
-  if (counted.some((f) => f.severity === 'error')) return 1;
-  if (options.failOn === 'warn' && counted.some((f) => f.severity === 'warn')) return 1;
-  return 0;
 }
 
 main(process.argv.slice(2))

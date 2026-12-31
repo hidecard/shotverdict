@@ -27,13 +27,31 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
   const lines: string[] = [];
   const { summary } = result;
   const expansion = result.renders.find((r) => r.expansionPercent)?.expansionPercent;
-  lines.push(
-    `${PRODUCT_NAME} checked ${summary.routes} route(s) x ${summary.renders} render(s) ` +
-      `in ${result.browser || 'chromium'} ` +
-      `(phone/desktop x light/dark by default` +
-      (expansion ? `, plus +${expansion}% text-expansion renders` : '') +
-      `).`
-  );
+  if (result.flutter) {
+    lines.push(
+      `${PRODUCT_NAME} checked ${result.flutter.goldens} Flutter golden(s) ` +
+        `(${summary.renders} render(s)) from ${result.flutter.dir} ` +
+        `(golden PNG + semantics tree, no browser).`
+    );
+    lines.push(
+      `  Flutter: ${result.flutter.withSemantics} golden(s) with semantics, ` +
+        `${result.flutter.withoutSemantics} without` +
+        (result.flutter.withoutSemantics
+          ? ' (only the blank-image check ran for those — export <name>.semantics.json beside each PNG for the full checks)'
+          : '') +
+        (result.flutter.orphanSemantics
+          ? `; ${result.flutter.orphanSemantics} semantics file(s) have no golden PNG (INCOMPLETE).`
+          : '.')
+    );
+  } else {
+    lines.push(
+      `${PRODUCT_NAME} checked ${summary.routes} route(s) x ${summary.renders} render(s) ` +
+        `in ${result.browser || 'chromium'} ` +
+        `(phone/desktop x light/dark by default` +
+        (expansion ? `, plus +${expansion}% text-expansion renders` : '') +
+        `).`
+    );
+  }
   if (result.storybook) {
     const sb = result.storybook;
     lines.push(
@@ -109,7 +127,9 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
   const failingErrors = options.baselineFile || options.wroteBaselineFile ? newErrors : summary.errors;
   lines.push(
     incomplete > 0
-      ? `Result: INCOMPLETE (${incomplete} render(s) looked like a block/error/intercept page, not the app — not checked, not clean)`
+      ? result.flutter
+        ? `Result: INCOMPLETE (${incomplete} golden(s) could not be checked — undecodable PNG, malformed semantics, or semantics without a PNG; not clean)`
+        : `Result: INCOMPLETE (${incomplete} render(s) looked like a block/error/intercept page, not the app — not checked, not clean)`
       : options.wroteBaselineFile
         ? 'Result: PASS (baseline recorded; no findings counted against this run)'
         : failingErrors > 0
@@ -212,12 +232,12 @@ export function htmlReport(result: RunResult): string {
 </head>
 <body>
 <h1>${PRODUCT_NAME} report</h1>
-<p class="sub">Target: ${escapeHtml(result.target)} &middot; Browser: ${escapeHtml(result.browser || 'chromium')}${result.storybook ? ` &middot; Storybook: ${result.storybook.storiesChecked} of ${result.storybook.storiesDiscovered} stories (${escapeHtml(result.storybook.source)})${result.storybook.truncated ? ' — capped by --max-stories, the rest were NOT checked' : ''}` : ''} &middot; Generated ${escapeHtml(result.generatedAt)} &middot; ${PRODUCT_NAME} v${VERSION}</p>
+<p class="sub">Target: ${escapeHtml(result.target)} &middot; ${result.flutter ? `Source: Flutter goldens + semantics (${result.flutter.withSemantics} of ${result.flutter.goldens} with semantics${result.flutter.withoutSemantics ? `, ${result.flutter.withoutSemantics} blank-image only` : ''})` : `Browser: ${escapeHtml(result.browser || 'chromium')}`}${result.storybook ? ` &middot; Storybook: ${result.storybook.storiesChecked} of ${result.storybook.storiesDiscovered} stories (${escapeHtml(result.storybook.source)})${result.storybook.truncated ? ' — capped by --max-stories, the rest were NOT checked' : ''}` : ''} &middot; Generated ${escapeHtml(result.generatedAt)} &middot; ${PRODUCT_NAME} v${VERSION}</p>
 <div class="counts">
   <div class="count"><b>${summary.errors}</b>errors</div>
   <div class="count"><b>${summary.warnings}</b>warnings</div>
   <div class="count"><b>${summary.renders}</b>renders</div>
-  <div class="count"><b>${summary.routes}</b>routes</div>${summary.incomplete ? `
+  <div class="count"><b>${summary.routes}</b>${result.flutter ? 'goldens' : 'routes'}</div>${summary.incomplete ? `
   <div class="count"><b>${summary.incomplete}</b>incomplete (not checked)</div>` : ''}
 </div>
 ${sections.join('\n')}
@@ -249,6 +269,7 @@ export function writeReport(
     target: result.target,
     browser: result.browser || 'chromium',
     ...(result.storybook ? { storybook: result.storybook } : {}),
+    ...(result.flutter ? { flutter: result.flutter } : {}),
     summary: result.summary,
     renders: result.renders.map((r) => ({
       route: r.route,

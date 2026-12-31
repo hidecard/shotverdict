@@ -76,11 +76,12 @@ test('clean fixtures stay silent across the full 4-render matrix', async () => {
       `${server.baseUrl}/clean.html`,
       `${server.baseUrl}/clean-2.html`,
       `${server.baseUrl}/clean-myanmar.html`,
+      `${server.baseUrl}/clean-details.html`,
     ],
     viewports: [PHONE, DESKTOP],
     themes: ['light', 'dark'],
   });
-  assert.equal(result.renders.length, 12);
+  assert.equal(result.renders.length, 16);
   assert.deepEqual(
     result.findings.map((f) => `${f.route} ${f.viewport.name}/${f.theme} ${f.check} ${f.selector}: ${f.message}`),
     []
