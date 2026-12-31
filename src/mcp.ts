@@ -4,7 +4,7 @@ import { suggestFix } from './fixes';
 import { computeSecuritySummary } from './security';
 import * as fs from 'fs';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
-import { findConfigFile, loadConfigFile, parseBrowserEngine, parseFontScale, parseMaxStories, parseNetworkPolicyName, parseScenarios, parseSecurityProfile, parseStressScripts, parseViewportFlag, resolveOptions } from './config';
+import { findConfigFile, loadConfigFile, parseBrowserEngine, parseFontScale, parseMaxStories, parseNetworkPolicyName, parseReducedMotion, parseScenarios, parseSecurityProfile, parseStressScripts, parseViewportFlag, resolveOptions } from './config';
 import { assertUrlAllowed } from './network';
 import { resolveProxy } from './proxy';
 import { writeReport } from './report';
@@ -46,7 +46,8 @@ export const MCP_TOOLS = [
       'Run ShotVerdict visual QA on a running web app: renders phone (390x844) + desktop (1280x800) ' +
       'in light + dark, checks overflow, clipped/overflowing text, WCAG AA contrast, tap targets, ' +
       'overlap, broken/stretched images, no visible focus indicator when tabbing (focus-visible), ' +
-      'tofu glyphs, line-height clipping and console errors, plus ' +
+      'tofu glyphs, line-height clipping and console errors, plus (with reducedMotion: true) ' +
+      'prefers-reduced-motion: reduce renders flagging animations/transitions/smooth scrolling that still run, plus ' +
       'once-per-route PASSIVE security checks (response headers incl. Permissions-Policy/COOP/CORP, ' +
       'mixed content, insecure forms, target=_blank without noopener, inline handlers/javascript: URLs, ' +
       'cookie flags, SRI on external script/stylesheet, Cache-Control on sensitive routes). ' +
@@ -117,6 +118,7 @@ export const MCP_TOOLS = [
           },
         },
         stressScripts: { type: 'boolean', description: 'Also render with visible text replaced by Arabic (dir=rtl) and Devanagari sample text at similar length (script-stress renders labelled stressScript; sample is a stress fixture, not a translation).' },
+        reducedMotion: { type: 'boolean', description: 'Also render with prefers-reduced-motion: reduce emulated before navigation and flag animations, transitions and smooth scrolling that still run (reduced-motion check, warn; renders/findings labelled reducedMotion; durations <=50ms count as instant).' },
       },
     },
   },
@@ -278,6 +280,10 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
       args.stressScripts === undefined
         ? undefined
         : parseStressScripts(args.stressScripts, '"stressScripts"'),
+    reducedMotion:
+      args.reducedMotion === undefined
+        ? undefined
+        : parseReducedMotion(args.reducedMotion, '"reducedMotion"'),
   });
   const outputDir = path.resolve(options.outputDir);
 
@@ -311,6 +317,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     networkPolicy: options.networkPolicy,
     scenarios: options.scenarios,
     stressScripts: options.stressScripts,
+    reducedMotion: options.reducedMotion,
     screenshotDir: screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
 
@@ -342,6 +349,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
       theme: r.theme,
       ...(r.scenario ? { scenario: r.scenario } : {}),
       ...(r.stressScript ? { stressScript: r.stressScript } : {}),
+      ...(r.reducedMotion ? { reducedMotion: true } : {}),
       reason: r.incomplete,
     }));
   const newFindings = result.findings.filter((f) => !f.baselined);
@@ -369,6 +377,8 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     securityOnly: result.securityOnly,
     networkPolicy: result.networkPolicy,
     externalResources: result.externalResources,
+    networkInventory: result.networkInventory,
+    network: result.summary.network,
     securitySummary: result.summary.securitySummary,
     newErrors,
     newWarnings,
@@ -386,6 +396,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
       ...(f.fontScale ? { fontScale: f.fontScale } : {}),
       ...(f.scenario ? { scenario: f.scenario } : {}),
       ...(f.stressScript ? { stressScript: f.stressScript } : {}),
+      ...(f.reducedMotion ? { reducedMotion: true } : {}),
       selector: f.selector,
       ...(f.confidence ? { confidence: f.confidence } : {}),
       ...(f.source ? { source: f.source } : {}),
@@ -488,8 +499,17 @@ export function mcpSecuritySummary(args: Record<string, unknown>): Record<string
     args.externalResources !== undefined ? args.externalResources : evidence?.externalResources;
   const externalResources = (Array.isArray(externalRaw) ? externalRaw : []) as RouteExternalResources[];
   const summary = computeSecuritySummary(findings, externalResources);
+  const networkInventory = Array.isArray(evidence?.networkInventory)
+    ? evidence.networkInventory
+    : undefined;
+  const networkSummary =
+    evidence && typeof evidence.summary === 'object' && evidence.summary !== null
+      ? (evidence.summary as Record<string, unknown>).network
+      : undefined;
   return {
     securitySummary: summary,
+    ...(networkInventory ? { networkInventory } : {}),
+    ...(networkSummary ? { network: networkSummary } : {}),
     thirdPartyRisk: summary.thirdPartyRisk,
     scope:
       'Passive security only (main-document headers, cookie flags, rendered DOM) — not a pentest. ' +
@@ -542,6 +562,7 @@ export function mcpDiffBaseline(args: Record<string, unknown>): Record<string, u
     ...(f.fontScale ? { fontScale: f.fontScale } : {}),
     ...(f.scenario ? { scenario: f.scenario } : {}),
     ...(f.stressScript ? { stressScript: f.stressScript } : {}),
+    ...(f.reducedMotion ? { reducedMotion: true } : {}),
     selector: f.selector,
     message: f.message,
   });

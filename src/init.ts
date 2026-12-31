@@ -55,6 +55,7 @@ export function initConfig(url: string): string {
     // checks) go in "scenarios" — see README; empty = base renders.
     scenarios: [],
     stressScripts: false,
+    reducedMotion: false,
     failOn: 'error',
     outputDir: DEFAULT_REPORT_DIR,
   };
@@ -87,6 +88,7 @@ jobs:
           security-profile: balanced
           # network-policy: public-only   # for public staging URLs; blocks localhost/private targets
           # security-only: 'true'         # passive security checks only, one render per route
+          # reduced-motion: 'true'        # also flag motion still running under prefers-reduced-motion: reduce
           sarif: shotverdict.sarif
           fail-on: error
 
@@ -119,7 +121,7 @@ export function runInit(
   };
 
   writeFile(CONFIG_FILE, initConfig(url));
-  writeFile('.github/workflows/shotverdict.yml', initWorkflow(url));
+  writeFile(path.join('.github', 'workflows', 'shotverdict.yml'), initWorkflow(url));
 
   // .gitignore: append the report dir once; never rewrite the file.
   const gitignorePath = path.join(cwd, '.gitignore');

@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { chromium, firefox, webkit } from 'playwright';
-import type { Browser, BrowserType, Page } from 'playwright';
+import type { Browser, BrowserType, Page, Request } from 'playwright';
 import { expandText } from './expand';
 import { attachSuggestedFix } from './fixes';
 import { parseScenarios } from './config';
@@ -14,6 +14,8 @@ import type { PageShape } from './guard';
 import { assertUrlAllowed, networkBlockReason, resolveNetworkPolicy } from './network';
 import type { ResolvedNetworkPolicy } from './network';
 import { probe } from './probe';
+import { reducedMotionProbe } from './motion';
+import { classifyRequest, summarizeNetworkInventory, summarizeRouteNetwork } from './network-inventory';
 import {
   checkCookies,
   checkResponseHeaders,
@@ -34,7 +36,9 @@ import type {
   ExternalResource,
   IgnoreRule,
   NetworkPolicyName,
+  NetworkRequestRecord,
   RouteExternalResources,
+  RouteNetworkInventory,
   Scenario,
   SecurityProfile,
   StressScript,
@@ -117,6 +121,14 @@ export interface RunOptions {
    * security-only mode.
    */
   stressScripts?: boolean;
+  /**
+   * Add prefers-reduced-motion: reduce renders per viewport/theme
+   * (labelled reducedMotion) running only the reduced-motion check:
+   * animations/transitions/smooth scrolling that still run under the
+   * preference. Emulated at context level, before navigation, so
+   * load-time matchMedia checks see it. Ignored in security-only mode.
+   */
+  reducedMotion?: boolean;
   onProgress?: (message: string) => void;
 }
 
@@ -353,7 +365,8 @@ async function annotatedScreenshot(
     (finding.expansionPercent ? '-expand' + finding.expansionPercent : '') +
     (finding.fontScale ? '-font' + finding.fontScale : '') +
     (finding.scenario ? '-scenario-' + slugify(finding.scenario) : '') +
-    (finding.stressScript ? '-stress-' + finding.stressScript : '') + '-' +
+    (finding.stressScript ? '-stress-' + finding.stressScript : '') +
+    (finding.reducedMotion ? '-reduced-motion' : '') + '-' +
     finding.check + '-' + index + '.png';
   const filePath = path.join(screenshotDir, fileName);
   try {
@@ -521,6 +534,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   // query) would otherwise repeat identical header warnings per story.
   const seenResponseFindings = new Set<string>();
   const externalResources: RouteExternalResources[] = [];
+  const networkInventory: RouteNetworkInventory[] = [];
   let ignoredCount = 0;
   let findingSeq = 0;
   // Security-only: one render per route is enough (security findings
@@ -541,11 +555,13 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   // normal, expanded, font-scaled, expanded+font-scaled.
   const scenarios = securityOnly ? [] : parseScenarios(options.scenarios);
   const stressScripts = !securityOnly && Boolean(options.stressScripts);
+  const reducedMotion = !securityOnly && Boolean(options.reducedMotion);
   interface Pass {
     expand?: number;
     fontScale?: number;
     scenario?: Scenario;
     stressScript?: StressScript;
+    reducedMotion?: boolean;
   }
   const basePasses: Pass[] = [{ expand: undefined, fontScale: undefined }];
   if (expandPercent) basePasses.push({ expand: expandPercent, fontScale: undefined });
@@ -560,6 +576,10 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
       // they run once per route — on its first successful normal
       // render — instead of duplicating across the 4-render matrix.
       let securityEmitted = false;
+      // Network inventory is captured once per route, on its first
+      // successful normal render (same render the security checks
+      // use), so counts are per page load, not per render matrix.
+      let networkCaptured = false;
       // Scenario/stress passes are additional normal-text renders,
       // labelled, after the base passes (never combined with them).
       const passes: Pass[] = [
@@ -568,6 +588,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
           .filter((scenario) => scenarioApplies(scenario, target, routeName))
           .map((scenario) => ({ scenario })),
         ...(stressScripts ? STRESS_SCRIPTS.map((stressScript) => ({ stressScript })) : []),
+        ...(reducedMotion ? [{ reducedMotion: true }] : []),
       ];
       for (const viewport of viewports) {
         for (const theme of themes) {
@@ -576,19 +597,25 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
             const passFontScale = pass.fontScale;
             const passScenario = pass.scenario;
             const passStress = pass.stressScript;
+            const passReducedMotion = Boolean(pass.reducedMotion);
             // Console/security/focus run once, on the plain base
             // render — scenario/stress renders would duplicate them.
-            const isNormalPass = !passExpand && !passFontScale && !passScenario && !passStress;
+            const isNormalPass =
+              !passExpand && !passFontScale && !passScenario && !passStress && !passReducedMotion;
             options.onProgress?.(
               `Checking ${routeName || target} (${viewport.name} ${viewport.width}x${viewport.height}, ${theme}` +
                 (passExpand ? `, +${passExpand}% text expansion` : '') +
                 (passFontScale ? `, font scale ${passFontScale}%` : '') +
                 (passScenario ? `, scenario "${passScenario.name}"` : '') +
-                (passStress ? `, script stress ${passStress}` : '') + ')'
+                (passStress ? `, script stress ${passStress}` : '') +
+                (passReducedMotion ? ', reduced motion' : '') + ')'
             );
             const context = await browser.newContext({
               viewport: { width: viewport.width, height: viewport.height },
               colorScheme: theme,
+              // Emulate before navigation: CSS media queries and
+              // load-time matchMedia() checks must both see reduce.
+              ...(passReducedMotion ? { reducedMotion: 'reduce' as const } : {}),
               deviceScaleFactor: viewport.width <= 600 ? 2 : 1,
               // Proxy at context level as well as launch: Chromium
               // applies the bypass list (localhost / NO_PROXY) here;
@@ -616,6 +643,54 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
             page.on('pageerror', (err) => {
               consoleErrors.push(err.message);
             });
+            // Network inventory capture (first successful normal
+            // render per route only). Raw records are classified at
+            // commit time against the final document URL, so a
+            // redirect to another origin re-bases first/third-party.
+            const captureNetwork = isNormalPass && !networkCaptured;
+            interface RawRequest {
+              url: string;
+              method: string;
+              resourceType: string;
+              status?: number;
+              failure?: string;
+              responseBytes?: number;
+            }
+            const rawRequests = new Map<Request, RawRequest>();
+            const sizePromises: Array<Promise<void>> = [];
+            if (captureNetwork) {
+              page.on('request', (request) => {
+                rawRequests.set(request, {
+                  url: request.url(),
+                  method: request.method(),
+                  resourceType: request.resourceType(),
+                });
+              });
+              page.on('response', (response) => {
+                const record = rawRequests.get(response.request());
+                if (record) record.status = response.status();
+              });
+              page.on('requestfailed', (request) => {
+                const record = rawRequests.get(request);
+                if (record) {
+                  record.failure = request.failure()?.errorText || 'request failed';
+                }
+              });
+              page.on('requestfinished', (request) => {
+                const record = rawRequests.get(request);
+                if (!record) return;
+                sizePromises.push(
+                  request
+                    .sizes()
+                    .then((sizes) => {
+                      if (sizes.responseBodySize > 0) {
+                        record.responseBytes = sizes.responseBodySize;
+                      }
+                    })
+                    .catch(() => undefined)
+                );
+              });
+            }
             const render: RenderResult = {
               route: target,
               routeName,
@@ -625,6 +700,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
               fontScale: passFontScale,
               scenario: passScenario?.name,
               stressScript: passStress,
+              reducedMotion: passReducedMotion || undefined,
               findings: [],
             };
             try {
@@ -707,9 +783,30 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                   }
                   await autoScroll(page);
 
-                  const raw: RawFinding[] = securityOnly
-                    ? []
-                    : await page.evaluate(probe, { ignoreSelectors });
+                  let raw: RawFinding[] = [];
+                  if (passReducedMotion) {
+                    // Only the reduced-motion check runs in this
+                    // render; the layout checks already ran on the
+                    // base render and would only duplicate. Verify
+                    // the emulation applied — a clean result from a
+                    // render where reduce never took effect would be
+                    // a false pass.
+                    const emulated = await page
+                      .evaluate(
+                        () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                      )
+                      .catch(() => false);
+                    if (!emulated) {
+                      render.incomplete =
+                        'Reduced-motion emulation did not apply in this browser render ' +
+                        '(matchMedia("(prefers-reduced-motion: reduce)") is false), so the ' +
+                        'reduced-motion check was not run and this render is not clean.';
+                    } else if (overrides['reduced-motion'] !== 'off') {
+                      raw = await page.evaluate(reducedMotionProbe, { ignoreSelectors });
+                    }
+                  } else if (!securityOnly) {
+                    raw = await page.evaluate(probe, { ignoreSelectors });
+                  }
                   // Console errors (plan check 12), de-duplicated. Only in
                   // the normal render: the stress renders reload the
                   // same page and would report them again.
@@ -832,6 +929,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                       fontScale: passFontScale,
                       scenario: passScenario?.name,
                       stressScript: passStress,
+                      reducedMotion: passReducedMotion || undefined,
                     };
                     attachSuggestedFix(finding);
                     render.findings.push(finding);
@@ -848,6 +946,24 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                       const fileName = await annotatedScreenshot(page, toShoot[i], options.screenshotDir, i + 1);
                       if (fileName) toShoot[i].screenshot = 'screenshots/' + fileName;
                     }
+                  }
+
+                  if (captureNetwork && !render.incomplete) {
+                    // Sizes resolve asynchronously; bound the wait so
+                    // a hung size lookup cannot stall the run (the
+                    // counts are already complete without sizes).
+                    await Promise.race([
+                      Promise.allSettled(sizePromises),
+                      new Promise((resolve) => setTimeout(resolve, 2000)),
+                    ]);
+                    const documentUrl = mainResponse ? mainResponse.url() : target;
+                    const records: NetworkRequestRecord[] = [...rawRequests.values()].map(
+                      (record) => classifyRequest(record, documentUrl)
+                    );
+                    networkInventory.push(
+                      summarizeRouteNetwork(target, routeName, records)
+                    );
+                    networkCaptured = true;
                   }
                 }
               }
@@ -882,6 +998,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
     securityOnly,
     networkPolicy: networkPolicy.name,
     externalResources,
+    networkInventory,
     generatedAt: new Date().toISOString(),
     renders,
     findings,
@@ -905,6 +1022,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
         origins: externalOrigins.size,
       },
       securitySummary: computeSecuritySummary(findings, externalResources),
+      network: summarizeNetworkInventory(networkInventory),
     },
   };
 }

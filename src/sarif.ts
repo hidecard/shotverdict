@@ -49,6 +49,7 @@ const CHECK_DESCRIPTIONS: Record<CheckId, string> = {
   'blank-image': 'A Flutter golden image is blank or near-blank (one dominant colour), so the screen rendered nothing.',
   'focus-visible': 'A focusable element shows no visible outline or box-shadow change when tabbed to, so a keyboard user cannot see where focus is.',
   'bidi-overflow': 'RTL (bidi) text overflows its container, spilling on the left where LTR testing misses it.',
+  'reduced-motion': 'An animation, transition or smooth scrolling still runs when prefers-reduced-motion: reduce is emulated, so users who asked for reduced motion still get motion.',
 };
 
 const DEFAULT_LEVEL: Record<CheckId, 'error' | 'warning'> = {
@@ -78,6 +79,7 @@ const DEFAULT_LEVEL: Record<CheckId, 'error' | 'warning'> = {
   'blank-image': 'error',
   'focus-visible': 'warning',
   'bidi-overflow': 'error',
+  'reduced-motion': 'warning',
 };
 
 function sarifLevel(severity: Severity): 'error' | 'warning' | 'note' {
@@ -143,6 +145,7 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
         ...(finding.fontScale ? { fontScale: finding.fontScale } : {}),
         ...(finding.scenario ? { scenario: finding.scenario } : {}),
         ...(finding.stressScript ? { stressScript: finding.stressScript } : {}),
+        ...(finding.reducedMotion ? { reducedMotion: true } : {}),
         ...(finding.suggestedFix ? { suggestedFix: finding.suggestedFix } : {}),
         ...(finding.baselined !== undefined ? { baselined: finding.baselined } : {}),
         ...(finding.screenshot ? { screenshot: finding.screenshot } : {}),

@@ -2,7 +2,7 @@
     "$id": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.config.schema.json",
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "additionalProperties": true,
-    "description": "shotverdict.config.json — visual QA + passive web security QA. Passive only: not a penetration test.",
+    "description": "shotverdict.config.json \u2014 visual QA + passive web security QA. Passive only: not a penetration test.",
     "properties": {
         "$schema": {
             "type": "string"
@@ -40,7 +40,7 @@
             "type": "number"
         },
         "ignore": {
-            "description": "Per-finding ignore rules. reason is required — a rule without one is a config error.",
+            "description": "Per-finding ignore rules. reason is required \u2014 a rule without one is a config error.",
             "items": {
                 "additionalProperties": false,
                 "properties": {
@@ -146,6 +146,11 @@
                 }
             ],
             "description": "Browser proxy URL or { server, username, password, bypass }."
+        },
+        "reducedMotion": {
+            "default": false,
+            "description": "Also render with prefers-reduced-motion: reduce emulated before navigation and flag animations, transitions and smooth scrolling that still run (reduced-motion check, warn).",
+            "type": "boolean"
         },
         "routes": {
             "description": "Paths like /pricing or absolute URLs.",
@@ -279,7 +284,8 @@
                     "missing-label",
                     "blank-image",
                     "focus-visible",
-                    "bidi-overflow"
+                    "bidi-overflow",
+                    "reduced-motion"
                 ]
             },
             "type": "object"

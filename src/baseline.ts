@@ -37,6 +37,8 @@ export interface BaselineEntry {
   scenario: string;
   /** Script-stress kind ('' = normal text). */
   stressScript: string;
+  /** Reduced-motion render (false = base render; pre-1.5 baselines). */
+  reducedMotion: boolean;
   selector: string;
   count: number;
 }
@@ -79,6 +81,7 @@ export function fingerprintFinding(finding: Finding): string {
     finding.fontScale || 100,
     finding.scenario || '',
     finding.stressScript || '',
+    finding.reducedMotion || false,
     finding.selector,
   ]);
 }
@@ -94,6 +97,7 @@ function entryFor(finding: Finding): BaselineEntry {
     fontScale: finding.fontScale || 100,
     scenario: finding.scenario || '',
     stressScript: finding.stressScript || '',
+    reducedMotion: Boolean(finding.reducedMotion),
     selector: finding.selector,
     count: 0,
   };
@@ -174,6 +178,9 @@ export function parseBaseline(text: string, source: string): BaselineFile {
       fontScale: Number(e.fontScale) || 100,
       scenario: typeof e.scenario === 'string' ? e.scenario : '',
       stressScript: typeof e.stressScript === 'string' ? e.stressScript : '',
+      // Baselines written before reduced-motion renders existed
+      // describe base renders.
+      reducedMotion: e.reducedMotion === true,
       selector: e.selector,
       count,
     };
@@ -190,6 +197,7 @@ export function parseBaseline(text: string, source: string): BaselineFile {
       entry.fontScale,
       entry.scenario,
       entry.stressScript,
+      entry.reducedMotion,
       entry.selector,
     ]);
     return entry;

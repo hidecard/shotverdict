@@ -2,7 +2,7 @@
 import * as path from 'path';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
 import { applyBaseline, loadBaselineFile, writeBaselineFile } from './baseline';
-import { loadConfigFile, parseBrowserEngine, parseExpandPercent, parseFontScale, parseFailOn, parseMaxStories, parseNetworkPolicyName, parseSecurityProfile, parseViewportFlag, resolveOptions } from './config';
+import { loadConfigFile, parseBrowserEngine, parseExpandPercent, parseFontScale, parseFailOn, parseMaxStories, parseNetworkPolicyName, parseReducedMotion, parseSecurityProfile, parseViewportFlag, resolveOptions } from './config';
 import { runInit } from './init';
 import { assertUrlAllowed } from './network';
 import { runFlutterChecks } from './flutter';
@@ -124,6 +124,18 @@ Options:
                       stress fixture, not a translation; length is
                       held near the original. Config:
                       "stressScripts": true
+  --reduced-motion    Also render every route with
+                      prefers-reduced-motion: reduce emulated
+                      (before navigation, so load-time matchMedia
+                      checks see it) and flag animations,
+                      transitions and smooth scrolling that still
+                      run (reduced-motion check, warn; promote with
+                      severityOverrides). Renders/findings are
+                      labelled reducedMotion. Durations <=50ms
+                      count as instant, so the usual 0.01ms reset
+                      passes. rAF/canvas, SMIL, animated images
+                      and video are not judged. Config:
+                      "reducedMotion": true
   --no-screenshots    Skip annotated screenshot crops (faster)
 
 Interactive scenarios (config only): "scenarios": [{ "name": "menu
@@ -157,10 +169,12 @@ Flutter mode (${CLI_NAME} flutter <dir>):
   --sarif, --no-screenshots. Same report/evidence/exit codes as check.
   --version           Show version
 
-Checks (26): horizontal overflow, clipped text, text overflowing
+Checks (27): horizontal overflow, clipped text, text overflowing
 button/card, WCAG AA contrast per theme, tap targets <44x44 on phone,
 overlapping interactive elements, broken/stretched images, no visible
-focus indicator when tabbing (focus-visible, warn), tofu/missing
+focus indicator when tabbing (focus-visible, warn), motion still
+running under prefers-reduced-motion: reduce (--reduced-motion
+renders, warn), tofu/missing
 glyphs, line-height clipping and bidi-overflow (RTL text overflowing
 its container, error) for complex scripts (Myanmar, Thai, Khmer, Lao,
 Arabic, Devanagari, Ethiopic), console errors. Every finding carries
@@ -182,7 +196,10 @@ SQL-injection or XSS execution testing. Flutter mode: tap targets,
 tappable overlap, missing labels, estimated text overflow,
 blank/near-blank goldens.
 
-Outputs: terminal summary, <out>/report.html, <out>/evidence.json,
+Outputs: terminal summary (incl. network inventory: request counts
+by type/domain, first- vs third-party, status classes, failed
+requests, captured on the first normal render per route),
+<out>/report.html, <out>/evidence.json,
 <out>/screenshots/*.png (annotated crops).
 
 Exit codes: 0 = no findings at/above --fail-on level, 1 = findings found,
@@ -215,6 +232,7 @@ Config (${CONFIG_FILE}):
     "ignore": [{ "check": "sri", "selector": "#cdn-script", "reason": "Vendor pins this file; hash rotates weekly (ticket 123)" }],
     "scenarios": [{ "name": "menu open", "actions": [{ "type": "click", "selector": "#menu-button" }], "routes": ["/"] }],
     "stressScripts": false,
+    "reducedMotion": false,
     "outputDir": "shotverdict-report"
   }
 `;
@@ -241,6 +259,7 @@ interface CliArgs {
   securityOnly?: boolean;
   networkPolicy?: NetworkPolicyName;
   stressScripts?: boolean;
+  reducedMotion?: boolean;
   screenshots: boolean;
 }
 
@@ -313,6 +332,9 @@ function parseArgs(argv: string[]): CliArgs {
         break;
       case '--stress-scripts':
         args.stressScripts = true;
+        break;
+      case '--reduced-motion':
+        args.reducedMotion = true;
         break;
       case '--no-screenshots':
         args.screenshots = false;
@@ -615,6 +637,7 @@ async function main(argv: string[]): Promise<number> {
     securityOnly: args.securityOnly,
     networkPolicy: args.networkPolicy,
     stressScripts: args.stressScripts,
+    reducedMotion: args.reducedMotion,
   });
   const outputDir = path.resolve(options.outputDir);
 
@@ -655,6 +678,7 @@ async function main(argv: string[]): Promise<number> {
     networkPolicy: options.networkPolicy,
     scenarios: options.scenarios,
     stressScripts: options.stressScripts,
+    reducedMotion: options.reducedMotion,
     screenshotDir: args.screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
 
