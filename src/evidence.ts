@@ -43,6 +43,7 @@ export function buildEvidence(
     target: result.target,
     browser: result.browser || 'chromium',
     ...(result.framework ? { framework: result.framework } : {}),
+    ...(result.changedOnly ? { changedOnly: result.changedOnly } : {}),
     ...(result.authStorageState ? { auth: { storageState: true } } : {}),
     ...(result.timing ? { timing: result.timing } : {}),
     ...(result.securityProfile ? { securityProfile: result.securityProfile } : {}),

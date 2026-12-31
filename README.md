@@ -21,6 +21,21 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v1.8.0:** **changed-only mode** (`--changed-only
+[--changed-base origin/main] [--changed-files a,b]`, config
+`"changedOnly"`): check only routes the changed files can affect —
+Next.js page files map to their route, shared components/styles/
+config or unrecognised files widen to **all** routes, docs/test-only
+changes check nothing (reported, exit 0, not an app pass); a
+**Next.js adapter** (`--framework nextjs`, alias `next`: detects the
+`next` dependency + app/pages, discovers page routes from the file
+system, dynamic/API/private routes skipped with reasons, dev-script
+start plan); and **SARIF diagnostics polish** (rule helpUri +
+markdown help, GitHub `security-severity`/`precision`, result
+ruleIndex/rank/markdown, INCOMPLETE renders as invocation
+notifications with `executionSuccessful: false`, `validateSarif()`).
+27 built-in checks (unchanged). See [CHANGELOG.md](CHANGELOG.md).
+
 **New in v1.7.0:** **framework adapters** — `--framework laravel`
 detects `artisan`/`composer.json`, discovers **safe GET routes from
 `routes/web.php`** (parameter/auth/destructive routes skipped with
@@ -709,6 +724,17 @@ shotverdict doctor --framework laravel     # detection, PHP, routes, plan
   and never auto-checked. Optional parameters (`{slug?}`) check
   the bare path. Start plan: `php artisan serve
   --host=127.0.0.1 --port=8000`.
+- **Next.js** (`--framework nextjs`, alias `next`, config
+  `"framework": "nextjs"`): detected from the `next` dependency +
+  `next.config.*` / `app`|`pages` directory (incl. `src/` variants).
+  Page routes are discovered from the file system — app-router
+  `page.*` (route groups stripped, private `_folder`/parallel
+  `@slot`/intercepting routes skipped) and pages-router files
+  (`_app`/`_document`/`api/` skipped); dynamic `[param]` and
+  destructive-segment routes are listed with reasons and never
+  auto-checked. Start plan: the package.json `dev` (else `start`)
+  script, port from `-p` or 3000. Rewrites/middleware auth/i18n
+  prefixes are not applied — verify with `shotverdict routes`.
 - **Generic** (`--framework generic`): detected from package.json
   `dev`/`start`/`preview` scripts (plan: `npm run <script>`, port
   from the script or the tool default — Vite 5173, Next 3000…);
@@ -739,6 +765,23 @@ shotverdict doctor --framework laravel     # detection, PHP, routes, plan
   routes / framework discovery; **`--no-screenshots`** skips crops
   (config `"screenshots": false`; `--screenshots` re-enables).
 
+### Changed-only mode
+
+`--changed-only` checks only the routes your change can affect, so
+PR CI stays fast: changed files come from git (working tree +
+staged + untracked, plus `--changed-base <ref>` for a `base...HEAD`
+PR diff — fetch the ref first, e.g. `actions/checkout` with
+`fetch-depth: 0`), or an explicit `--changed-files a,b` list.
+Next.js app/pages page files map to their route; shared
+components/styles/config, Laravel routes/views, dynamic-segment
+pages and anything unrecognised widen to **all** routes (never a
+silent skip); docs/test/CI-only changes check nothing and exit 0
+with that stated — not an app pass. No git repo and no file list is
+an error (exit 2). Config: `"changedOnly": true | { "base":
+"origin/main" } | { "files": [...] }`. Evidence/report carry the
+selection (`changedOnly`: files, reasons, checked/skipped routes).
+GitHub Action inputs: `changed-only`, `changed-base`.
+
 ### Evidence contract, redaction, timing
 
 `evidence.json` carries **`schemaVersion: "1.0"`**, described by
@@ -746,7 +789,11 @@ shotverdict doctor --framework laravel     # detection, PHP, routes, plan
 (shipped in the npm package). Within 1.x, fields are only added —
 never removed or re-typed; consumers check `schemaVersion` and
 ignore unknown fields. `validateEvidence(doc)` (JS API) checks a
-document against the contract.
+document against the contract. SARIF output carries rule
+helpUri/markdown help, GitHub `security-severity`/`precision`,
+result ruleIndex/rank/markdown messages, and INCOMPLETE renders as
+invocation notifications (`executionSuccessful: false`);
+`validateSarif(doc)` checks the emitted shape.
 
 **Secret redaction:** every output surface — terminal, report.html,
 evidence.json, SARIF, baseline, MCP results — replaces URL
@@ -1156,7 +1203,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.7.1
+      - uses: hidecard/shotverdict@v1.8.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1197,7 +1244,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v1.7.1
+      - uses: hidecard/shotverdict@v1.8.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1226,7 +1273,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.7.1
+      - uses: hidecard/shotverdict@v1.8.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1529,7 +1576,7 @@ finding details with measured values and suggested fixes, and
 **Open Report** for the annotated `report.html`. It shells out to
 the CLI — preferring the workspace-local
 `node_modules/.bin/shotverdict`, else **pinned** `npx
-shotverdict@1.7.1` (never `@latest`; `shotverdict.command` /
+shotverdict@1.8.0` (never `@latest`; `shotverdict.command` /
 `cliVersion` / `preferLocalBinary` settings) — so config files,
 scenarios and custom-check plugins in your workspace apply exactly
 as on the command line. A **status bar** item shows PASS / error

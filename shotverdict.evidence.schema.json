@@ -52,7 +52,8 @@
         "name": {
           "enum": [
             "generic",
-            "laravel"
+            "laravel",
+            "nextjs"
           ]
         },
         "signals": {
@@ -654,6 +655,55 @@
     },
     "sarif": {
       "type": "string"
+    },
+    "changedOnly": {
+      "type": "object",
+      "description": "Changed-only selection facts (v1.8.0).",
+      "properties": {
+        "base": {
+          "type": "string"
+        },
+        "changedFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allRoutes": {
+          "type": "boolean"
+        },
+        "selectedRoutes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "checkedRoutes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "skippedRoutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "changedFiles",
+        "allRoutes",
+        "selectedRoutes",
+        "checkedRoutes",
+        "skippedRoutes",
+        "reasons"
+      ]
     }
   }
 }

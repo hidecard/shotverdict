@@ -1,0 +1,226 @@
+import { spawnSync } from 'child_process';
+import * as path from 'path';
+import type { ChangedOnlyInfo } from './types';
+
+/**
+ * Changed-only mode (v1.8.0): check only the routes a change can
+ * affect, instead of every route, so PR CI stays fast.
+ *
+ * Changed files come from git (working tree + staged, plus
+ * `--changed-base <ref>` for `base...HEAD` in CI) or an explicit
+ * `--changed-files a,b` list (CI systems that already computed the
+ * diff). Files map to routes by convention:
+ *
+ * - Next.js app router `app/**\/page.*` / `src/app/**\/page.*` and
+ *   pages router `pages/**` / `src/pages/**` map to their route
+ *   (route groups stripped; dynamic segments cannot be invented,
+ *   so they widen to all routes).
+ * - A layout/template/error/loading file, shared component,
+ *   stylesheet, public asset, config, dependency manifest or
+ *   ShotVerdict config can affect every route -> all routes.
+ * - Laravel `routes/web.php`, Blade views and `public/` assets
+ *   widen to all routes (view->route mapping is not knowable from
+ *   the file name alone).
+ * - Docs/tests/CI-only files map to no route.
+ * - Anything unrecognised widens to all routes. Changed-only must
+ *   never silently skip a route it cannot prove unaffected.
+ *
+ * If no changed file maps to any route, the CLI reports that and
+ * exits 0 without checking (nothing to check is not a pass of the
+ * app — the message says so). If git is unavailable / not a repo
+ * and no explicit file list was given, it is an error (exit 2),
+ * never a silent full or empty run.
+ */
+
+export interface ChangedSelection {
+  /** Route paths to check (empty when allRoutes or none). */
+  routes: string[];
+  /** True when a shared/unknown change widens to every route. */
+  allRoutes: boolean;
+  /** Changed files considered (repo-relative, forward slashes). */
+  changedFiles: string[];
+  /** Human reasons, e.g. "app/pricing/page.tsx -> /pricing". */
+  reasons: string[];
+  notes: string[];
+}
+
+const PAGE_EXT = /\.(tsx|jsx|ts|js|mdx)$/;
+const SHARED_BASENAMES = new Set([
+  'layout.tsx', 'layout.jsx', 'layout.ts', 'layout.js',
+  'template.tsx', 'template.jsx', 'template.ts', 'template.js',
+  'globals.css', 'global.css',
+]);
+const NO_ROUTE_PATTERNS: RegExp[] = [
+  /\.md$/i,
+  /^docs\//,
+  /^\.github\//,
+  /(^|\/)(test|tests|__tests__|spec|e2e)\//,
+  /\.(test|spec)\.[tj]sx?$/,
+  /^LICENSE/i,
+  /^\.gitignore$/,
+  /^\.editorconfig$/,
+];
+
+function normalize(file: string): string {
+  return file.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
+}
+
+/** Map one changed file to routes, 'all', or 'none'. */
+export function routesForChangedFile(
+  rawFile: string
+): { kind: 'routes'; routes: string[] } | { kind: 'all' | 'none'; reason: string } {
+  const file = normalize(rawFile);
+  const base = path.posix.basename(file);
+
+  if (NO_ROUTE_PATTERNS.some((re) => re.test(file))) {
+    return { kind: 'none', reason: `${file}: docs/tests/CI only, no route affected` };
+  }
+  // Dependency / build / tool config can change every render.
+  if (
+    /^(package\.json|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|composer\.(json|lock)|next\.config\.[tj]s|vite\.config\.[tj]s|tailwind\.config\.[tj]s|postcss\.config\.[tj]s|tsconfig\.json|shotverdict\.config\.(json|cjs|js))$/.test(file) ||
+    /^(public|static|assets)\//.test(file) ||
+    /\.(css|scss|sass|less)$/.test(file)
+  ) {
+    return { kind: 'all', reason: `${file}: shared config/style/asset, all routes` };
+  }
+  // Laravel: route table, Blade views, public assets widen.
+  if (/^routes\//.test(file) || /\.blade\.php$/.test(file) || /^resources\/views\//.test(file)) {
+    return { kind: 'all', reason: `${file}: Laravel routes/view, all routes` };
+  }
+
+  // Next.js app router: [src/]app/**/page.*
+  const appMatch = file.match(/^(?:src\/)?app\/(.*)$/);
+  if (appMatch) {
+    const rest = appMatch[1];
+    if (SHARED_BASENAMES.has(base) || /^(error|global-error|loading|not-found)\.[tj]sx?$/.test(base)) {
+      return { kind: 'all', reason: `${file}: app-router shared file, all routes` };
+    }
+    if (/^page\./.test(base) && PAGE_EXT.test(base)) {
+      const dir = rest.slice(0, rest.length - base.length).replace(/\/$/, '');
+      const segments = dir ? dir.split('/') : [];
+      if (segments.some((s) => s.startsWith('_') || s.startsWith('@') || s.startsWith('(') && s.includes('..'))) {
+        return { kind: 'all', reason: `${file}: private/parallel/intercepting segment, all routes` };
+      }
+      const visible = segments.filter((s) => !/^\(.*\)$/.test(s));
+      if (visible.some((s) => s.startsWith('['))) {
+        return { kind: 'all', reason: `${file}: dynamic route segment, cannot invent params, all routes` };
+      }
+      if (visible[0] === 'api') return { kind: 'none', reason: `${file}: API route, no page to render` };
+      return { kind: 'routes', routes: ['/' + visible.join('/')] };
+    }
+    if (/^route\.[tj]s$/.test(base)) return { kind: 'none', reason: `${file}: API route handler, no page to render` };
+    // Component/colocated file inside app/: could be imported anywhere under app.
+    return { kind: 'all', reason: `${file}: colocated app file, all routes` };
+  }
+
+  // Next.js pages router: [src/]pages/**
+  const pagesMatch = file.match(/^(?:src\/)?pages\/(.+)$/);
+  if (pagesMatch && PAGE_EXT.test(file)) {
+    const rest = pagesMatch[1].replace(PAGE_EXT, '');
+    if (/^(_app|_document|_error)$/.test(rest)) {
+      return { kind: 'all', reason: `${file}: pages-router shell, all routes` };
+    }
+    if (rest === 'api' || rest.startsWith('api/')) {
+      return { kind: 'none', reason: `${file}: API route, no page to render` };
+    }
+    const segments = rest.split('/').filter((s) => s !== 'index');
+    if (segments.some((s) => s.startsWith('['))) {
+      return { kind: 'all', reason: `${file}: dynamic route segment, cannot invent params, all routes` };
+    }
+    return { kind: 'routes', routes: ['/' + segments.join('/')] };
+  }
+
+  // Shared source trees.
+  if (/^(?:src\/)?(components|lib|hooks|utils|styles|theme|i18n|locales)\//.test(file) || /^src\//.test(file)) {
+    return { kind: 'all', reason: `${file}: shared source, all routes` };
+  }
+  if (/^components\//.test(file)) return { kind: 'all', reason: `${file}: shared component, all routes` };
+
+  return { kind: 'all', reason: `${file}: unrecognised, cannot prove unaffected, all routes` };
+}
+
+export function selectChangedRoutes(changedFiles: string[]): ChangedSelection {
+  const files = [...new Set(changedFiles.map(normalize).filter(Boolean))].sort();
+  const routes = new Set<string>();
+  const reasons: string[] = [];
+  let allRoutes = false;
+  for (const file of files) {
+    const mapped = routesForChangedFile(file);
+    if (mapped.kind === 'routes') {
+      for (const route of mapped.routes) {
+        routes.add(route === '/' ? '/' : route.replace(/\/$/, ''));
+        reasons.push(`${file} -> ${route}`);
+      }
+    } else {
+      reasons.push(mapped.reason);
+      if (mapped.kind === 'all') allRoutes = true;
+    }
+  }
+  return {
+    routes: allRoutes ? [] : [...routes].sort(),
+    allRoutes,
+    changedFiles: files,
+    reasons,
+    notes: allRoutes
+      ? ['A shared or unrecognised change widened changed-only to all routes.']
+      : routes.size === 0
+        ? ['No changed file maps to a route; nothing was checked (this is not an app pass).']
+        : [],
+  };
+}
+
+function gitFiles(root: string, args: string[]): string[] | undefined {
+  const result = spawnSync('git', args, { cwd: root, encoding: 'utf8', timeout: 30000 });
+  if (result.error || result.status !== 0) return undefined;
+  return (result.stdout || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+}
+
+/**
+ * Changed files from git: `base...HEAD` when a base ref is given
+ * (CI PR diff), plus staged, unstaged and untracked working-tree
+ * files (local use). Throws when git/the repo is unavailable so
+ * the caller exits 2 instead of guessing.
+ */
+export function gitChangedFiles(root: string, base?: string): string[] {
+  const inside = gitFiles(root, ['rev-parse', '--is-inside-work-tree']);
+  if (!inside || inside[0] !== 'true') {
+    throw new Error(
+      'Changed-only mode needs a git repository (none found here) or an explicit ' +
+        '--changed-files <a,b> list. Nothing was checked.'
+    );
+  }
+  const files = new Set<string>();
+  if (base) {
+    const diff = gitFiles(root, ['diff', '--name-only', `${base}...HEAD`]);
+    if (diff === undefined) {
+      throw new Error(
+        `Changed-only: git diff ${base}...HEAD failed (unknown base ref?). ` +
+          'Pass a fetched ref via --changed-base, or --changed-files. Nothing was checked.'
+      );
+    }
+    diff.forEach((f) => files.add(f));
+  }
+  for (const args of [
+    ['diff', '--name-only'],
+    ['diff', '--name-only', '--cached'],
+    ['ls-files', '--others', '--exclude-standard'],
+  ]) {
+    (gitFiles(root, args) || []).forEach((f) => files.add(f));
+  }
+  return [...files].sort();
+}
+
+export function changedOnlyInfo(
+  selection: ChangedSelection,
+  options: { base?: string; checkedRoutes: string[]; skippedRoutes: number }
+): ChangedOnlyInfo {
+  return {
+    base: options.base,
+    changedFiles: selection.changedFiles,
+    allRoutes: selection.allRoutes,
+    selectedRoutes: selection.allRoutes ? options.checkedRoutes : selection.routes,
+    checkedRoutes: options.checkedRoutes,
+    skippedRoutes: options.skippedRoutes,
+    reasons: selection.reasons,
+  };
+}

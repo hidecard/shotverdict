@@ -6,6 +6,7 @@ import { loadConfigFile, parseBrowserEngine, parseExpandPercent, parseFontScale,
 import { FRAMEWORK_ADAPTERS, detectFramework, parseFrameworkName, startApp, urlAnswers, waitForUrl } from './framework';
 import type { StartedApp } from './framework';
 import { redactText } from './redact';
+import { changedOnlyInfo, gitChangedFiles, selectChangedRoutes } from './changed';
 import { runInit } from './init';
 import { assertUrlAllowed } from './network';
 import { runFlutterChecks } from './flutter';
@@ -34,9 +35,11 @@ Usage:
   ${CLI_NAME} routes [--framework <name>] [--dir <path>] [--json]
                                        List routes discovered from the
                                        project (Laravel: safe GET routes
-                                       from routes/web.php, with skipped
-                                       params/auth/destructive routes and
-                                       reasons; generic: config routes).
+                                       from routes/web.php; Next.js: page
+                                       routes from app/pages file system;
+                                       skipped dynamic/auth/destructive
+                                       routes with reasons; generic:
+                                       config routes).
                                        Read-only: nothing is started or
                                        fetched
   ${CLI_NAME} init [url] [--force] [--framework <name>]
@@ -162,11 +165,29 @@ Options:
   --framework <name>  Framework adapter: laravel (detect
                       artisan/composer.json, discover safe GET
                       routes from routes/web.php, start plan
-                      "php artisan serve") or generic (package.json
+                      "php artisan serve"), nextjs (detect next
+                      dependency + app/pages, discover page routes
+                      from the file system, dev-script start plan;
+                      alias "next"), or generic (package.json
                       dev/start script plan, config routes).
-                      Config: "framework": "laravel". With no URL
+                      Config: "framework": "nextjs". With no URL
                       and no config routes, discovered safe routes
                       are checked against the plan URL
+  --changed-only      Check only routes the changed files can
+                      affect (git working tree + staged +
+                      untracked; Next.js app/pages page files map
+                      to their route). Shared components/styles/
+                      config or unrecognised files widen to ALL
+                      routes; docs/test-only changes check nothing
+                      (reported, exit 0, not an app pass). Config:
+                      "changedOnly": true | { "base": "origin/main" }
+  --changed-base <ref>
+                      With --changed-only: also diff <ref>...HEAD
+                      (CI PR diff; fetch the ref first)
+  --changed-files <a,b>
+                      With --changed-only: explicit changed-file
+                      list (comma-separated, repeatable) instead of
+                      git; for CI systems that computed the diff
   --start             CONFIRM starting the app with the framework /
                       config "start.command" plan, wait for it to
                       answer, check, then stop it. Without --start
@@ -291,6 +312,7 @@ Config (${CONFIG_FILE}):
     "stressScripts": false,
     "reducedMotion": false,
     "framework": "laravel",
+    "changedOnly": { "base": "origin/main" },
     "start": { "command": "php artisan serve --host=127.0.0.1 --port=8000", "waitUrl": "http://127.0.0.1:8000", "timeoutMs": 60000 },
     "wait": { "url": "http://127.0.0.1:8000", "timeoutMs": 60000 },
     "auth": { "storageState": "shotverdict-auth.json" },
@@ -342,6 +364,9 @@ interface CliArgs {
   workers?: number;
   routes: string[];
   framework?: FrameworkName;
+  changedOnly?: boolean;
+  changedBase?: string;
+  changedFiles: string[];
   start?: boolean;
   startCommand?: string;
   waitUrl?: string;
@@ -350,7 +375,7 @@ interface CliArgs {
 }
 
 function parseArgs(argv: string[]): CliArgs {
-  const args: CliArgs = { viewports: [], themes: [], ignoreSelectors: [], routes: [] };
+  const args: CliArgs = { viewports: [], themes: [], ignoreSelectors: [], routes: [], changedFiles: [] };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const next = (): string => {
@@ -436,6 +461,17 @@ function parseArgs(argv: string[]): CliArgs {
         break;
       case '--framework':
         args.framework = parseFrameworkName(next(), '--framework');
+        break;
+      case '--changed-only':
+        args.changedOnly = true;
+        break;
+      case '--changed-base':
+        args.changedOnly = true;
+        args.changedBase = next();
+        break;
+      case '--changed-files':
+        args.changedOnly = true;
+        args.changedFiles.push(...next().split(',').map((f) => f.trim()).filter(Boolean));
         break;
       case '--start':
         args.start = true;
@@ -713,7 +749,7 @@ async function main(argv: string[]): Promise<number> {
         console.log(`    ${check.ok ? 'OK' : '!!'} ${check.label}: ${redactText(check.detail)}`);
       }
     } else {
-      console.log('  Framework: none detected (no Laravel artisan/composer, no package.json dev/start script). Use --framework generic|laravel to force.');
+      console.log('  Framework: none detected (no Laravel artisan/composer, no Next.js next dependency, no package.json dev/start script). Use --framework generic|laravel|nextjs to force.');
     }
     return engines.chromium && engines.chromium.ok ? 0 : 2;
   }
@@ -789,8 +825,8 @@ async function main(argv: string[]): Promise<number> {
     const frameworkName = routesFramework || detection?.framework;
     if (!frameworkName) {
       console.error(
-        'No framework detected in this directory (no Laravel artisan/composer, no package.json dev/start script). ' +
-          'Pass --framework laravel|generic (and --dir <path> for another project).'
+        'No framework detected in this directory (no Laravel artisan/composer, no Next.js next dependency, no package.json dev/start script). ' +
+          'Pass --framework laravel|nextjs|generic (and --dir <path> for another project).'
       );
       return 2;
     }
@@ -923,6 +959,12 @@ async function main(argv: string[]): Promise<number> {
     stressScripts: args.stressScripts,
     reducedMotion: args.reducedMotion,
     framework: frameworkName,
+    changedOnly: args.changedOnly
+      ? {
+          ...(args.changedBase ? { base: args.changedBase } : {}),
+          ...(args.changedFiles.length ? { files: args.changedFiles } : {}),
+        }
+      : undefined,
     start: args.startCommand
       ? { command: args.startCommand, waitUrl: args.waitUrl, timeoutMs: args.waitTimeout }
       : undefined,
@@ -956,6 +998,67 @@ async function main(argv: string[]): Promise<number> {
     );
   }
 
+  // ---- Changed-only (v1.8.0) ----
+  let changedInfo: ReturnType<typeof changedOnlyInfo> | undefined;
+  if (options.changedOnly) {
+    if (options.storybook) {
+      throw new Error('--changed-only does not combine with Storybook mode; check stories with --max-stories or config routes instead.');
+    }
+    const files = options.changedOnly.files?.length
+      ? options.changedOnly.files
+      : gitChangedFiles(process.cwd(), options.changedOnly.base);
+    const selection = selectChangedRoutes(files);
+    for (const reason of selection.reasons) console.log(`Changed-only: ${reason}`);
+    if (!selection.allRoutes && selection.routes.length === 0) {
+      console.log(
+        'Changed-only: no changed file maps to a route, so nothing was checked. ' +
+          'This is not an app pass — unchanged routes were not verified.'
+      );
+      return 0;
+    }
+    const targetPath = (target: string | CheckTarget): string => {
+      const url = typeof target === 'string' ? target : target.url;
+      try { return new URL(url).pathname.replace(/\/$/, '') || '/'; } catch { return url; }
+    };
+    const before = targets.length;
+    if (selection.allRoutes) {
+      changedInfo = changedOnlyInfo(selection, {
+        base: options.changedOnly.base,
+        checkedRoutes: targets.map(targetPath),
+        skippedRoutes: 0,
+      });
+      console.log(`Changed-only: shared/unrecognised change — checking all ${before} route(s).`);
+    } else {
+      const wanted = new Set(selection.routes);
+      const kept = targets.filter((target) => wanted.has(targetPath(target)));
+      const originalKept = kept.length;
+      const keptPaths = new Set(kept.map(targetPath));
+      const baseUrl = config.baseUrl || args.url ||
+        (targets.length && typeof targets[0] === 'string' ? new URL(targets[0]).origin : undefined);
+      for (const route of selection.routes) {
+        if (!keptPaths.has(route) && baseUrl) {
+          kept.push(new URL(route, baseUrl.endsWith('/') ? baseUrl : baseUrl + '/').toString());
+          keptPaths.add(route);
+        }
+      }
+      if (kept.length === 0) {
+        throw new Error(
+          `Changed-only selected ${selection.routes.join(', ')} but no base URL is known to check them against. Pass a URL or set "baseUrl". Nothing was checked.`
+        );
+      }
+      targets = kept;
+      changedInfo = changedOnlyInfo(selection, {
+        base: options.changedOnly.base,
+        checkedRoutes: targets.map(targetPath),
+        skippedRoutes: Math.max(0, before - originalKept),
+      });
+      console.log(
+        `Changed-only: checking ${targets.length} affected route(s) (${selection.routes.join(', ')}); ` +
+          'unchanged routes skipped.'
+      );
+    }
+  }
+
   // ---- Start / wait (v1.7.0) ----
   // A start plan runs ONLY with the explicit --start confirm flag.
   // Without it, a local target that does not answer fails with the
@@ -971,7 +1074,7 @@ async function main(argv: string[]): Promise<number> {
     if (args.start) {
       if (!startPlan && !options.start) {
         throw new Error(
-          '--start needs a start plan: pass --framework laravel|generic, --start-command "<cmd>", ' +
+          '--start needs a start plan: pass --framework laravel|nextjs|generic, --start-command "<cmd>", ' +
             'or set config "start": { "command": "..." }.'
         );
       }
@@ -1034,6 +1137,7 @@ async function main(argv: string[]): Promise<number> {
       workers: options.workers,
       storageState: options.storageState,
       framework: frameworkInfo,
+      changedOnly: changedInfo,
       screenshotDir: options.screenshots ? path.join(outputDir, 'screenshots') : undefined,
     });
 

@@ -122,10 +122,10 @@ export function runInit(
     const adapter = FRAMEWORK_ADAPTERS[options.framework];
     const plan = adapter.startPlan(cwd, url ? { url } : {});
     url = url || plan.url;
-    // Laravel: seed config routes with the discovered SAFE GET
-    // routes (params/auth/destructive skipped). Generic: config
-    // routes are what discovery reads, so keep the default.
-    if (options.framework === 'laravel') {
+    // Laravel/Next.js: seed config routes with the discovered SAFE
+    // GET routes (params/auth/destructive/dynamic skipped).
+    // Generic: config routes are what discovery reads, so keep default.
+    if (options.framework === 'laravel' || options.framework === 'nextjs') {
       routes = adapter
         .discoverRoutes(cwd)
         .routes.filter((route) => route.safe)
@@ -148,7 +148,7 @@ export function runInit(
   };
 
   writeFile(CONFIG_FILE, initConfig(url, { framework: options.framework, routes }));
-  writeFile('.github/workflows/shotverdict.yml', initWorkflow(url));
+  writeFile(path.join('.github', 'workflows', 'shotverdict.yml'), initWorkflow(url));
 
   // .gitignore: append the report dir once; never rewrite the file.
   const gitignorePath = path.join(cwd, '.gitignore');

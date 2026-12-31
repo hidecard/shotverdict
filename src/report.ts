@@ -87,6 +87,16 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
         '.'
     );
   }
+  if (result.changedOnly) {
+    const c = result.changedOnly;
+    lines.push(
+      `  Changed-only: ${c.changedFiles.length} changed file(s)` +
+        (c.base ? ` vs ${c.base}` : '') +
+        (c.allRoutes
+          ? ' — shared/unrecognised change, all routes checked.'
+          : ` — checking ${c.checkedRoutes.length} affected route(s) (${c.checkedRoutes.join(', ') || 'none'}), ${c.skippedRoutes} unchanged route(s) skipped.`)
+    );
+  }
   if (result.timing) {
     const t = result.timing;
     const slowest = [...t.routes].sort((a, b) => b.slowestMs - a.slowestMs)[0];

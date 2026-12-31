@@ -1,5 +1,44 @@
 # Changelog
 
+## v1.8.0
+
+Changed-only mode, Next.js adapter, SARIF diagnostics polish.
+27 built-in checks (unchanged).
+
+- **Changed-only mode:** `--changed-only [--changed-base <ref>]
+  [--changed-files <a,b>]` (config `"changedOnly": true |
+  {"base": "origin/main"} | {"files": [...]}`; Action inputs
+  `changed-only` / `changed-base`). Changed files from git
+  (working tree + staged + untracked, plus `base...HEAD`) or an
+  explicit list map to routes: Next.js app/pages page files ->
+  their route (route groups stripped); shared components/styles/
+  config, Laravel routes/views, dynamic-segment pages and
+  unrecognised files widen to **all** routes; docs/test/CI-only
+  changes check nothing (reported, exit 0, explicitly not an app
+  pass). No git repo + no file list = exit 2, never a guess.
+  Evidence/report/terminal carry the selection with per-file
+  reasons. JS API: `selectChangedRoutes`, `routesForChangedFile`,
+  `gitChangedFiles`.
+- **Next.js adapter:** `--framework nextjs` (alias `next`, config
+  `"framework": "nextjs"`; auto-detected after Laravel, before
+  generic). Detects the `next` dependency + `next.config.*` /
+  `app`|`pages` (incl. `src/`), discovers page routes from the
+  file system (app-router `page.*`, pages-router files; route
+  groups stripped; dynamic/API/private/parallel/intercepting and
+  destructive-segment routes skipped with reasons), plans the
+  `dev`/`start` script (port from `-p`, default 3000).
+  `routes`/`init`/`doctor --framework nextjs` work like Laravel.
+  Limits: rewrites, middleware auth and i18n prefixes not applied.
+- **SARIF diagnostics polish:** rules carry `helpUri`, markdown
+  help, GitHub `security-severity` + `precision: high` and
+  accessibility/security tags; results carry `ruleIndex`, `rank`,
+  markdown message and `fingerprints`; INCOMPLETE/load-failed
+  renders become invocation `toolExecutionNotifications` (error)
+  with `executionSuccessful: false`, so code scanning shows
+  "not checked" instead of a silent clean run; framework/
+  changedOnly facts ride in invocation properties.
+  `validateSarif()` exported.
+
 ## v1.7.1
 
 Windows robustness patch (Windows CI was 194/196 on v1.7.0 while

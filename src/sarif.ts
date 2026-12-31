@@ -21,6 +21,16 @@ import { checkLabel } from './types';
  * hash so consumers can deduplicate across runs. Baselined findings
  * (when a baseline was applied) are included with an external
  * suppression instead of being dropped.
+ *
+ * Diagnostics polish (v1.8.0): rules carry helpUri, markdown help
+ * with the suggested-fix guidance, GitHub `security-severity` /
+ * `precision` properties and accessibility/security tags; results
+ * carry ruleIndex, rank, markdown message and stable fingerprints;
+ * INCOMPLETE / load-failed renders become invocation
+ * toolExecutionNotifications (level error) so code scanning shows
+ * "not checked" instead of a silent clean run, and
+ * executionSuccessful is false when any render was incomplete.
+ * `validateSarif()` checks the emitted shape without a dependency.
  */
 
 const CHECK_DESCRIPTIONS: Record<BuiltInCheckId, string> = {
@@ -83,6 +93,22 @@ const DEFAULT_LEVEL: Record<BuiltInCheckId, 'error' | 'warning'> = {
   'reduced-motion': 'warning',
 };
 
+
+/** GitHub code-scanning security-severity (0.0-10.0) per check. */
+const SECURITY_SEVERITY: Partial<Record<BuiltInCheckId, string>> = {
+  'mixed-content': '7.5',
+  'insecure-form': '8.0',
+  'insecure-cookie': '5.0',
+  'security-header': '4.0',
+  'permissions-policy': '4.0',
+  coop: '3.5',
+  corp: '3.5',
+  sri: '6.0',
+  'cache-control': '5.5',
+  'unsafe-target-blank': '4.5',
+  'inline-script': '5.0',
+};
+
 function sarifLevel(severity: Severity): 'error' | 'warning' | 'note' {
   return severity === 'error' ? 'error' : severity === 'warn' ? 'warning' : 'note';
 }
@@ -115,7 +141,15 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
       name: ruleName(check, label),
       shortDescription: { text: label },
       fullDescription: { text: description },
-      help: { text: description },
+      helpUri: 'https://hidecard.github.io/shotverdict/',
+      help: {
+        text: description,
+        markdown:
+          `**${label}**\n\n${description}\n\n` +
+          'ShotVerdict measures the rendered page (route + selector in the result properties), ' +
+          'not a source line. Each result carries a deterministic `suggestedFix` in its ' +
+          'properties — review before applying; ShotVerdict never applies it.',
+      },
       defaultConfiguration: {
         level:
           (DEFAULT_LEVEL as Record<string, 'error' | 'warning'>)[check] ||
@@ -127,8 +161,14 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
           'shotverdict',
           check,
           ...(plugin ? ['plugin', 'custom-check'] : []),
-          ...(isSecurityCheck(check) ? ['security', 'passive-security'] : []),
+          ...(isSecurityCheck(check) ? ['security', 'passive-security'] : ['accessibility', 'layout']),
         ],
+        precision: 'high',
+        ...((SECURITY_SEVERITY as Record<string, string>)[check]
+          ? { 'security-severity': (SECURITY_SEVERITY as Record<string, string>)[check] }
+          : isSecurityCheck(check)
+            ? { 'security-severity': '4.0' }
+            : {}),
       },
     };
   });
@@ -140,9 +180,17 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
       .digest('hex');
     const entry: Record<string, unknown> = {
       ruleId: finding.check,
+      ruleIndex: checksPresent.indexOf(finding.check),
       level: sarifLevel(finding.severity),
       kind: 'fail',
-      message: { text: finding.message },
+      rank: finding.severity === 'error' ? 90 : finding.severity === 'warn' ? 50 : 10,
+      message: {
+        text: finding.message,
+        markdown:
+          `**${checkLabel(finding.check, result.plugins)}** on \`${finding.route}\` ` +
+          `(${finding.viewport.name}, ${finding.theme}): ${finding.message}` +
+          (finding.suggestedFix?.note ? `\n\nSuggested fix: ${finding.suggestedFix.note}` : ''),
+      },
       locations: [
         {
           physicalLocation: {
@@ -154,6 +202,7 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
           ],
         },
       ],
+      fingerprints: { 'shotverdict/v1': fingerprintHash },
       partialFingerprints: { 'shotverdict/v1': fingerprintHash },
       properties: {
         route: finding.route,
@@ -184,6 +233,19 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
     return entry;
   });
 
+  const notifications = result.renders
+    .filter((r) => r.incomplete || r.loadError)
+    .map((r) => ({
+      level: 'error',
+      message: {
+        text:
+          `Render not checked (${r.route}, ${r.viewport.name}, ${r.theme}): ` +
+          (r.incomplete || r.loadError || 'incomplete') +
+          ' — this route is not clean; re-run after fixing access/loading.',
+      },
+      properties: { route: r.route, viewport: r.viewport.name, theme: r.theme, incomplete: true },
+    }));
+
   // Secret-redacted (v1.7.0): SARIF is uploaded to code scanning.
   return redactDeep({
     $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
@@ -199,9 +261,12 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
             rules,
           },
         },
+        columnKind: 'utf16CodeUnits',
+        automationDetails: { id: `shotverdict/${result.browser || 'chromium'}` },
         invocations: [
           {
-            executionSuccessful: true,
+            executionSuccessful: notifications.length === 0,
+            ...(notifications.length ? { toolExecutionNotifications: notifications } : {}),
             endTimeUtc: result.generatedAt,
             properties: {
               target: result.target,
@@ -216,6 +281,9 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
                 : {}),
               ...(result.externalResources ? { externalResources: result.externalResources } : {}),
               ...(result.storybook ? { storybook: result.storybook } : {}),
+              ...(result.framework ? { framework: result.framework } : {}),
+              ...(result.changedOnly ? { changedOnly: result.changedOnly } : {}),
+              incomplete: result.summary.incomplete,
               ...(result.flutter ? { flutter: result.flutter } : {}),
               routes: result.summary.routes,
               renders: result.summary.renders,
@@ -235,4 +303,55 @@ export function writeSarifFile(result: RunResult, filePath: string): string {
   fs.mkdirSync(path.dirname(resolved), { recursive: true });
   fs.writeFileSync(resolved, JSON.stringify(buildSarif(result), null, 2) + '\n');
   return resolved;
+}
+
+/** Validate an emitted SARIF document shape; returns problems ([] = valid). */
+export function validateSarif(doc: unknown): string[] {
+  const errors: string[] = [];
+  const isRecord = (v: unknown): v is Record<string, unknown> =>
+    typeof v === 'object' && v !== null && !Array.isArray(v);
+  if (!isRecord(doc)) return ['SARIF must be a JSON object'];
+  if (doc.version !== '2.1.0') errors.push(`version must be "2.1.0" (got ${JSON.stringify(doc.version ?? null)})`);
+  if (!Array.isArray(doc.runs) || doc.runs.length === 0) {
+    errors.push('"runs" must be a non-empty array');
+    return errors;
+  }
+  doc.runs.forEach((run, ri) => {
+    if (!isRecord(run)) { errors.push(`runs[${ri}] must be an object`); return; }
+    const driver = isRecord(run.tool) && isRecord(run.tool.driver) ? run.tool.driver : undefined;
+    if (!driver) { errors.push(`runs[${ri}].tool.driver must be an object`); return; }
+    if (typeof driver.name !== 'string' || !driver.name) errors.push(`runs[${ri}].tool.driver.name required`);
+    const rules = Array.isArray(driver.rules) ? driver.rules : [];
+    const ruleIds = new Set<string>();
+    rules.forEach((rule, i) => {
+      if (!isRecord(rule) || typeof rule.id !== 'string') {
+        errors.push(`runs[${ri}].tool.driver.rules[${i}].id required`);
+        return;
+      }
+      if (ruleIds.has(rule.id)) errors.push(`duplicate SARIF rule id "${rule.id}"`);
+      ruleIds.add(rule.id);
+    });
+    const results = Array.isArray(run.results) ? run.results : undefined;
+    if (!results) { errors.push(`runs[${ri}].results must be an array`); return; }
+    results.forEach((result, i) => {
+      if (!isRecord(result)) { errors.push(`runs[${ri}].results[${i}] must be an object`); return; }
+      if (typeof result.ruleId !== 'string' || !ruleIds.has(result.ruleId)) {
+        errors.push(`runs[${ri}].results[${i}].ruleId "${String(result.ruleId)}" has no matching rule`);
+      }
+      if (typeof result.ruleIndex === 'number' && rules[result.ruleIndex] &&
+          (rules[result.ruleIndex] as Record<string, unknown>).id !== result.ruleId) {
+        errors.push(`runs[${ri}].results[${i}].ruleIndex does not point at its rule`);
+      }
+      if (!['error', 'warning', 'note', 'none'].includes(String(result.level))) {
+        errors.push(`runs[${ri}].results[${i}].level must be error|warning|note|none`);
+      }
+      if (!isRecord(result.message) || typeof result.message.text !== 'string' || !result.message.text) {
+        errors.push(`runs[${ri}].results[${i}].message.text required`);
+      }
+      if (!Array.isArray(result.locations) || result.locations.length === 0) {
+        errors.push(`runs[${ri}].results[${i}].locations must be non-empty`);
+      }
+    });
+  });
+  return errors;
 }
