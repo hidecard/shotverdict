@@ -1,0 +1,43 @@
+name: apply-v140
+on:
+  push:
+    branches: [release-v1.4.0-staging]
+    paths: [shotverdict-v140.tgz]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release-v1.4.0-staging
+      - name: Apply v1.4.0 tree preserving community and workflows
+        run: |
+          set -eux
+          mkdir -p /tmp/keep /tmp/tree
+          cp -a .github /tmp/keep/
+          for f in CODE_OF_CONDUCT.md CONTRIBUTING.md SECURITY.md; do [ -f "$f" ] && cp -a "$f" /tmp/keep/ || true; done
+          mkdir -p /tmp/keep/test/fixtures
+          cp -a test/fixtures/clean-thai-khmer.html /tmp/keep/test/fixtures/
+          tar -xzf shotverdict-v140.tgz -C /tmp/tree
+          SRC=/tmp/tree
+          if [ ! -f "$SRC/package.json" ]; then SRC=$(dirname "$(find /tmp/tree -maxdepth 3 -name package.json | head -1)"); fi
+          test -f "$SRC/package.json"
+          python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert d['version']=='1.4.0', d.get('version')" "$SRC/package.json"
+          rsync -a --delete --exclude .git --exclude node_modules --exclude shotverdict-v140.tgz "$SRC/" ./
+          cp -a /tmp/keep/.github ./
+          for f in CODE_OF_CONDUCT.md CONTRIBUTING.md SECURITY.md; do [ -f "/tmp/keep/$f" ] && cp -a "/tmp/keep/$f" ./ || true; done
+          mkdir -p test/fixtures
+          cp -a /tmp/keep/test/fixtures/clean-thai-khmer.html test/fixtures/
+          rm -f shotverdict-v140.tgz .github/workflows/apply-v140.yml
+          grep -q NPM_TOKEN .github/workflows/publish.yml
+          test -f .github/workflows/ci.yml
+          test -f test/fixtures/clean-thai-khmer.html
+          git config user.name "hidecard"
+          git config user.email "hidecard@users.noreply.github.com"
+          git add -A
+          git status --short
+          git diff --cached --stat
+          git commit -m "Release v1.4.0: auto-fix suggestions, MCP tools, scenarios and security checks"
+          git push origin HEAD:release-v1.4.0-staging
