@@ -52,7 +52,9 @@ html[lang="my"] .btn{line-height:1.7}
 html[data-lang="en"] [data-lang-panel="mm"],
 html[data-lang="mm"] [data-lang-panel="en"]{display:none!important}
 p,li,td,th,summary,h2,h3{overflow-wrap:anywhere}
-a{color:var(--accent-strong);text-underline-offset:3px}
+a{color:var(--accent-strong);text-underline-offset:3px;overflow-wrap:anywhere}
+img,svg,video{max-width:100%}
+img,video{height:auto}
 a:hover{text-decoration-thickness:2px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
 .skip{position:absolute;left:12px;top:-80px;z-index:60;background:var(--accent);color:var(--on-accent);
@@ -64,7 +66,8 @@ a:hover{text-decoration-thickness:2px}
 .topbar-inner{max-width:1240px;margin:0 auto;padding:0 20px;min-height:var(--header-h);
   display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--text);
-  text-decoration:none;font-weight:800;font-size:1.12rem;letter-spacing:-.01em}
+  text-decoration:none;font-weight:800;font-size:1.12rem;letter-spacing:-.01em;
+  flex:0 1 auto;min-width:0}
 .brand svg{flex:none}
 .ver{font-size:.82rem;font-weight:700;color:var(--accent-strong);background:var(--surface2);
   border:1px solid var(--border);border-radius:999px;padding:2px 10px;line-height:1.5}
@@ -75,7 +78,11 @@ a:hover{text-decoration-thickness:2px}
 .menu-btn{display:none;margin-left:auto;min-height:44px;min-width:44px;padding:8px 16px;cursor:pointer;
   background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;
   font:inherit;font-weight:700;align-items:center;gap:8px}
-.mobile-nav{display:none;border-top:1px solid var(--border);padding:8px 20px 16px}
+/* Cap the open menu at the viewport height and scroll it internally:
+   the header is sticky, so a menu taller than the screen would strand
+   its last links below the fold with no way to reach them. */
+.mobile-nav{display:none;border-top:1px solid var(--border);padding:8px 20px 16px;
+  max-height:calc(100dvh - var(--header-h) - 1px);overflow-y:auto;overscroll-behavior:contain}
 .mobile-nav.open{display:block}
 .mobile-nav a{display:flex;align-items:center;min-height:44px;padding:6px 10px;border-radius:10px;
   color:var(--text);text-decoration:none;font-weight:600}
@@ -84,8 +91,10 @@ a:hover{text-decoration-thickness:2px}
 /* Layout */
 .layout{max-width:1240px;margin:0 auto;padding:0 20px;display:grid;
   grid-template-columns:240px minmax(0,1fr);gap:44px;align-items:start}
-.sidebar{position:sticky;top:calc(var(--header-h) + 18px);padding:28px 0 40px}
-.sidebar h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);
+.sidebar{position:sticky;top:calc(var(--header-h) + 18px);padding:28px 4px 40px 0;
+  min-width:0;max-height:calc(100dvh - var(--header-h) - 18px);overflow-y:auto;
+  overscroll-behavior:contain;scrollbar-width:thin}
+.sidebar h2{font-size:.82rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);
   margin:0 0 8px 10px;line-height:1.5}
 .sidebar nav a{display:flex;align-items:center;min-height:44px;padding:6px 10px;border-radius:10px;
   color:var(--text);text-decoration:none;font-weight:550;line-height:1.45}
@@ -109,7 +118,7 @@ strong{font-weight:750}
 /* Hero */
 .hero{padding-top:34px}
 .eyebrow{font-weight:800;color:var(--accent-strong);text-transform:uppercase;
-  letter-spacing:.13em;font-size:.82rem;margin:0;line-height:1.6}
+  letter-spacing:.13em;font-size:.85rem;margin:0;line-height:1.6}
 .hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0 8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;
   padding:10px 20px;border-radius:12px;font-weight:750;text-decoration:none;line-height:1.4}
@@ -119,7 +128,7 @@ strong{font-weight:750}
 .btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:26px 0 6px}
 .tile{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-  padding:16px;box-shadow:var(--shadow)}
+  padding:16px;box-shadow:var(--shadow);min-width:0}
 .tile .num{font-size:1.7rem;font-weight:850;line-height:1.2;color:var(--accent-strong)}
 .tile .lbl{color:var(--muted);font-size:.94rem;line-height:1.55;margin-top:4px}
 
@@ -128,7 +137,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",mo
   font-size:.92em;background:var(--surface2);border:1px solid var(--border);
   border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
 .codewrap{margin:16px 0;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);
-  background:var(--code-bg);box-shadow:var(--shadow)}
+  background:var(--code-bg);box-shadow:var(--shadow);min-width:0}
 .codebar{display:flex;align-items:center;gap:10px;background:var(--code-bar);
   color:var(--code-bar-text);padding:0 8px 0 16px;min-height:44px}
 .codebar .lang{font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:1.5}
@@ -136,15 +145,28 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",mo
   background:transparent;color:var(--code-bar-text);border:1px solid var(--code-bar-text);
   border-radius:9px;font:inherit;font-size:.9rem;font-weight:700;line-height:1.4}
 .copy-btn:hover{background:var(--code-bg)}
-pre{margin:0;padding:16px 18px;overflow-x:auto;background:var(--code-bg);color:var(--code-text)}
+pre{margin:0;padding:16px 18px;overflow-x:auto;background:var(--code-bg);color:var(--code-text);
+  scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 pre code{background:none;border:0;padding:0;color:inherit;font-size:.9rem;line-height:1.62;
   overflow-wrap:normal;white-space:pre}
 
-/* Tables */
-.table-wrap{overflow-x:auto;margin:16px 0;border:1px solid var(--border);border-radius:var(--radius)}
-table{border-collapse:collapse;width:100%;font-size:.95rem;line-height:1.58}
+/* Tables: below their readable width they scroll inside .table-wrap
+   instead of crushing columns until code names and headings break
+   mid-word (at 320px the checks table's columns were 73/145/68px). */
+.table-wrap{overflow-x:auto;margin:16px 0;border:1px solid var(--border);border-radius:var(--radius);
+  scrollbar-width:thin;-webkit-overflow-scrolling:touch;
+  /* Scroll shadows: edge shadow shows only while more table is hidden
+     on that side, so phone readers can tell the table scrolls. */
+  background:
+    linear-gradient(to right,var(--bg) 30%,transparent) left/40px 100% no-repeat local,
+    linear-gradient(to left,var(--bg) 30%,transparent) right/40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.20),transparent) left/14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.20),transparent) right/14px 100% no-repeat scroll}
+table{border-collapse:collapse;width:100%;min-width:440px;font-size:.95rem;line-height:1.58}
+table:has(>thead th:nth-child(3)){min-width:540px}
 th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--border)}
-thead th{background:var(--surface2);font-size:.85rem;text-transform:uppercase;letter-spacing:.07em}
+thead th{background:var(--surface2);font-size:.85rem;text-transform:uppercase;letter-spacing:.07em;
+  overflow-wrap:normal}
 tbody tr:last-child td{border-bottom:0}
 td a.cell-link{display:flex;align-items:center;min-height:44px;font-weight:650}
 
@@ -155,8 +177,8 @@ td a.cell-link{display:flex;align-items:center;min-height:44px;font-weight:650}
 .check{scroll-margin-top:calc(var(--header-h) + 16px);background:var(--surface);
   border:1px solid var(--border);border-radius:var(--radius);padding:6px 20px 14px;margin:16px 0}
 .check h3{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.sev{font-size:.8rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
-  border-radius:999px;padding:3px 12px;line-height:1.6}
+.sev{font-size:.82rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+  border-radius:999px;padding:3px 12px;line-height:1.6;white-space:nowrap}
 .sev-error{background:var(--err-bg);color:var(--err-text)}
 .sev-warn{background:var(--warn-bg);color:var(--warn-text)}
 .script-sample{font-size:1.15rem;line-height:2;background:var(--surface);
@@ -173,25 +195,12 @@ footer{border-top:1px solid var(--border);margin-top:40px}
   border-radius:10px;color:var(--text);font-weight:600;text-decoration:none}
 .footer-links a:hover{background:var(--surface2)}
 
-@media (max-width:880px){
-  .layout{grid-template-columns:minmax(0,1fr);gap:0;padding:0 16px}
-  .sidebar{display:none}
-  .top-links{display:none}
-  .menu-btn{display:inline-flex}
-  .topbar-inner{padding:0 16px}
-  h1{font-size:2rem}
-  h2{font-size:1.5rem}
-  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
-  th,td{padding:10px}
-  .check{padding:6px 14px 12px}
-  pre{padding:14px}
-}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 /* Language toggle */
-.lang-toggle{display:inline-flex;flex:none;border:1px solid var(--border);
+.lang-toggle{display:inline-flex;flex:0 1 auto;min-width:0;border:1px solid var(--border);
   border-radius:12px;overflow:hidden;background:var(--surface2)}
-.lang-btn{min-height:48px;min-width:52px;padding:6px 14px;cursor:pointer;
+.lang-btn{min-height:48px;min-width:44px;padding:6px 14px;cursor:pointer;
   background:transparent;color:var(--text);border:0;font:inherit;
   font-weight:700;line-height:1.8}
 .lang-btn[lang="my"]{font-family:"Myanmar Text","Noto Sans Myanmar",Padauk,sans-serif}
@@ -218,7 +227,7 @@ html[lang="my"] .callout-label{letter-spacing:0;text-transform:none;font-size:.9
 /* Before / after comparison cards */
 .compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
 .compare-card{background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--radius);padding:6px 18px 12px;box-shadow:var(--shadow)}
+  border-radius:var(--radius);padding:6px 18px 12px;box-shadow:var(--shadow);min-width:0}
 .compare-bad{border-top:5px solid var(--warn-text)}
 .compare-good{border-top:5px solid var(--accent)}
 .compare-label{font-weight:800;margin:12px 0 4px}
@@ -234,12 +243,67 @@ ol.steps>li::before{content:counter(step);position:absolute;left:0;top:0;
   text-align:center}
 ol.steps>li>h3{margin-top:6px}
 
-@media (max-width:880px){
-  .compare{grid-template-columns:minmax(0,1fr)}
+/* ================= Responsive breakpoints =================
+   >=1024px  desktop: 240px sidebar, 4-up tiles, side-by-side compare
+   768-1023  tablet: narrower 204px sidebar (content ~494px at 768,
+             a comfortable reading width instead of 736px lines),
+             top links stay, no menu button needed
+   <=767px   phone: single column, collapsible menu, 2-up tiles,
+             stacked compare cards
+   <=480px   small phone: compact single-row header (brand + language
+             toggle + menu must fit 320px without wrapping — a wrapped
+             second row made the sticky header 113px tall and hid
+             anchored section headings under it) */
+@media (max-width:1023px){
+  .layout{grid-template-columns:204px minmax(0,1fr);gap:30px}
   .ver{display:none}
+  h1{font-size:2.15rem}
+  h2{font-size:1.55rem}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .compare{grid-template-columns:minmax(0,1fr)}
+  th,td{padding:10px 12px}
+}
+/* A menu left open while rotating/resizing to tablet or desktop must
+   not linger under the header next to the sidebar. */
+@media (min-width:768px){.mobile-nav{display:none!important}}
+@media (max-width:767px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:0;padding:0 16px}
+  .sidebar{display:none}
+  .top-links{display:none}
+  .menu-btn{display:inline-flex;margin-left:0;padding:8px 12px}
+  .topbar-inner{padding:0 16px;gap:10px;flex-wrap:nowrap}
   .lang-toggle{margin-left:auto}
-  .lang-btn{min-width:48px;padding:8px 10px}
+  .lang-btn{padding:8px 10px}
   .brand{font-size:1.02rem}
-  .menu-btn{padding:8px 12px}
+  h1{font-size:clamp(1.8rem,1rem + 4vw,2.15rem)}
+  h2{font-size:1.5rem}
+  .check{padding:6px 14px 12px}
+  pre{padding:14px}
+  .mobile-nav{padding:8px 16px 16px}
+  .footer-inner{padding:22px 16px 36px}
+  .footer-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  .footer-links a{padding:6px 10px}
   ol.steps>li{padding-left:50px}
+}
+@media (max-width:480px){
+  .topbar-inner{padding:0 10px;gap:6px}
+  /* No nowrap/clipping on the brand: if text ever outgrows the row
+     (longer translation, text expansion) it wraps to two lines and
+     the header grows, instead of silently cutting the name off. */
+  .brand{font-size:.94rem;gap:6px;line-height:1.35;min-height:48px}
+  .brand svg{width:24px;height:24px}
+  .lang-btn{padding:6px}
+  .menu-btn{padding:8px 9px}
+  .hero{padding-top:24px}
+  .lede{font-size:1.08rem}
+  .hero-actions{gap:10px}
+  .hero-actions .btn{flex:1 1 150px;padding:10px 14px}
+  .tiles{gap:10px}
+  .tile{padding:14px}
+  .tile .num{font-size:1.5rem}
+  ol.steps>li{padding-left:46px}
+  ol.steps>li::before{width:36px;height:36px;line-height:36px;font-size:1rem}
+  .script-sample{padding:12px 16px;font-size:1.08rem}
+  details{padding:4px 14px}
+  .callout,.note{padding:12px 14px}
 }
