@@ -16,7 +16,6 @@ jobs:
           set -eux
           mkdir -p /tmp/apply
           tar -xzf shotverdict-v031.tgz -C /tmp/apply
-          ls -la /tmp/apply
           SRC=/tmp/apply
           if [ ! -f "$SRC/package.json" ]; then
             for d in "$SRC"/*/; do
@@ -25,6 +24,10 @@ jobs:
           fi
           test -f "$SRC/package.json"
           cp -a "$SRC"/. ./
+          echo '===WORKFLOW_DIFF_START==='
+          git diff -- .github/workflows/ || true
+          echo '===WORKFLOW_DIFF_END==='
+          git checkout HEAD -- .github/workflows/ci.yml .github/workflows/publish.yml
           rm -f shotverdict-v031.tgz .github/workflows/temp-apply.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
