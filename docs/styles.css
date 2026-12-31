@@ -285,6 +285,17 @@ ol.steps>li>h3{margin-top:6px}
   .footer-links a{padding:6px 10px}
   ol.steps>li{padding-left:50px}
 }
+/* Phone: code wraps instead of hiding off-screen (copy stays exact),
+   tables fit the screen instead of sideways scrolling. */
+@media (max-width:767px){
+  pre{overflow-x:visible}
+  pre code{display:block;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+  .table-wrap{overflow-x:visible}
+  table,table:has(>thead th:nth-child(3)){min-width:0;font-size:.88rem}
+  th,td{padding:8px 9px;overflow-wrap:anywhere}
+  thead th{overflow-wrap:anywhere;letter-spacing:.03em}
+  td code,th code{overflow-wrap:anywhere}
+}
 @media (max-width:480px){
   .topbar-inner{padding:0 10px;gap:6px}
   /* No nowrap/clipping on the brand: if text ever outgrows the row
