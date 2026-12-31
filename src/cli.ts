@@ -2,7 +2,7 @@
 import * as path from 'path';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
 import { applyBaseline, loadBaselineFile, writeBaselineFile } from './baseline';
-import { loadConfigFile, parseBrowserEngine, parseExpandPercent, parseFailOn, parseMaxStories, parseViewportFlag, resolveOptions } from './config';
+import { loadConfigFile, parseBrowserEngine, parseExpandPercent, parseFontScale, parseFailOn, parseMaxStories, parseViewportFlag, resolveOptions } from './config';
 import { runFlutterChecks } from './flutter';
 import { runMcpServer } from './mcp';
 import { runChecks } from './runner';
@@ -38,6 +38,13 @@ Options:
   --expand <percent>  Also render with visible text lengthened by this
                       percent (e.g. --expand 40 simulates longer
                       translations); findings are tagged as expansion
+  --font-scale <pct>  Also render with the root font-size scaled to
+                      this percent (100-300, e.g. --font-scale 130
+                      simulates a user who raised their browser font
+                      size; rem/em layout grows, px text does not).
+                      100 = normal size, no extra renders. Findings
+                      are tagged with the font scale. Combines with
+                      --expand (both stresses render too)
   --fail-on <level>   Exit 1 on findings at or above: error (default),
                       warn, or never
   --baseline <file>   Only findings NOT in this baseline file count
@@ -91,7 +98,8 @@ Flutter mode (${CLI_NAME} flutter <dir>):
 
 Checks: horizontal overflow, clipped text, text overflowing button/card,
 WCAG AA contrast per theme, tap targets <44x44 on phone, overlapping
-interactive elements, broken/stretched images, tofu/missing glyphs and
+interactive elements, broken/stretched images, no visible focus
+indicator when tabbing (focus-visible, warn), tofu/missing glyphs and
 line-height clipping for complex scripts (Myanmar, Thai, Khmer, Lao,
 Arabic, Devanagari, Ethiopic), console errors. Security checks (once
 per route): missing/weak response headers (CSP, nosniff, Referrer-
@@ -120,6 +128,7 @@ Config (${CONFIG_FILE}):
     "ignoreSelectors": [".marquee"],
     "severityOverrides": { "tap-target": "error", "security-header": "error" },
     "expandPercent": 40,
+    "fontScale": 130,
     "failOn": "error",
     "baseline": "shotverdict-baseline.json",
     "sarif": "shotverdict.sarif",
@@ -140,6 +149,7 @@ interface CliArgs {
   themes: Theme[];
   ignoreSelectors: string[];
   expandPercent?: number;
+  fontScale?: number;
   failOn?: 'error' | 'warn' | 'never';
   baseline?: string;
   writeBaseline?: string;
@@ -181,6 +191,9 @@ function parseArgs(argv: string[]): CliArgs {
         break;
       case '--expand':
         args.expandPercent = parseExpandPercent(next(), '--expand');
+        break;
+      case '--font-scale':
+        args.fontScale = parseFontScale(next(), '--font-scale');
         break;
       case '--fail-on':
         args.failOn = parseFailOn(next(), '--fail-on');
@@ -463,6 +476,7 @@ async function main(argv: string[]): Promise<number> {
     themes: args.themes,
     ignoreSelectors: args.ignoreSelectors,
     expandPercent: args.expandPercent,
+    fontScale: args.fontScale,
     failOn: args.failOn,
     outputDir: args.out,
     baseline: args.baseline,
@@ -502,6 +516,7 @@ async function main(argv: string[]): Promise<number> {
     ignoreSelectors: options.ignoreSelectors,
     severityOverrides: options.severityOverrides,
     expandPercent: options.expandPercent,
+    fontScale: options.fontScale,
     proxy: options.proxy,
     screenshotDir: args.screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });

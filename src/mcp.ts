@@ -1,7 +1,7 @@
 import * as path from 'path';
 import { applyBaseline, loadBaselineFile } from './baseline';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
-import { findConfigFile, loadConfigFile, parseBrowserEngine, parseMaxStories, parseViewportFlag, resolveOptions } from './config';
+import { findConfigFile, loadConfigFile, parseBrowserEngine, parseFontScale, parseMaxStories, parseViewportFlag, resolveOptions } from './config';
 import { resolveProxy } from './proxy';
 import { writeReport } from './report';
 import { engineStatuses, runChecks } from './runner';
@@ -33,7 +33,8 @@ export const MCP_TOOLS = [
     description:
       'Run ShotVerdict visual QA on a running web app: renders phone (390x844) + desktop (1280x800) ' +
       'in light + dark, checks overflow, clipped/overflowing text, WCAG AA contrast, tap targets, ' +
-      'overlap, broken/stretched images, tofu glyphs, line-height clipping and console errors, plus ' +
+      'overlap, broken/stretched images, no visible focus indicator when tabbing (focus-visible), ' +
+      'tofu glyphs, line-height clipping and console errors, plus ' +
       'once-per-route security checks (response headers, mixed content, insecure forms, ' +
       'target=_blank without noopener, inline handlers/javascript: URLs, cookie flags). ' +
       'Returns a findings summary with selectors, measured values, fix hints and evidence file paths. ' +
@@ -62,6 +63,7 @@ export const MCP_TOOLS = [
         },
         themes: { type: 'array', items: { type: 'string', enum: ['light', 'dark'] }, description: 'Default ["light","dark"].' },
         expand: { type: 'number', description: 'Also render with visible text lengthened by this percent (e.g. 40 simulates longer translations). 0/omitted disables.' },
+        fontScale: { type: 'number', description: 'Also render with the root font-size scaled to this percent (100-300, e.g. 130 simulates a user who raised their browser font size; rem/em layout grows, px text does not). 100/omitted disables the extra renders. Combines with expand.' },
         ignoreSelectors: { type: 'array', items: { type: 'string' }, description: 'CSS selectors whose subtrees are excluded (intentional design).' },
         configPath: { type: 'string', description: `Path to ${CONFIG_FILE}. Default: ./${CONFIG_FILE} if present.` },
         baseline: { type: 'string', description: 'Baseline file path. Known findings are reported as baselined; only new findings fail the verdict.' },
@@ -142,6 +144,8 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
   const themes = stringArrayArg(args, 'themes') as Theme[] | undefined;
   const expand = args.expand === undefined ? undefined : Number(args.expand);
   if (expand !== undefined && !Number.isFinite(expand)) throw new Error('"expand" must be a number (percent).');
+  const fontScale =
+    args.fontScale === undefined ? undefined : parseFontScale(args.fontScale, '"fontScale"');
   const screenshots = args.screenshots === undefined ? true : Boolean(args.screenshots);
   const storybookArg = stringArg(args, 'storybook');
   if (storybookArg && url) {
@@ -154,6 +158,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     themes: themes || [],
     ignoreSelectors: stringArrayArg(args, 'ignoreSelectors') || [],
     expandPercent: expand,
+    fontScale,
     outputDir: stringArg(args, 'outDir'),
     baseline: stringArg(args, 'baseline'),
     sarif: stringArg(args, 'sarif'),
@@ -185,6 +190,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     ignoreSelectors: options.ignoreSelectors,
     severityOverrides: options.severityOverrides,
     expandPercent: options.expandPercent,
+    fontScale: options.fontScale,
     proxy: options.proxy,
     screenshotDir: screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
@@ -246,6 +252,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
       viewport: f.viewport,
       theme: f.theme,
       ...(f.expansionPercent ? { expansionPercent: f.expansionPercent } : {}),
+      ...(f.fontScale ? { fontScale: f.fontScale } : {}),
       selector: f.selector,
       message: f.message,
       measured: f.measured,

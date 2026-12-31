@@ -27,6 +27,7 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
   const lines: string[] = [];
   const { summary } = result;
   const expansion = result.renders.find((r) => r.expansionPercent)?.expansionPercent;
+  const fontScale = result.renders.find((r) => r.fontScale)?.fontScale;
   if (result.flutter) {
     lines.push(
       `${PRODUCT_NAME} checked ${result.flutter.goldens} Flutter golden(s) ` +
@@ -49,6 +50,7 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
         `in ${result.browser || 'chromium'} ` +
         `(phone/desktop x light/dark by default` +
         (expansion ? `, plus +${expansion}% text-expansion renders` : '') +
+        (fontScale ? `, plus font-scale ${fontScale}% renders` : '') +
         `).`
     );
   }
@@ -93,7 +95,8 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
     for (const f of shown) {
       lines.push(
         `  [${f.severity}] ${f.check} ${f.routeName || f.route} (${f.viewport.name} ${f.viewport.width}x${f.viewport.height}, ${f.theme}` +
-          `${f.expansionPercent ? `, +${f.expansionPercent}% text expansion` : ''}) ${f.selector}` +
+          `${f.expansionPercent ? `, +${f.expansionPercent}% text expansion` : ''}` +
+          `${f.fontScale ? `, font scale ${f.fontScale}%` : ''}) ${f.selector}` +
           `${f.baselined ? ' (baselined)' : ''}`
       );
       lines.push(`      ${f.message}`);
@@ -159,7 +162,7 @@ function findingCard(f: Finding): string {
       <code>${escapeHtml(f.check)}</code>
     </header>
     <p class="where">${escapeHtml(f.routeName ? `${f.routeName} — ${f.route}` : f.route)} &middot; ${escapeHtml(f.viewport.name)}
-      ${f.viewport.width}x${f.viewport.height} &middot; ${escapeHtml(f.theme)} theme${f.expansionPercent ? ` &middot; +${f.expansionPercent}% text expansion` : ''}</p>
+      ${f.viewport.width}x${f.viewport.height} &middot; ${escapeHtml(f.theme)} theme${f.expansionPercent ? ` &middot; +${f.expansionPercent}% text expansion` : ''}${f.fontScale ? ` &middot; font scale ${f.fontScale}%` : ''}</p>
     <p><code class="selector">${escapeHtml(f.selector)}</code></p>
     <p>${escapeHtml(f.message)}</p>
     ${shot}
@@ -174,7 +177,8 @@ export function htmlReport(result: RunResult): string {
   for (const render of result.renders) {
     const title =
       `${render.routeName ? `${render.routeName} (${render.route})` : render.route} — ${render.viewport.name} ${render.viewport.width}x${render.viewport.height}, ${render.theme}` +
-      (render.expansionPercent ? `, +${render.expansionPercent}% text expansion` : '');
+      (render.expansionPercent ? `, +${render.expansionPercent}% text expansion` : '') +
+      (render.fontScale ? `, font scale ${render.fontScale}%` : '');
     if (render.loadError) {
       sections.push(
         `<section><h2>${escapeHtml(title)}</h2><p class="load-error">Page failed to load: ${escapeHtml(render.loadError)}</p></section>`
@@ -277,6 +281,7 @@ export function writeReport(
       viewport: r.viewport,
       theme: r.theme,
       expansionPercent: r.expansionPercent || null,
+      fontScale: r.fontScale || null,
       findingCount: r.findings.length,
       loadError: r.loadError || null,
       incomplete: r.incomplete || null,

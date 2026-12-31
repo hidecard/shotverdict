@@ -65,7 +65,8 @@ export type CheckId =
   | 'inline-script'
   | 'insecure-cookie'
   | 'missing-label'
-  | 'blank-image';
+  | 'blank-image'
+  | 'focus-visible';
 
 export interface Viewport {
   name: string;
@@ -101,6 +102,8 @@ export interface Finding extends RawFinding {
   theme: Theme;
   /** Set when found in a text-expansion render: the expansion percent (e.g. 40). */
   expansionPercent?: number;
+  /** Set when found in a font-scale render: root font-size percent (e.g. 130). */
+  fontScale?: number;
   /** Path of the annotated screenshot crop, relative to the report dir. */
   screenshot?: string;
   /** Set when a baseline was applied: true = known/baselined, false = new. */
@@ -115,6 +118,8 @@ export interface RenderResult {
   theme: Theme;
   /** Set for text-expansion renders: visible text was lengthened by this percent. */
   expansionPercent?: number;
+  /** Set for font-scale renders: root font-size was scaled to this percent. */
+  fontScale?: number;
   findings: Finding[];
   /** Set when the page itself could not be loaded/rendered. */
   loadError?: string;
@@ -169,6 +174,13 @@ export interface ShotVerdictConfig {
    * 0 or omitted disables expansion renders.
    */
   expandPercent?: number;
+  /**
+   * Also render every route with the root font-size scaled to this
+   * percent (e.g. 130 simulates a user who raised their browser font
+   * size; rem/em layouts grow, px-sized text does not). 100 or omitted
+   * disables the extra renders. Valid range 100-300.
+   */
+  fontScale?: number;
   /** Lowest severity that makes the CLI exit 1. Default "error"; "never" always exits 0. */
   failOn?: 'error' | 'warn' | 'never';
   /** Where report.html / evidence.json / screenshots are written. */
@@ -228,4 +240,5 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   'insecure-cookie': 'Cookie missing Secure/HttpOnly/SameSite',
   'missing-label': 'Tappable element has no label',
   'blank-image': 'Golden image is blank or near-blank',
+  'focus-visible': 'No visible focus indicator',
 };

@@ -1,7 +1,7 @@
 {
   "name": "shotverdict",
-  "version": "1.1.0",
-  "description": "Visual QA for AI-built apps: phone + desktop, light + dark, Chromium/Firefox/WebKit, Storybook mode, Flutter golden + semantics checks, deterministic layout, complex-script (tofu glyphs, line-height clipping, text expansion) and web security checks (response headers, mixed content, insecure forms, cookies) with annotated evidence, MCP server for coding agents, baseline mode and SARIF output. No cloud, no API key.",
+  "version": "1.2.0",
+  "description": "Visual QA for AI-built apps: phone + desktop, light + dark, Chromium/Firefox/WebKit, Storybook mode, Flutter golden + semantics checks, deterministic layout, focus-visible, font-scale and text-expansion renders, complex-script (tofu glyphs, line-height clipping, text expansion) and web security checks (response headers, mixed content, insecure forms, cookies) with annotated evidence, MCP server for coding agents, baseline mode and SARIF output. No cloud, no API key.",
   "license": "MIT",
   "bin": {
     "shotverdict": "dist/cli.js"
@@ -14,7 +14,8 @@
     "fixtures",
     "README.md",
     "LICENSE",
-    "action.yml"
+    "action.yml",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=18"
@@ -44,7 +45,9 @@
     "flutter",
     "golden-testing",
     "semantics",
-    "security"
+    "security",
+    "focus-visible",
+    "font-scale"
   ],
   "dependencies": {
     "playwright": "1.55.1"

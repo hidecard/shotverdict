@@ -8,7 +8,11 @@ with no Myanmar/Thai/Arabic system fonts):
 1. PadaukSub — a subset of Padauk (OFL, https://software.sil.org/padauk/)
    covering exactly the Myanmar text used in the fixtures, so the
    "clean Myanmar" page renders real glyphs everywhere.
-2. TofuBox — a DejaVu Sans subset (permissive license) whose cmap maps
+2. NotoThaiSub / NotoKhmerSub — subsets of Noto Sans Thai / Noto Sans
+   Khmer (OFL) covering exactly the Thai/Khmer text in
+   fixtures/clean-thai-khmer.html (contributed in PR #5), so the
+   clean Thai/Khmer page renders real glyphs everywhere.
+3. TofuBox — a DejaVu Sans subset (permissive license) whose cmap maps
    Myanmar/Thai/Arabic/Devanagari/Ethiopic/Khmer/Lao codepoints (and
    U+FFFF) to the hollow-box glyph. On a machine with full system-font
    coverage a Latin-only stack does NOT produce tofu (the browser
@@ -17,7 +21,10 @@ with no Myanmar/Thai/Arabic system fonts):
    deterministically.
 
 Requires: pip install fonttools brotli, a Padauk-Regular.ttf and a
-DejaVuSans.ttf (paths below, override with PADAUK_TTF / DEJAVU_TTF).
+DejaVuSans.ttf (paths below, override with PADAUK_TTF / DEJAVU_TTF),
+plus NotoSansThai-Regular.ttf / NotoSansKhmer-Regular.ttf for the
+Thai/Khmer subsets (override with THAI_TTF / KHMER_TTF; skipped with
+a warning when missing).
 
 Usage: python3 scripts/make-fixture-fonts.py
 """
@@ -40,6 +47,12 @@ PADAUK = os.environ.get(
 )
 DEJAVU = os.environ.get(
     "DEJAVU_TTF", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+)
+THAI = os.environ.get(
+    "THAI_TTF", "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf"
+)
+KHMER = os.environ.get(
+    "KHMER_TTF", "/usr/share/fonts/truetype/noto/NotoSansKhmer-Regular.ttf"
 )
 
 LATIN = (
@@ -72,6 +85,16 @@ def myanmar_text_from_fixtures() -> str:
     return "".join(sorted(chars))
 
 
+def script_text_from_fixtures(ranges) -> str:
+    """All characters in the given ranges used anywhere in the fixtures."""
+    chars = set()
+    for html in FIXTURES.glob("*.html"):
+        for ch in html.read_text(encoding="utf-8"):
+            if any(lo <= ord(ch) <= hi for lo, hi in ranges):
+                chars.add(ch)
+    return "".join(sorted(chars))
+
+
 def subset_to_b64(font: TTFont, text: str, layout_features) -> str:
     opts = subset.Options()
     opts.flavor = "woff2"
@@ -91,6 +114,17 @@ def subset_to_b64(font: TTFont, text: str, layout_features) -> str:
 def padauk_subset_b64() -> str:
     font = TTFont(PADAUK)
     text = myanmar_text_from_fixtures() + LATIN
+    return subset_to_b64(
+        font,
+        text,
+        ["abvm", "blwm", "dist", "kern", "mark", "mkmk",
+         "pref", "pres", "pstf", "psts", "ccmp", "locl", "liga"],
+    )
+
+
+def script_subset_b64(font_path: str, ranges) -> str:
+    font = TTFont(font_path)
+    text = script_text_from_fixtures(ranges) + LATIN
     return subset_to_b64(
         font,
         text,
@@ -162,6 +196,15 @@ def main() -> int:
             print(f"missing {label} font: {path}", file=sys.stderr)
             return 1
     inject("padauk-subset", padauk_subset_b64())
+    for marker, font_path, label, ranges in [
+        ("thai-subset", THAI, "Noto Sans Thai", [(0x0E00, 0x0E7F)]),
+        ("khmer-subset", KHMER, "Noto Sans Khmer", [(0x1780, 0x17FF)]),
+    ]:
+        if Path(font_path).exists():
+            inject(marker, script_subset_b64(font_path, ranges))
+        else:
+            print(f"warning: missing {label} font: {font_path} "
+                  f"(skipping {marker})", file=sys.stderr)
     inject("tofu-box", tofu_box_b64())
     return 0
 

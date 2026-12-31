@@ -16,6 +16,8 @@ export interface ResolvedOptions {
   severityOverrides: NonNullable<ShotVerdictConfig['severityOverrides']>;
   /** 0 = no expansion renders. */
   expandPercent: number;
+  /** 100 = no font-scale renders; >100 adds scaled-root-font renders. */
+  fontScale: number;
   failOn: 'error' | 'warn' | 'never';
   outputDir: string;
   /** Baseline file to compare against; only new findings fail. */
@@ -46,6 +48,16 @@ export function parseExpandPercent(value: unknown, source: string): number {
   if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 200) {
     throw new Error(
       `Invalid ${source} "${String(value)}": expected a percent between 0 and 200 (e.g. 40).`
+    );
+  }
+  return Math.round(n);
+}
+
+export function parseFontScale(value: unknown, source: string): number {
+  const n = typeof value === 'string' ? Number(value) : value;
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < 100 || n > 300) {
+    throw new Error(
+      `Invalid ${source} "${String(value)}": expected a percent between 100 and 300 (e.g. 130; 100 = normal size, no extra renders).`
     );
   }
   return Math.round(n);
@@ -176,6 +188,12 @@ export function resolveOptions(
         : config.expandPercent !== undefined
           ? parseExpandPercent(config.expandPercent, '"expandPercent" in config')
           : 0,
+    fontScale:
+      cliOverrides.fontScale !== undefined
+        ? parseFontScale(cliOverrides.fontScale, '--font-scale')
+        : config.fontScale !== undefined
+          ? parseFontScale(config.fontScale, '"fontScale" in config')
+          : 100,
     failOn:
       cliOverrides.failOn !== undefined
         ? parseFailOn(cliOverrides.failOn, '--fail-on')
