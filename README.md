@@ -21,7 +21,13 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
-**Flutter apps too (v1.0.0):** `shotverdict flutter <dir>` checks golden-test
+**Security checks too (v1.1.0):** every web route also gets six security
+checks — missing/weak response headers, mixed content, insecure forms,
+`target="_blank"` without `noopener`, inline handlers / `javascript:` URLs,
+and cookie flags — once per route, in the same report. See
+[Security checks](#security-checks).
+
+**Flutter apps too:** `shotverdict flutter <dir>` checks golden-test
 screenshots plus a semantics-tree export — tap targets, tappable overlap,
 missing labels, estimated text overflow, blank goldens — with the same
 report, evidence and exit codes. No browser and no Flutter SDK needed to
@@ -94,8 +100,8 @@ Real output from checking this repo's deliberately broken demo fixture
 ```text
 $ shotverdict check http://localhost:3000/broken-all.html
 ShotVerdict checked 1 route(s) x 4 render(s) (phone/desktop x light/dark by default).
-  20 error(s), 18 warning(s), 0 info.
-  By check: console-error: 8, horizontal-overflow: 4, text-clipped: 4, text-overflow: 4, contrast: 4, overlap: 4, broken-image: 4, stretched-image: 4, tap-target: 2
+  20 error(s), 22 warning(s), 0 info.
+  By check: console-error: 8, horizontal-overflow: 4, text-clipped: 4, text-overflow: 4, contrast: 4, overlap: 4, broken-image: 4, stretched-image: 4, security-header: 4, tap-target: 2
   [error] horizontal-overflow http://localhost:3000/broken-all.html (phone 390x844, light) #culprit
       Element extends 172px beyond the 390px viewport, causing horizontal page scroll (page is 562px wide).
   [error] text-clipped http://localhost:3000/broken-all.html (phone 390x844, light) #clipped
@@ -104,7 +110,7 @@ ShotVerdict checked 1 route(s) x 4 render(s) (phone/desktop x light/dark by defa
       Text "This faint text fails WCAG AA contrast." has contrast 2:1 (#b6b6b6 on #ffffff), below WCAG AA 4.5:1 for normal text.
   [warn] tap-target http://localhost:3000/broken-all.html (phone 390x844, light) #tiny-button
       Tap target is 28x28px on a 390px-wide viewport; minimum recommended is 44x44px.
-  ... and 18 more (see report).
+  ... and 22 more (see report).
 Report: /path/to/shotverdict-report/report.html
 Evidence: /path/to/shotverdict-report/evidence.json
 Result: FAIL (error-severity findings present)
@@ -127,11 +133,20 @@ A clean page prints `No findings. Clean.` and exits 0.
 | `tofu-glyph` | Complex-script characters rendering as tofu boxes (□) because no font in the stack has the glyph | error |
 | `line-clipping` | Stacked marks (Myanmar kinzi, Thai tone marks…) taller than the line box, clipped or colliding | warn |
 | `console-error` | Console errors and uncaught exceptions during load | warn |
+| `security-header` | Main document missing CSP / `nosniff` / Referrer-Policy / framing protection (HSTS on https), or sending a value that does not protect | warn |
+| `mixed-content` | HTTPS page loading an http subresource (`img`, `script`, stylesheet/icon `link`, `iframe`) | error |
+| `insecure-form` | Form posting over http from https, password sent to a non-https action, or password submitted with `method=get` | error |
+| `unsafe-target-blank` | `target="_blank"` link without `rel="noopener"` (noreferrer accepted) | warn |
+| `inline-script` | Inline `on*` event handler or `javascript:` URL | warn |
+| `insecure-cookie` | Cookie set over https without `Secure` / `HttpOnly` / `SameSite` | warn |
 | `missing-label` | Flutter: tappable semantics node with no label/text/hint/tooltip | error |
 | `blank-image` | Flutter: golden is blank (error) or near-blank (warn) | error/warn |
 
-The first 11 run on web renders; `tap-target`, `overlap` and `text-overflow`
-also run in Flutter mode, joined by `missing-label` and `blank-image`.
+19 checks in total. The first 11 run on every web render; the 6 security
+checks run **once per route** (they do not depend on viewport or theme, so
+they are not repeated across the 4 renders). `tap-target`, `overlap` and
+`text-overflow` also run in Flutter mode, joined by `missing-label` and
+`blank-image`.
 
 Every check ships with fixture pages: an intentionally broken page it must catch,
 and clean pages it must stay silent on across all 4 renders. False positives kill
@@ -152,6 +167,54 @@ Your AI built it in English. ShotVerdict checks it in every script.
   (canvas `actualBoundingBoxAscent/Descent`) against the computed
   line-height. Myanmar at `line-height: 1.0` needs ~1.35× the font size just
   for the marks; the check flags the shortfall in px and suggests 1.6–1.8.
+
+## Security checks
+
+Visual QA that ignores security ships a pretty page with no CSP. Since
+v1.1.0 every web route also gets six security checks, in the same finding
+format (route, selector, measured values, fix hint), the same
+`severityOverrides` config, baseline and SARIF output:
+
+- **`security-header`** (warn) reads the **main document's** response
+  headers: missing `Content-Security-Policy` (report-only does not count),
+  `X-Content-Type-Options` other than `nosniff`, missing `Referrer-Policy`,
+  no framing protection (neither `X-Frame-Options: DENY/SAMEORIGIN` nor a
+  CSP `frame-ancestors`), and — on https only — missing/zero-max-age
+  `Strict-Transport-Security`. Warn by default so a local dev server
+  without headers does not fail your run; raise it to `error` in
+  `severityOverrides` to gate CI on headers, or turn it `off`.
+- **`mixed-content`** (error): an https page loading an http subresource —
+  `img` (including `srcset`), `script`, stylesheet/icon/preload `link`, or
+  `iframe`. Protocol-relative `//` URLs inherit https and pass;
+  `rel=canonical` http URLs are metadata, not mixed content.
+- **`insecure-form`** (error): a form posting over http from an https page
+  (including a submit button's `formaction`), a password field submitted
+  to a non-https action, or a password submitted with `method=get` (it
+  lands in the URL, history and server logs). A password form on your
+  local http dev server errors too — that is the point: the same markup
+  ships to production.
+- **`unsafe-target-blank`** (warn): `target="_blank"` without
+  `rel="noopener"` (`noreferrer` is accepted — it implies noopener).
+- **`inline-script`** (warn): inline `on*` event handlers and
+  `javascript:` URLs, which force a weaker CSP (`'unsafe-inline'`).
+- **`insecure-cookie`** (warn, https only): a `Set-Cookie` missing
+  `Secure`, `HttpOnly` and/or `SameSite` — one finding per cookie naming
+  the missing flags. The cookie value is never read into a finding.
+
+**Once per route, not once per render.** None of these depend on viewport,
+theme or text expansion, so they run on the route's first successful
+normal render and attach to it. Header/cookie findings are additionally
+deduplicated across routes sharing the same document path, so 50
+Storybook story iframes report the same missing headers once, not 50
+times. Header/cookie findings have no element to box, so they carry no
+screenshot crop — their evidence is the measured header/cookie name.
+
+**Honest limit:** this reads the main document's headers and the rendered
+DOM only. It is not a penetration test: it does not probe other
+endpoints, test authentication or authorization, check subresource
+headers, or judge whether a present CSP is strict (only whether one is
+sent). A clean security section means "none of these six problems", not
+"this app is secure".
 
 ## Text-expansion mode
 
@@ -201,7 +264,7 @@ Stories are discovered from the index Storybook itself serves:
 are skipped), falling back to `stories.json` on Storybook 6. Each story
 is rendered at its preview iframe URL
 (`iframe.html?id=<story-id>&viewMode=story`, without the manager
-chrome) at phone + desktop, light + dark, with the same 11 checks —
+chrome) at phone + desktop, light + dark, with the same checks (security headers deduplicated across stories) —
 including `--expand`, `--browser`, baselines and SARIF. Findings carry
 the story's route name (`Components/Button / Primary`) alongside the
 iframe URL in the terminal, report and `evidence.json`
@@ -542,7 +605,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v1.0.0
+      - uses: hidecard/shotverdict@v1.1.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -571,7 +634,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.0.0
+      - uses: hidecard/shotverdict@v1.1.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -613,7 +676,7 @@ Optional `shotverdict.config.json` in the working directory:
   ],
   "themes": ["light", "dark"],
   "ignoreSelectors": [".marquee", "#cookie-banner"],
-  "severityOverrides": { "tap-target": "error", "console-error": "off" },
+  "severityOverrides": { "tap-target": "error", "security-header": "error" },
   "expandPercent": 40,
   "failOn": "error",
   "baseline": "shotverdict-baseline.json",
@@ -629,7 +692,9 @@ Optional `shotverdict.config.json` in the working directory:
 - `routes` may be paths (resolved against the CLI URL or `baseUrl`) or absolute URLs.
 - `ignoreSelectors` excludes whole subtrees — use it for intentional design
   (marquees, clipped hero art, floating action buttons).
-- `severityOverrides` promotes/demotes a check, or turns it `"off"`.
+- `severityOverrides` promotes/demotes a check, or turns it `"off"` — for
+  example `"security-header": "error"` gates CI on response headers, and
+  `"security-header": "off"` silences them on a header-less dev server.
 - `expandPercent` adds text-expansion renders (see above); `failOn` is
   `"error"` (default), `"warn"` or `"never"`. CLI flags win over config.
 - `baseline` / `writeBaseline` / `sarif` are the config equivalents of
@@ -698,6 +763,12 @@ console.log(flutterResult.flutter, flutterResult.findings);
 - **A 404 asset is reported twice by design**: once as `broken-image` (if it is an
   image) and once as `console-error`, because the browser logs it. Turn
   `console-error` off in config if that is noise for you.
+- **Security checks are not a pentest.** They read the main document's
+  response headers and the rendered DOM (see Security checks): no probing
+  other endpoints, no auth testing, no judging CSP strictness, no
+  subresource headers. Some hosts cannot set headers at all (GitHub Pages
+  is the common one) — expect `security-header` warnings there; baseline
+  them or turn the check off for that target, knowingly.
 - **State is load-time only.** Menus, modals, and hover states that appear after
   interaction are not exercised yet; the page is auto-scrolled once to trigger
   lazy loading, then checked at the top.
@@ -769,6 +840,10 @@ console.log(flutterResult.flutter, flutterResult.findings);
 - **V0.4** ✅ — Firefox/WebKit renders (`--browser`, doctor reports every
   engine) and Storybook mode (`--storybook`, index.json/stories.json
   discovery, `--max-stories` cap).
+- **V1.1** ✅ — Web security checks: response headers, mixed content,
+  insecure forms, `target="_blank"` without noopener, inline handlers /
+  `javascript:` URLs, cookie flags — once per route, same report,
+  baseline and SARIF.
 - **V1.0** ✅ — Flutter support via golden-test screenshots + semantics tree
   (`shotverdict flutter <dir>`: tap targets, tappable overlap, missing
   labels, estimated text overflow, blank/near-blank goldens; same report,

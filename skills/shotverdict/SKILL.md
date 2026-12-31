@@ -1,6 +1,6 @@
 ---
 name: shotverdict
-description: Visual QA gate for web and Flutter UI work (ShotVerdict v1.0.0, CLI or MCP). Run ShotVerdict before claiming any page, component, or layout change is done; fix every error-severity finding and re-run until clean. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion mode, console errors. Chromium/Firefox/WebKit engines, Storybook story checks, and Flutter golden + semantics checks (tap targets, tappable overlap, missing-label, estimated text overflow, blank-image).
+description: Visual QA gate for web and Flutter UI work (ShotVerdict v1.1.0, CLI or MCP). Run ShotVerdict before claiming any page, component, or layout change is done; fix every error-severity finding and re-run until clean. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion mode, console errors, and web security checks (response headers, mixed content, insecure forms, target=_blank without noopener, inline handlers/javascript: URLs, cookie flags). Chromium/Firefox/WebKit engines, Storybook story checks, and Flutter golden + semantics checks (tap targets, tappable overlap, missing-label, estimated text overflow, blank-image).
 ---
 
 # ShotVerdict: prove the UI, don't eyeball it
@@ -128,14 +128,33 @@ Register it with `npx shotverdict mcp` (stdio) if it is not configured.
 
 ## What it checks
 
-`horizontal-overflow` (with the culprit element), `text-clipped`,
-`text-overflow` (button/card), `contrast` (WCAG AA, per theme),
-`tap-target` (<44x44 on phone), `overlap` (interactive elements),
-`broken-image`, `stretched-image`, `tofu-glyph` (complex-script
-characters rendering as □ because no font in the stack has them),
-`line-clipping` (stacked Myanmar/Thai marks taller than the line box),
-`console-error`. Flutter mode adds `missing-label` and `blank-image`
-and reuses `tap-target`/`overlap`/`text-overflow` on semantics nodes.
+19 checks in total. Per web render: `horizontal-overflow` (with the
+culprit element), `text-clipped`, `text-overflow` (button/card),
+`contrast` (WCAG AA, per theme), `tap-target` (<44x44 on phone),
+`overlap` (interactive elements), `broken-image`, `stretched-image`,
+`tofu-glyph` (complex-script characters rendering as □ because no font
+in the stack has them), `line-clipping` (stacked Myanmar/Thai marks
+taller than the line box), `console-error`. Once per route, the six
+security checks: `security-header` (main-document CSP / nosniff /
+Referrer-Policy / framing / HSTS-on-https missing or weak, warn),
+`mixed-content` (https page loading http img/script/link/iframe,
+error), `insecure-form` (http form action from https, password to a
+non-https action, or password with method=get, error),
+`unsafe-target-blank` (no rel=noopener, warn), `inline-script`
+(inline on* handlers / javascript: URLs, warn), `insecure-cookie`
+(https cookie missing Secure/HttpOnly/SameSite, warn; value never
+reported). Flutter mode adds `missing-label` and `blank-image` and
+reuses `tap-target`/`overlap`/`text-overflow` on semantics nodes.
+
+Security findings are real defects, not noise to silence: fix headers
+at the server/framework, subresources and forms to https, add
+rel="noopener noreferrer", move inline handlers into script files.
+`security-header`/`insecure-cookie` warn by default (a header-less dev
+server or GitHub Pages will warn once per route — report that, or
+baseline it knowingly); raise `security-header` to `error` in
+severityOverrides to gate on it. It is not a pentest: main-document
+headers + rendered DOM only, no endpoint probing or auth testing, and
+a present CSP is not judged for strictness.
 
 Complex-script fixes: a `tofu-glyph` error means ship a real webfont for
 that script (e.g. Noto Sans Myanmar / Padauk) — do not rely on system
@@ -177,6 +196,9 @@ delete a check, loosen a threshold, or add a blanket ignore to pass the gate.
 - Contrast over images/gradients is skipped, not passed. Check hero text
   over photos yourself.
 - Canvas/WebGL content has no DOM geometry; a clean report there is not proof.
+- Security checks cover the main document's headers and the rendered DOM
+  only — not a penetration test, and a clean security section is not
+  "this app is secure".
 - Flutter mode measures the export, not the running app: stale goldens,
   merged semantics, or a label that is not the visible text bound what
   it can see. Text-overflow there is a length estimate, not layout.

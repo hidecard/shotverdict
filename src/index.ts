@@ -21,5 +21,7 @@ export type { BaselineEntry, BaselineFile, BaselineOutcome } from './baseline';
 export { buildSarif, writeSarifFile, sarifUri } from './sarif';
 export { runMcpServer, handleMcpMessage, mcpCheck, mcpDoctor, MCP_TOOLS } from './mcp';
 export { probe } from './probe';
+export { checkResponseHeaders, checkCookies, securityProbe, SECURITY_CHECKS, isResponseFinding } from './security';
+export type { SecurityProbeOptions } from './security';
 export * from './types';
 export { PRODUCT_NAME, CLI_NAME, CONFIG_FILE, VERSION } from './branding';

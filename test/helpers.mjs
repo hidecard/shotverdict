@@ -23,7 +23,18 @@ export async function startFixtureServer() {
       res.end('not found');
       return;
     }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream' });
+    // Serve real security headers: since v1.1.0 the security-header
+    // check warns on documents without them, and the clean fixtures
+    // must stay silent. CSP allows inline style/script because the
+    // fixtures use both; presence of the header is what is checked.
+    res.writeHead(200, {
+      'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream',
+      'Content-Security-Policy':
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-ancestors 'self'",
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'X-Frame-Options': 'SAMEORIGIN',
+    });
     fs.createReadStream(filePath).pipe(res);
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

@@ -93,7 +93,11 @@ Checks: horizontal overflow, clipped text, text overflowing button/card,
 WCAG AA contrast per theme, tap targets <44x44 on phone, overlapping
 interactive elements, broken/stretched images, tofu/missing glyphs and
 line-height clipping for complex scripts (Myanmar, Thai, Khmer, Lao,
-Arabic, Devanagari, Ethiopic), console errors. Flutter mode: tap
+Arabic, Devanagari, Ethiopic), console errors. Security checks (once
+per route): missing/weak response headers (CSP, nosniff, Referrer-
+Policy, framing, HSTS on https; warn), mixed content and insecure
+forms (error), target=_blank without noopener, inline handlers /
+javascript: URLs, cookie flags on https (warn). Flutter mode: tap
 targets, tappable overlap, missing labels, estimated text overflow,
 blank/near-blank goldens.
 
@@ -114,7 +118,7 @@ Config (${CONFIG_FILE}):
     "viewports": [{ "name": "phone", "width": 390, "height": 844 }],
     "themes": ["light", "dark"],
     "ignoreSelectors": [".marquee"],
-    "severityOverrides": { "tap-target": "error", "console-error": "off" },
+    "severityOverrides": { "tap-target": "error", "security-header": "error" },
     "expandPercent": 40,
     "failOn": "error",
     "baseline": "shotverdict-baseline.json",

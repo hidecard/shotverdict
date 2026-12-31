@@ -31,7 +31,7 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v1.0.0</span>
+    <span class="ver">v1.1.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -48,7 +48,7 @@
     <a href="#problem">The problem</a>
     <a href="#getting-started">Getting started</a>
     <a href="#how-it-works">How it works</a>
-    <a href="#checks">The 13 checks</a>
+    <a href="#checks">The 19 checks</a>
     <a href="#usage">Usage / CLI</a>
     <a href="#config">Configuration</a>
     <a href="#complex-scripts">Complex scripts</a>
@@ -68,7 +68,7 @@
     <a href="#problem">ပြဿနာ</a>
     <a href="#getting-started">စတင်အသုံးပြုနည်း</a>
     <a href="#how-it-works">ဘယ်လိုအလုပ်လုပ်သလဲ</a>
-    <a href="#checks">စစ်ဆေးမှု ၁၃ မျိုး</a>
+    <a href="#checks">စစ်ဆေးမှု ၁၉ မျိုး</a>
     <a href="#usage">အသုံးပြုနည်း / CLI</a>
     <a href="#config">Configuration</a>
     <a href="#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
@@ -93,7 +93,7 @@
       <a href="#problem">The problem</a>
       <a href="#getting-started">Getting started</a>
       <a href="#how-it-works">How it works</a>
-      <a href="#checks">The 13 checks</a>
+      <a href="#checks">The 19 checks</a>
       <a href="#usage">Usage / CLI</a>
       <a href="#config">Configuration</a>
       <a href="#complex-scripts">Complex scripts</a>
@@ -114,7 +114,7 @@
       <a href="#problem">ပြဿနာ</a>
       <a href="#getting-started">စတင်အသုံးပြုနည်း</a>
       <a href="#how-it-works">ဘယ်လိုအလုပ်လုပ်သလဲ</a>
-      <a href="#checks">စစ်ဆေးမှု ၁၃ မျိုး</a>
+      <a href="#checks">စစ်ဆေးမှု ၁၉ မျိုး</a>
       <a href="#usage">အသုံးပြုနည်း / CLI</a>
       <a href="#config">Configuration</a>
       <a href="#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
@@ -134,17 +134,17 @@
   <section id="home" class="hero">
     <p class="eyebrow">Visual QA for AI-built apps</p>
     <h1>Find the layout bugs your screenshot missed.</h1>
-    <p class="lede">ShotVerdict opens your web app on a phone size and a desktop size, in light mode and dark mode, and checks every page for layout bugs. One command. No cloud, no API key, no account.</p>
+    <p class="lede">ShotVerdict opens your web app on a phone size and a desktop size, in light mode and dark mode, and checks every page for layout bugs and security problems. One command. No cloud, no API key, no account.</p>
     <pre data-lang="bash"><code>npm install -D shotverdict
 npx playwright install chromium   # one-time browser download
 npx shotverdict check http://localhost:3000</code></pre>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#getting-started">Get started</a>
-      <a class="btn btn-ghost" href="#checks">See the 13 checks</a>
+      <a class="btn btn-ghost" href="#checks">See the 19 checks</a>
       <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
     </div>
     <div class="tiles">
-      <div class="tile"><div class="num">13</div><div class="lbl">checks: overflow, clipping, contrast, tap targets, images, tofu glyphs, Flutter labels and blank goldens</div></div>
+      <div class="tile"><div class="num">19</div><div class="lbl">checks: overflow, clipping, contrast, tap targets, images, tofu glyphs, security headers, mixed content, insecure forms, Flutter labels and blank goldens</div></div>
       <div class="tile"><div class="num">4</div><div class="lbl">renders of every route: phone + desktop, light + dark</div></div>
       <div class="tile"><div class="num">7</div><div class="lbl">complex scripts checked for missing glyphs and clipped marks</div></div>
       <div class="tile"><div class="num">0</div><div class="lbl">cloud, API keys or accounts — screenshots never leave your machine</div></div>
@@ -169,6 +169,7 @@ npx shotverdict check http://localhost:3000</code></pre>
           <li>In dark mode, white text sits on a white card.</li>
           <li>A button is only 28px tall — hard to tap.</li>
           <li>Myanmar text shows □ boxes, or its stacked marks are clipped.</li>
+          <li>No security headers, an http image on an https page, a password form posting over http.</li>
         </ul>
       </div>
     </div>
@@ -198,13 +199,13 @@ npx playwright install chromium   # one-time browser download</code></pre>
       <li>
         <h3>Run the check</h3>
         <pre data-lang="bash"><code>npx shotverdict check http://localhost:3000</code></pre>
-        <p>ShotVerdict renders the page 4 times (phone/desktop × light/dark) and runs all 11 checks on each render.</p>
+        <p>ShotVerdict renders the page 4 times (phone/desktop × light/dark), runs the 11 layout/script checks on each render, and runs the 6 security checks once per route.</p>
       </li>
       <li>
         <h3>Read the report</h3>
         <p>If the page is clean, you see <code>No findings. Clean.</code> and the command exits with code 0. If there are bugs, each one is printed like this (real output, trimmed):</p>
         <pre data-lang="text"><code>ShotVerdict checked 1 route(s) x 4 render(s) (phone/desktop x light/dark by default).
-  20 error(s), 18 warning(s), 0 info.
+  20 error(s), 22 warning(s), 0 info.
   [error] horizontal-overflow ... (phone 390x844, light) #culprit
       Element extends 172px beyond the 390px viewport, causing
       horizontal page scroll (page is 562px wide).
@@ -214,7 +215,7 @@ npx playwright install chromium   # one-time browser download</code></pre>
   [warn] tap-target ... (phone 390x844, light) #tiny-button
       Tap target is 28x28px on a 390px-wide viewport; minimum
       recommended is 44x44px.
-  ... and 18 more (see report).
+  ... and 22 more (see report).
 Result: FAIL (error-severity findings present)</code></pre>
         <p>Every line tells you <strong>what</strong> is wrong, <strong>where</strong> (route, screen size, theme, CSS selector) and <strong>by how much</strong>. The full report is written to <code>shotverdict-report/</code>:</p>
         <div class="table-wrap"><table>
@@ -248,8 +249,8 @@ Result: FAIL (error-severity findings present)</code></pre>
     <ol>
       <li><strong>Renders the page 4 times</strong> in headless Chromium: phone 390×844 and desktop 1280×800, each in light and dark.</li>
       <li><strong>Scrolls through the page once</strong>, so lazy-loaded content appears, then returns to the top.</li>
-      <li><strong>Measures the DOM</strong> — element sizes and positions, computed styles, image loading, console errors. No AI guessing: the same page always gives the same result.</li>
-      <li><strong>Reports every finding</strong> with route, viewport, theme, CSS selector, measured values, a fix hint and an annotated screenshot crop.</li>
+      <li><strong>Measures the DOM and reads the response</strong> — element sizes and positions, computed styles, image loading, console errors, plus the main document's security headers, mixed content, forms and cookies. No AI guessing: the same page always gives the same result.</li>
+      <li><strong>Reports every finding</strong> with route, viewport, theme, CSS selector, measured values, a fix hint and an annotated screenshot crop (header/cookie findings have no element to box, so they carry the measured header or cookie name instead).</li>
     </ol>
     <p>Findings have a severity: <span class="sev sev-error">error</span> fails the run by default; <span class="sev sev-warn">warn</span> is reported but passes, unless you add <code>--fail-on warn</code>. You can change any check's severity, or turn it off, in the <a href="#config">config file</a>.</p>
     <div class="callout callout-tip">
@@ -259,8 +260,8 @@ Result: FAIL (error-severity findings present)</code></pre>
   </section>
 
   <section id="checks">
-    <h2>The 13 checks</h2>
-    <p>Eleven checks run on every web render; Flutter mode reuses <code>tap-target</code>, <code>overlap</code> and <code>text-overflow</code> on semantics nodes and adds <code>missing-label</code> and <code>blank-image</code> — 13 in total. The table is the short version; below it, each check is explained in plain words: what it catches, when it triggers, and how to fix it.</p>
+    <h2>The 19 checks</h2>
+    <p>Eleven layout/script checks run on every web render; six security checks run <strong>once per route</strong> (they do not depend on viewport or theme, so they are not repeated across the 4 renders, and identical header warnings are deduplicated across Storybook story iframes). Flutter mode reuses <code>tap-target</code>, <code>overlap</code> and <code>text-overflow</code> on semantics nodes and adds <code>missing-label</code> and <code>blank-image</code> — 19 in total. The table is the short version; below it, each check is explained in plain words: what it catches, when it triggers, and how to fix it.</p>
     <div class="table-wrap"><table>
       <thead><tr><th>Check</th><th>What it catches</th><th>Default severity</th></tr></thead>
       <tbody>
@@ -275,11 +276,17 @@ Result: FAIL (error-severity findings present)</code></pre>
         <tr><td><a class="cell-link" href="#check-tofu-glyph"><code>tofu-glyph</code></a></td><td>Characters shown as □ boxes because no font has them</td><td><span class="sev sev-error">error</span></td></tr>
         <tr><td><a class="cell-link" href="#check-line-clipping"><code>line-clipping</code></a></td><td>Stacked marks (Myanmar, Thai…) clipped by tight line-height</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-console-error"><code>console-error</code></a></td><td>JavaScript errors while the page loads</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-security-header"><code>security-header</code></a></td><td>Security: main document missing CSP / nosniff / Referrer-Policy / framing protection (HSTS on https)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-mixed-content"><code>mixed-content</code></a></td><td>Security: https page loading an http image, script, stylesheet or iframe</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-insecure-form"><code>insecure-form</code></a></td><td>Security: form posting over http, or a password sent insecurely / with method=get</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-unsafe-target-blank"><code>unsafe-target-blank</code></a></td><td>Security: target="_blank" link without rel="noopener"</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-inline-script"><code>inline-script</code></a></td><td>Security: inline on* event handler or javascript: URL</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-insecure-cookie"><code>insecure-cookie</code></a></td><td>Security: cookie set over https without Secure / HttpOnly / SameSite</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-missing-label"><code>missing-label</code></a></td><td>Flutter: tappable element with no label for a screen reader</td><td><span class="sev sev-error">error</span></td></tr>
         <tr><td><a class="cell-link" href="#check-blank-image"><code>blank-image</code></a></td><td>Flutter: golden screenshot is blank or near-blank</td><td><span class="sev sev-error">error</span></td></tr>
       </tbody>
     </table></div>
-    <p>Every check has test pages in the repo: a deliberately broken page it must catch, and clean pages it must stay silent on in all 4 renders. False alarms kill QA tools, so “stays silent on clean pages” is part of the test suite, not a promise.</p>
+    <p>Every check has test pages in the repo: a deliberately broken page it must catch, and clean pages it must stay silent on (security fixtures are served by a local test server with real response headers, broken and clean). False alarms kill QA tools, so “stays silent on clean pages” is part of the test suite, not a promise.</p>
 
     <article class="check" id="check-horizontal-overflow">
       <h3><code>horizontal-overflow</code> <span class="sev sev-error">error</span></h3>
@@ -356,6 +363,49 @@ Result: FAIL (error-severity findings present)</code></pre>
       <p><strong>In plain words:</strong> the page's JavaScript threw errors while loading. Users may see a half-broken page even if the layout looks fine.</p>
       <p><strong>When it triggers:</strong> a console error or uncaught exception during load. The page is auto-scrolled once first, so errors from lazy-loaded content count too.</p>
       <p><strong>How to fix:</strong> fix the underlying error. If the only console errors are 404 images already reported as <code>broken-image</code>, turning this check <code>"off"</code> in <code>severityOverrides</code> is a reasonable, explicit choice.</p>
+    </article>
+
+
+    <article class="check" id="check-security-header">
+      <h3><code>security-header</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> the server did not send the response headers that tell browsers how to protect the page — so injected scripts, MIME sniffing, referrer leaks and clickjacking framing have no browser-enforced limit.</p>
+      <p><strong>When it triggers:</strong> the main document is missing <code>Content-Security-Policy</code> (report-only does not count), <code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy</code>, or framing protection (neither <code>X-Frame-Options: DENY/SAMEORIGIN</code> nor a CSP <code>frame-ancestors</code>) — and, on https only, <code>Strict-Transport-Security</code> (HSTS) with a positive max-age. One warning per header, once per route. Warn by default so a header-less local dev server does not fail your run.</p>
+      <p><strong>How to fix:</strong> send the headers from your server or framework, e.g. <code>Content-Security-Policy: default-src 'self'</code> (test in report-only first), <code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy: strict-origin-when-cross-origin</code>, <code>X-Frame-Options: SAMEORIGIN</code>, and on https <code>Strict-Transport-Security: max-age=31536000; includeSubDomains</code>. To gate CI on headers, raise the check: <code>"severityOverrides": { "security-header": "error" }</code>. Some hosts cannot set headers at all (GitHub Pages) — baseline those warnings knowingly.</p>
+    </article>
+
+    <article class="check" id="check-mixed-content">
+      <h3><code>mixed-content</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> the page is https, but it loads something over plain http — that piece can be read and changed by anyone on the network, and browsers block or auto-upgrade it.</p>
+      <p><strong>When it triggers:</strong> an https page references an http subresource: <code>img</code> (including <code>srcset</code>), <code>script</code>, a stylesheet/icon/preload <code>link</code>, or an <code>iframe</code>. Protocol-relative <code>//</code> URLs inherit https and pass; <code>rel=canonical</code> http URLs are metadata, not mixed content.</p>
+      <p><strong>How to fix:</strong> serve the subresource over https (or same-origin) and update the reference.</p>
+    </article>
+
+    <article class="check" id="check-insecure-form">
+      <h3><code>insecure-form</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> a form sends what the user typed — possibly their password — somewhere unsafe.</p>
+      <p><strong>When it triggers:</strong> a form posts over http from an https page (including a submit button's <code>formaction</code>), a password field is submitted to a non-https action, or a password is submitted with <code>method=get</code>, putting it in the URL, browser history and server logs. A password form on a local http dev server errors too — the same markup ships to production.</p>
+      <p><strong>How to fix:</strong> post to an https URL with <code>method="post"</code>. Never put a password in a GET form.</p>
+    </article>
+
+    <article class="check" id="check-unsafe-target-blank">
+      <h3><code>unsafe-target-blank</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> a link opens a new tab without cutting the connection back to your page.</p>
+      <p><strong>When it triggers:</strong> an <code>&lt;a target="_blank"&gt;</code> whose <code>rel</code> has neither <code>noopener</code> nor <code>noreferrer</code> (noreferrer implies noopener, so either passes). In older browsers and embedded webviews the opened page can reach back through <code>window.opener</code>.</p>
+      <p><strong>How to fix:</strong> add <code>rel="noopener noreferrer"</code> to target="_blank" links.</p>
+    </article>
+
+    <article class="check" id="check-inline-script">
+      <h3><code>inline-script</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> JavaScript is written inside the HTML itself, which forces a weaker Content-Security-Policy.</p>
+      <p><strong>When it triggers:</strong> an element carries an inline <code>on*</code> event handler (<code>onclick=…</code>) or a <code>javascript:</code> URL in <code>href</code>/<code>src</code>/<code>action</code>/<code>formaction</code>. Both need <code>'unsafe-inline'</code> in the CSP and are a common XSS foothold.</p>
+      <p><strong>How to fix:</strong> move handlers into a script file with <code>addEventListener</code>, and use a real URL (or a <code>&lt;button&gt;</code>) instead of a javascript: URL. Then the CSP can drop 'unsafe-inline'.</p>
+    </article>
+
+    <article class="check" id="check-insecure-cookie">
+      <h3><code>insecure-cookie</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> a cookie set over https is missing the flags that keep it https-only, unreadable by page script, and off cross-site requests.</p>
+      <p><strong>When it triggers:</strong> a <code>Set-Cookie</code> on an https document lacks <code>Secure</code>, <code>HttpOnly</code> and/or <code>SameSite</code> — one warning per cookie, naming the missing flags. The cookie value is never read into the report.</p>
+      <p><strong>How to fix:</strong> set cookies with <code>Secure; HttpOnly; SameSite=Lax</code> (<code>SameSite=Strict</code> for sensitive session cookies). A cookie that must be script-readable or cross-site on purpose can be baselined — with the reason stated.</p>
     </article>
 
     <article class="check" id="check-missing-label">
@@ -564,7 +614,7 @@ shotverdict doctor   # which engines are installed AND actually launch here?</co
     <p><strong>The idea:</strong> your components already have stories — check every one of them, not just routes. Point ShotVerdict at a running (or built-and-served) Storybook:</p>
     <pre data-lang="bash"><code>shotverdict check --storybook http://localhost:6006
 shotverdict check --storybook http://localhost:6006 --max-stories 20 --browser firefox</code></pre>
-    <p>Stories are discovered from the index Storybook itself serves: <code>index.json</code> on Storybook 7+ (only <code>type: "story"</code> entries — docs pages are skipped), falling back to <code>stories.json</code> on Storybook 6. Each story is rendered at its preview iframe (<code>iframe.html?id=&lt;story-id&gt;&amp;viewMode=story</code>, without the manager chrome) at phone + desktop, light + dark, with the same 11 checks — <code>--expand</code>, baselines and SARIF work too. Findings carry the story route name (<code>Components/Button / Primary</code>) next to the iframe URL, in the terminal, report and <code>evidence.json</code> (<code>routeName</code>, plus a <code>storybook</code> block with the discovery source and counts).</p>
+    <p>Stories are discovered from the index Storybook itself serves: <code>index.json</code> on Storybook 7+ (only <code>type: "story"</code> entries — docs pages are skipped), falling back to <code>stories.json</code> on Storybook 6. Each story is rendered at its preview iframe (<code>iframe.html?id=&lt;story-id&gt;&amp;viewMode=story</code>, without the manager chrome) at phone + desktop, light + dark, with the same checks (identical security-header warnings deduplicated across stories) — <code>--expand</code>, baselines and SARIF work too. Findings carry the story route name (<code>Components/Button / Primary</code>) next to the iframe URL, in the terminal, report and <code>evidence.json</code> (<code>routeName</code>, plus a <code>storybook</code> block with the discovery source and counts).</p>
     <p><code>--max-stories</code> caps how many stories are checked (default 50). When the cap cuts the list, the output says so and names how many stories were <strong>not</strong> checked — truncation is never silent. Storybook mode cannot be combined with a positional URL; it discovers its own URLs. Small stories are checked, not blocked: a story iframe is legitimately near-empty (one button, no title), so story renders skip the false-clean INCOMPLETE guard — discovery already proved the index is reachable. If neither index file yields stories, the run fails loudly (exit 2) naming both failures instead of checking nothing and calling it clean. ShotVerdict does not start Storybook for you; serve it first. Story args, play functions and interactions are not exercised — stories are checked as they load.</p>
   </section>
 
@@ -739,7 +789,7 @@ npx shotverdict flutter ./shotverdict-goldens</code></pre>
     <p><strong>The idea:</strong> send ShotVerdict findings to GitHub code scanning, so they appear in the Security tab next to your other scanning results.</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>This writes <strong>SARIF 2.1.0</strong>: one rule per check type, one result per finding, with viewport/theme/selector/measured values in <code>properties</code> and a stable fingerprint for deduplication. Baselined findings are included as suppressed, not dropped. In GitHub Actions, upload it like this:</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.0.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.1.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -813,7 +863,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.0.0
+      - uses: hidecard/shotverdict@v1.1.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -943,8 +993,12 @@ jobs:
       <p>Contrast, tofu-glyph and line-clipping do not run there — the semantics export carries no colours or fonts. Text-overflow is a length estimate, not text layout. And it measures the export, not the running app: stale goldens or merged semantics bound what it can see. The Dart exporter snippet has not been run against a real Flutter SDK by this project; the PNG/JSON format it writes is what the tests cover.</p>
     </details>
     <details>
+      <summary>Is the security check a penetration test?</summary>
+      <p>No — honestly not. It reads the main document's response headers and the rendered DOM: missing/weak security headers, mixed content, insecure forms, target="_blank" without noopener, inline handlers / javascript: URLs, and cookie flags. It does not probe other endpoints, test authentication, check subresource headers, or judge whether a present CSP is strict. A clean security section means "none of these six problems", not "this app is secure". Header warnings are <span class="sev sev-warn">warn</span> by default; raise <code>security-header</code> to <code>error</code> in <code>severityOverrides</code> to gate CI on them. Hosts that cannot set headers (GitHub Pages) will warn — baseline that knowingly.</p>
+    </details>
+    <details>
       <summary>What is on the roadmap?</summary>
-      <p>V0.2 (complex-script checks, text expansion, GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy support, false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit renders, Storybook mode) and V1.0 (Flutter goldens + semantics) are done.</p>
+      <p>V0.2 (complex-script checks, text expansion, GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy support, false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit renders, Storybook mode), V1.0 (Flutter goldens + semantics) and V1.1 (web security checks) are done.</p>
     </details>
 
     <h3>Development</h3>
@@ -961,17 +1015,17 @@ npm test        # builds, serves fixtures locally, runs the full suite</code></p
   <section id="mm-home" class="hero">
     <p class="eyebrow">AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA</p>
     <h1>Screenshot တစ်ပုံတည်းနဲ့ မမြင်ရတဲ့ layout bug တွေကို ရှာပါ။</h1>
-    <p class="lede">ShotVerdict က သင့်ရဲ့ web app ကို ဖုန်းအရွယ်အစားနဲ့ desktop အရွယ်အစား၊ light mode နဲ့ dark mode နှစ်မျိုးစလုံးမှာ ဖွင့်ပြီး စာမျက်နှာတိုင်းမှာ layout bug ရှိ၊ မရှိ စစ်ဆေးပေးပါတယ်။ Command တစ်ခုတည်းပါ။ Cloud မလို၊ API key မလို၊ account မလိုပါ။</p>
+    <p class="lede">ShotVerdict က သင့်ရဲ့ web app ကို ဖုန်းအရွယ်အစားနဲ့ desktop အရွယ်အစား၊ light mode နဲ့ dark mode နှစ်မျိုးစလုံးမှာ ဖွင့်ပြီး စာမျက်နှာတိုင်းမှာ layout bug နဲ့ လုံခြုံရေး ပြဿနာ ရှိ၊ မရှိ စစ်ဆေးပေးပါတယ်။ Command တစ်ခုတည်းပါ။ Cloud မလို၊ API key မလို၊ account မလိုပါ။</p>
     <pre data-lang="bash"><code>npm install -D shotverdict
 npx playwright install chromium   # browser ကို တစ်ကြိမ်သာ download လုပ်ရန်
 npx shotverdict check http://localhost:3000</code></pre>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#getting-started">စတင်အသုံးပြုရန်</a>
-      <a class="btn btn-ghost" href="#checks">စစ်ဆေးမှု ၁၃ မျိုးကို ကြည့်ရန်</a>
+      <a class="btn btn-ghost" href="#checks">စစ်ဆေးမှု ၁၉ မျိုးကို ကြည့်ရန်</a>
       <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
     </div>
     <div class="tiles">
-      <div class="tile"><div class="num">13</div><div class="lbl">စစ်ဆေးမှု — overflow, clipping, contrast, tap target, ပုံများ, tofu အကွက်, Flutter label နှင့် blank golden စသည်တို့</div></div>
+      <div class="tile"><div class="num">19</div><div class="lbl">စစ်ဆေးမှု — overflow, clipping, contrast, tap target, ပုံများ, tofu အကွက်, လုံခြုံရေး header များ, mixed content, မလုံခြုံသော form များ, Flutter label နှင့် blank golden စသည်တို့</div></div>
       <div class="tile"><div class="num">4</div><div class="lbl">route တိုင်းကို render လုပ်သည့်အကြိမ် — ဖုန်း + desktop, light + dark</div></div>
       <div class="tile"><div class="num">7</div><div class="lbl">ပျောက်နေသော အက္ခရာနှင့် ပြတ်နေသော အမှတ်အသားများကို စစ်ဆေးသည့် ရှုပ်ထွေးသော အက္ခရာစနစ်</div></div>
       <div class="tile"><div class="num">0</div><div class="lbl">cloud, API key, account — screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ</div></div>
@@ -1025,13 +1079,13 @@ npx playwright install chromium   # browser ကို တစ်ကြိမ်�
       <li>
         <h3>စစ်ဆေးမှုကို run ပါ</h3>
         <pre data-lang="bash"><code>npx shotverdict check http://localhost:3000</code></pre>
-        <p>ShotVerdict က စာမျက်နှာကို ၄ ကြိမ် render လုပ်ပြီး (ဖုန်း/desktop × light/dark) render တိုင်းမှာ စစ်ဆေးမှု ၁၃ မျိုးလုံးကို run ပါတယ်။</p>
+        <p>ShotVerdict က စာမျက်နှာကို ၄ ကြိမ် render လုပ်ပြီး (ဖုန်း/desktop × light/dark) render တိုင်းမှာ layout/script စစ်ဆေးမှု ၁၁ မျိုး run ကာ၊ လုံခြုံရေး စစ်ဆေးမှု ၆ မျိုးကို route တစ်ခုအတွက် တစ်ကြိမ်သာ run ပါတယ်။</p>
       </li>
       <li>
         <h3>အစီရင်ခံစာကို ဖတ်ပါ</h3>
         <p>စာမျက်နှာ သန့်ရှင်းရင် <code>No findings. Clean.</code> လို့ မြင်ရပြီး command က exit code 0 နဲ့ ပြီးပါတယ်။ Bug တွေရှိရင် တစ်ခုချင်းစီကို ဒီလို ထုတ်ပြပါတယ် (တကယ့် output ကို ချုံ့ထားတာပါ) —</p>
         <pre data-lang="text"><code>ShotVerdict checked 1 route(s) x 4 render(s) (phone/desktop x light/dark by default).
-  20 error(s), 18 warning(s), 0 info.
+  20 error(s), 22 warning(s), 0 info.
   [error] horizontal-overflow ... (phone 390x844, light) #culprit
       Element extends 172px beyond the 390px viewport, causing
       horizontal page scroll (page is 562px wide).
@@ -1041,7 +1095,7 @@ npx playwright install chromium   # browser ကို တစ်ကြိမ်�
   [warn] tap-target ... (phone 390x844, light) #tiny-button
       Tap target is 28x28px on a 390px-wide viewport; minimum
       recommended is 44x44px.
-  ... and 18 more (see report).
+  ... and 22 more (see report).
 Result: FAIL (error-severity findings present)</code></pre>
         <p>စာကြောင်းတိုင်းက <strong>ဘာမှားနေလဲ</strong>၊ <strong>ဘယ်နေရာမှာလဲ</strong> (route, မျက်နှာပြင်အရွယ်အစား, theme, CSS selector)၊ <strong>ဘယ်လောက်မှားနေလဲ</strong> ဆိုတာကို ပြောပြပါတယ်။ အစီရင်ခံစာ အပြည့်အစုံကို <code>shotverdict-report/</code> ထဲမှာ ရေးထားပါတယ် —</p>
         <div class="table-wrap"><table>
@@ -1075,7 +1129,7 @@ Result: FAIL (error-severity findings present)</code></pre>
     <ol>
       <li><strong>စာမျက်နှာကို ၄ ကြိမ် render လုပ်ပါတယ်</strong> — headless Chromium ထဲမှာ ဖုန်း 390×844 နဲ့ desktop 1280×800၊ တစ်ခုချင်းစီကို light နဲ့ dark နှစ်မျိုးလုံးပါ။</li>
       <li><strong>စာမျက်နှာကို တစ်ကြိမ် scroll လုပ်ပါတယ်</strong> — lazy-load content တွေ ပေါ်လာစေဖို့ပါ၊ ပြီးရင် ထိပ်ဆုံးကို ပြန်သွားပါတယ်။</li>
-      <li><strong>DOM ကို တိုင်းတာပါတယ်</strong> — element အရွယ်အစားနှင့် တည်နေရာ၊ computed style များ၊ ပုံ load ဖြစ်မှု၊ console error များ။ AI ခန့်မှန်းချက် မပါပါ — စာမျက်နှာအတူတူဆိုရင် ရလဒ်အတူတူ အမြဲရပါတယ်။</li>
+      <li><strong>DOM ကို တိုင်းတာပြီး response ကို ဖတ်ပါတယ်</strong> — element အရွယ်အစားနှင့် တည်နေရာ၊ computed style များ၊ ပုံ load ဖြစ်မှု၊ console error များ၊ အပြင် main document ရဲ့ လုံခြုံရေး header များ၊ mixed content၊ form များနှင့် cookie များပါ။ AI ခန့်မှန်းချက် မပါပါ — စာမျက်နှာအတူတူဆိုရင် ရလဒ်အတူတူ အမြဲရပါတယ်။</li>
       <li><strong>တွေ့ရှိချက်တိုင်းကို အစီရင်ခံပါတယ်</strong> — route, viewport, theme, CSS selector, တိုင်းတာထားသော တန်ဖိုးများ၊ ပြင်ဆင်ရန် အကြံပြုချက်နှင့် အမှတ်အသားပြထားသော screenshot အပိုင်းတို့နှင့်အတူပါ။</li>
     </ol>
     <p>တွေ့ရှိချက်တွေမှာ ပြင်းထန်မှုအဆင့် ရှိပါတယ် — <span class="sev sev-error">error</span> က ပုံမှန်အားဖြင့် run ကို fail ဖြစ်စေပါတယ်။ <span class="sev sev-warn">warn</span> က အစီရင်ခံပေမဲ့ အောင်ပါတယ်၊ <code>--fail-on warn</code> ထည့်မှသာ fail ဖြစ်ပါတယ်။ စစ်ဆေးမှုတိုင်းရဲ့ ပြင်းထန်မှုအဆင့်ကို <a href="#config">config ဖိုင်</a>ထဲမှာ ပြောင်းလို့ရသလို ပိတ်ထားလို့လည်း ရပါတယ်။</p>
@@ -1086,8 +1140,8 @@ Result: FAIL (error-severity findings present)</code></pre>
   </section>
 
   <section id="mm-checks">
-    <h2>စစ်ဆေးမှု ၁၃ မျိုး</h2>
-    <p>စစ်ဆေးမှု ၁၁ မျိုးက web render တိုင်းမှာ run ပါတယ်။ Flutter mode က <code>tap-target</code>, <code>overlap</code>, <code>text-overflow</code> ကို semantics node တွေပေါ်မှာ ပြန်သုံးပြီး <code>missing-label</code> နဲ့ <code>blank-image</code> ကို ထည့်ပါတယ် — စုစုပေါင်း ၁၃ မျိုးပါ။ ဇယားက အကျဉ်းချုပ်ပါ။ အောက်မှာတော့ စစ်ဆေးမှုတစ်ခုချင်းစီကို ရှင်းရှင်းလင်းလင်း ရှင်းပြထားပါတယ် — ဘာကို ဖမ်းလဲ၊ ဘယ်အချိန်မှာ ပေါ်လဲ၊ ဘယ်လိုပြင်ရမလဲ ဆိုတာပါ။</p>
+    <h2>စစ်ဆေးမှု ၁၉ မျိုး</h2>
+    <p>Layout/script စစ်ဆေးမှု ၁၁ မျိုးက web render တိုင်းမှာ run ပြီး၊ လုံခြုံရေး စစ်ဆေးမှု ၆ မျိုးက <strong>route တစ်ခုအတွက် တစ်ကြိမ်သာ</strong> run ပါတယ် (viewport/theme ပေါ် မမူတည်လို့ render ၄ ခုမှာ ထပ်မပြပါ၊ Storybook story iframe များကြား တူညီတဲ့ header သတိပေးချက်တွေကိုလည်း တစ်ခုတည်းအဖြစ် ပေါင်းပါတယ်)။ Flutter mode က <code>tap-target</code>, <code>overlap</code>, <code>text-overflow</code> ကို semantics node တွေပေါ်မှာ ပြန်သုံးပြီး <code>missing-label</code> နဲ့ <code>blank-image</code> ကို ထည့်ပါတယ် — စုစုပေါင်း ၁၉ မျိုးပါ။ ဇယားက အကျဉ်းချုပ်ပါ။ အောက်မှာတော့ စစ်ဆေးမှုတစ်ခုချင်းစီကို ရှင်းရှင်းလင်းလင်း ရှင်းပြထားပါတယ် — ဘာကို ဖမ်းလဲ၊ ဘယ်အချိန်မှာ ပေါ်လဲ၊ ဘယ်လိုပြင်ရမလဲ ဆိုတာပါ။</p>
     <div class="table-wrap"><table>
       <thead><tr><th>စစ်ဆေးမှု</th><th>ဘာကို ဖမ်းလဲ</th><th>ပုံမှန် ပြင်းထန်မှုအဆင့်</th></tr></thead>
       <tbody>
@@ -1102,6 +1156,12 @@ Result: FAIL (error-severity findings present)</code></pre>
         <tr><td><a class="cell-link" href="#check-tofu-glyph"><code>tofu-glyph</code></a></td><td>Font တစ်ခုမှာမှ မရှိသဖြင့် အက္ခရာများ □ အကွက်အဖြစ် ပေါ်နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
         <tr><td><a class="cell-link" href="#check-line-clipping"><code>line-clipping</code></a></td><td>ထပ်ဆင့်အမှတ်အသားများ (မြန်မာ၊ ထိုင်း…) line-height ကျဉ်းသဖြင့် ပြတ်နေခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-console-error"><code>console-error</code></a></td><td>စာမျက်နှာ load ဖြစ်စဉ် JavaScript error များ</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-security-header"><code>security-header</code></a></td><td>လုံခြုံရေး — main document မှာ CSP / nosniff / Referrer-Policy / framing ကာကွယ်မှု ပျောက်နေခြင်း (https မှာ HSTS)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-mixed-content"><code>mixed-content</code></a></td><td>လုံခြုံရေး — https စာမျက်နှာက http ပုံ၊ script၊ stylesheet ဒါမှမဟုတ် iframe load လုပ်နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-insecure-form"><code>insecure-form</code></a></td><td>လုံခြုံရေး — form က http နဲ့ ပို့နေခြင်း၊ ဒါမှမဟုတ် password ကို မလုံခြုံစွာ / method=get နဲ့ ပို့နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-unsafe-target-blank"><code>unsafe-target-blank</code></a></td><td>လုံခြုံရေး — rel="noopener" မပါတဲ့ target="_blank" link</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-inline-script"><code>inline-script</code></a></td><td>လုံခြုံရေး — inline on* event handler ဒါမှမဟုတ် javascript: URL</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-insecure-cookie"><code>insecure-cookie</code></a></td><td>လုံခြုံရေး — https မှာ Secure / HttpOnly / SameSite မပါဘဲ set ထားတဲ့ cookie</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-missing-label"><code>missing-label</code></a></td><td>Flutter — screen reader အတွက် label မရှိသော tappable element</td><td><span class="sev sev-error">error</span></td></tr>
         <tr><td><a class="cell-link" href="#check-blank-image"><code>blank-image</code></a></td><td>Flutter — golden screenshot က blank ဒါမှမဟုတ် near-blank ဖြစ်နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
       </tbody>
@@ -1183,6 +1243,49 @@ Result: FAIL (error-severity findings present)</code></pre>
       <p><strong>ရှင်းရှင်းပြောရရင် —</strong> စာမျက်နှာရဲ့ JavaScript က load ဖြစ်စဉ်မှာ error တက်နေပါတယ်။ Layout က အဆင်ပြေပုံရပေမဲ့ user တွေက တစ်ဝက်ပျက်နေတဲ့ စာမျက်နှာကို မြင်ရနိုင်ပါတယ်။</p>
       <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> load ဖြစ်စဉ်မှာ console error ဒါမှမဟုတ် မဖမ်းထားတဲ့ exception ပေါ်တဲ့အခါပါ။ စာမျက်နှာကို အရင် တစ်ကြိမ် auto-scroll လုပ်တာမို့ lazy-load content က error တွေလည်း ပါပါတယ်။</p>
       <p><strong>ဘယ်လိုပြင်မလဲ —</strong> အခြေခံ error ကို ပြင်ပါ။ Console error တွေက <code>broken-image</code> အဖြစ် အစီရင်ခံပြီးသား 404 ပုံတွေပဲ ဆိုရင် ဒီစစ်ဆေးမှုကို <code>severityOverrides</code> ထဲမှာ <code>"off"</code> လုပ်တာက ကျိုးကြောင်းဆီလျော်တဲ့ ရှင်းလင်းတဲ့ ရွေးချယ်မှုပါ။</p>
+    </article>
+
+
+    <article class="check" id="mm-check-security-header">
+      <h3><code>security-header</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> server က စာမျက်နှာကို ဘယ်လို ကာကွယ်ရမလဲဆိုတာ browser ကို ပြောပြတဲ့ response header တွေ မပို့ထားပါ — ဒါကြောင့် ထိုးသွင်းထားတဲ့ script များ၊ MIME sniffing၊ referrer ယိုစိမ့်မှုနဲ့ clickjacking framing တို့မှာ browser က အတည်ပြု ကန့်သတ်ချက် မရှိပါ။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> main document မှာ <code>Content-Security-Policy</code> (report-only က မတွက်ပါ)၊ <code>X-Content-Type-Options: nosniff</code>၊ <code>Referrer-Policy</code>၊ framing ကာကွယ်မှု (<code>X-Frame-Options: DENY/SAMEORIGIN</code> လည်း မရှိ၊ CSP <code>frame-ancestors</code> လည်း မရှိ) ပျောက်နေတဲ့အခါ၊ ပြီးတော့ https မှာသာ max-age အပေါင်းပါတဲ့ <code>Strict-Transport-Security</code> (HSTS) ပျောက်နေတဲ့အခါပါ။ Header တစ်ခုအတွက် သတိပေးချက်တစ်ခု၊ route တစ်ခုအတွက် တစ်ကြိမ်သာ။ Header မပါတဲ့ local dev server က run ကို မ fail စေဖို့ ပုံမှန်အားဖြင့် warn ပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> header တွေကို server ဒါမှမဟုတ် framework ကနေ ပို့ပါ — ဥပမာ <code>Content-Security-Policy: default-src 'self'</code> (အရင် report-only နဲ့ စမ်းပါ)၊ <code>X-Content-Type-Options: nosniff</code>၊ <code>Referrer-Policy: strict-origin-when-cross-origin</code>၊ <code>X-Frame-Options: SAMEORIGIN</code>၊ https မှာ <code>Strict-Transport-Security: max-age=31536000; includeSubDomains</code> ပါ။ CI ကို header ပေါ် မူတည်ပြီး gate လုပ်ဖို့ စစ်ဆေးမှုကို မြှင့်ပါ — <code>"severityOverrides": { "security-header": "error" }</code>။ Header လုံးဝ သတ်မှတ်မရတဲ့ host တချို့ (GitHub Pages) ရှိပါတယ် — အဲဒီ သတိပေးချက်တွေကို သိသိနဲ့ baseline လုပ်ပါ။</p>
+    </article>
+
+    <article class="check" id="mm-check-mixed-content">
+      <h3><code>mixed-content</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> စာမျက်နှာက https ဖြစ်ပေမဲ့ တစ်ခုခုကို plain http နဲ့ load လုပ်နေပါတယ် — အဲဒီ အစိတ်အပိုင်းကို network ပေါ်က မည်သူမဆို ဖတ်လို့ရ၊ ပြောင်းလို့ရပြီး browser တွေက ပိတ်တယ် ဒါမှမဟုတ် auto-upgrade လုပ်ပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> https စာမျက်နှာက http subresource ကို ရည်ညွှန်းတဲ့အခါပါ — <code>img</code> (<code>srcset</code> အပါအဝင်)၊ <code>script</code>၊ stylesheet/icon/preload <code>link</code>၊ ဒါမှမဟုတ် <code>iframe</code> ပါ။ Protocol-relative <code>//</code> URL တွေက https ကို ဆက်ခံလို့ အောင်ပြီး၊ <code>rel=canonical</code> http URL တွေက metadata ဖြစ်လို့ mixed content မဟုတ်ပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> subresource ကို https နဲ့ (ဒါမှမဟုတ် same-origin) serve လုပ်ပြီး ရည်ညွှန်းချက်ကို update လုပ်ပါ။</p>
+    </article>
+
+    <article class="check" id="mm-check-insecure-form">
+      <h3><code>insecure-form</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> form တစ်ခုက user ရိုက်ထည့်ထားတာ — သူ့ password ဖြစ်နိုင်တယ် — ကို မလုံခြုံတဲ့ နေရာကို ပို့နေပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> form က https စာမျက်နှာကနေ http နဲ့ ပို့တဲ့အခါ (submit button ရဲ့ <code>formaction</code> အပါအဝင်)၊ password field ကို https မဟုတ်တဲ့ action ကို ပို့တဲ့အခါ၊ ဒါမှမဟုတ် password ကို <code>method=get</code> နဲ့ ပို့ပြီး URL၊ browser history နဲ့ server log တွေထဲ ရောက်သွားတဲ့အခါပါ။ Local http dev server ပေါ်က password form လည်း error ဖြစ်ပါတယ် — markup အတူတူပဲ production ကို ရောက်သွားတာမို့ပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> https URL ကို <code>method="post"</code> နဲ့ ပို့ပါ။ Password ကို GET form ထဲ ဘယ်တော့မှ မထည့်ပါနဲ့။</p>
+    </article>
+
+    <article class="check" id="mm-check-unsafe-target-blank">
+      <h3><code>unsafe-target-blank</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> link တစ်ခုက သင့်စာမျက်နှာဆီ ပြန်ဆက်သွယ်မှုကို မဖြတ်ဘဲ tab အသစ် ဖွင့်ပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> <code>rel</code> မှာ <code>noopener</code> လည်း မရှိ၊ <code>noreferrer</code> လည်း မရှိတဲ့ <code>&lt;a target="_blank"&gt;</code> ပါ (noreferrer က noopener ကို ဆိုလိုတာမို့ တစ်ခုခု ရှိရင် အောင်ပါတယ်)။ Browser အဟောင်းတွေနဲ့ embedded webview တွေမှာ ဖွင့်လိုက်တဲ့ စာမျက်နှာက <code>window.opener</code> မှတစ်ဆင့် ပြန်ရောက်လာနိုင်ပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> target="_blank" link တွေမှာ <code>rel="noopener noreferrer"</code> ထည့်ပါ။</p>
+    </article>
+
+    <article class="check" id="mm-check-inline-script">
+      <h3><code>inline-script</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> JavaScript ကို HTML ထဲမှာပဲ ရေးထားလို့ ပိုအားနည်းတဲ့ Content-Security-Policy ကို အတင်းသုံးရပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> element တစ်ခုမှာ inline <code>on*</code> event handler (<code>onclick=…</code>) ဒါမှမဟုတ် <code>href</code>/<code>src</code>/<code>action</code>/<code>formaction</code> ထဲမှာ <code>javascript:</code> URL ပါတဲ့အခါပါ။ နှစ်ခုလုံးက CSP ထဲမှာ <code>'unsafe-inline'</code> လိုအပ်ပြီး XSS အတွက် အဖြစ်များတဲ့ ဝင်ပေါက်ပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> handler တွေကို <code>addEventListener</code> နဲ့ script ဖိုင်ထဲ ရွှေ့ပါ၊ javascript: URL အစား တကယ့် URL (ဒါမှမဟုတ် <code>&lt;button&gt;</code>) သုံးပါ။ ပြီးရင် CSP က 'unsafe-inline' ကို ဖြုတ်နိုင်ပါပြီ။</p>
+    </article>
+
+    <article class="check" id="mm-check-insecure-cookie">
+      <h3><code>insecure-cookie</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> https နဲ့ set ထားတဲ့ cookie မှာ သူ့ကို https-only ထားဖို့၊ page script က ဖတ်မရအောင် လုပ်ဖို့၊ cross-site request တွေကနေ ဖယ်ထားဖို့ flag တွေ ပျောက်နေပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> https document ပေါ်က <code>Set-Cookie</code> မှာ <code>Secure</code>၊ <code>HttpOnly</code> နှင့်/သို့မဟုတ် <code>SameSite</code> ပျောက်နေတဲ့အခါပါ — cookie တစ်ခုအတွက် သတိပေးချက်တစ်ခု၊ ပျောက်နေတဲ့ flag တွေကို အမည်တပ် ဖော်ပြပါတယ်။ Cookie တန်ဖိုးကို အစီရင်ခံစာထဲ ဘယ်တော့မှ မဖတ်ပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> cookie တွေကို <code>Secure; HttpOnly; SameSite=Lax</code> နဲ့ set ပါ (sensitive session cookie အတွက် <code>SameSite=Strict</code>)။ Script က ဖတ်ရမယ့် ဒါမှမဟုတ် cross-site ပို့ရမယ့် cookie ကို အကြောင်းပြချက် ဖော်ပြပြီး baseline လုပ်နိုင်ပါတယ်။</p>
     </article>
 
     <article class="check" id="mm-check-missing-label">
@@ -1387,7 +1490,7 @@ shotverdict doctor   # ဒီစက်မှာ ဘယ် engine တွေ insta
     <p><strong>အယူအဆ —</strong> သင့် component တွေမှာ story တွေ ရှိပြီးသားပါ — route တွေပဲ မဟုတ်ဘဲ story တိုင်းကို စစ်ပါ။ အလုပ်လုပ်နေတဲ့ (ဒါမှမဟုတ် build လုပ်ပြီး serve ထားတဲ့) Storybook ကို ShotVerdict ညွှန်ပြပါ —</p>
     <pre data-lang="bash"><code>shotverdict check --storybook http://localhost:6006
 shotverdict check --storybook http://localhost:6006 --max-stories 20 --browser firefox</code></pre>
-    <p>Story တွေကို Storybook ကိုယ်တိုင် serve လုပ်တဲ့ index ကနေ ရှာပါတယ် — Storybook 7+ မှာ <code>index.json</code> (<code>type: "story"</code> entry တွေပဲ၊ docs စာမျက်နှာတွေကို ကျော်ပါတယ်)၊ Storybook 6 မှာ <code>stories.json</code> ကို fallback သုံးပါတယ်။ Story တစ်ခုချင်းစီကို ၎င်းရဲ့ preview iframe (<code>iframe.html?id=&lt;story-id&gt;&amp;viewMode=story</code>၊ manager chrome မပါ) မှာ ဖုန်း + desktop၊ light + dark နဲ့ စစ်ဆေးမှု ၁၃ မျိုးလုံးနဲ့ render လုပ်ပါတယ် — <code>--expand</code>၊ baseline နှင့် SARIF လည်း အလုပ်လုပ်ပါတယ်။ တွေ့ရှိချက်တွေမှာ story route နာမည် (<code>Components/Button / Primary</code>) ကို iframe URL ဘေးမှာ terminal၊ အစီရင်ခံစာနှင့် <code>evidence.json</code> (<code>routeName</code>၊ discovery source နှင့် အရေအတွက်ပါတဲ့ <code>storybook</code> block) မှာ ဖော်ပြပါတယ်။</p>
+    <p>Story တွေကို Storybook ကိုယ်တိုင် serve လုပ်တဲ့ index ကနေ ရှာပါတယ် — Storybook 7+ မှာ <code>index.json</code> (<code>type: "story"</code> entry တွေပဲ၊ docs စာမျက်နှာတွေကို ကျော်ပါတယ်)၊ Storybook 6 မှာ <code>stories.json</code> ကို fallback သုံးပါတယ်။ Story တစ်ခုချင်းစီကို ၎င်းရဲ့ preview iframe (<code>iframe.html?id=&lt;story-id&gt;&amp;viewMode=story</code>၊ manager chrome မပါ) မှာ ဖုန်း + desktop၊ light + dark နဲ့ စစ်ဆေးမှုများအားလုံးနဲ့ render လုပ်ပါတယ် (တူညီတဲ့ security-header သတိပေးချက်တွေကို story များကြား တစ်ခုတည်းအဖြစ် ပေါင်းပါတယ်) — <code>--expand</code>၊ baseline နှင့် SARIF လည်း အလုပ်လုပ်ပါတယ်။ တွေ့ရှိချက်တွေမှာ story route နာမည် (<code>Components/Button / Primary</code>) ကို iframe URL ဘေးမှာ terminal၊ အစီရင်ခံစာနှင့် <code>evidence.json</code> (<code>routeName</code>၊ discovery source နှင့် အရေအတွက်ပါတဲ့ <code>storybook</code> block) မှာ ဖော်ပြပါတယ်။</p>
     <p><code>--max-stories</code> က စစ်မယ့် story အရေအတွက်ကို ကန့်သတ်ပါတယ် (ပုံမှန် 50)။ ကန့်သတ်ချက်က စာရင်းကို ဖြတ်ရင် output က ပြောပြီး story ဘယ်နှစ်ခု <strong>မစစ်ရသေး</strong>ကြောင်း ဖော်ပြပါတယ် — တိတ်တိတ် ဖြတ်တာ ဘယ်တော့မှ မရှိပါ။ Storybook mode ကို positional URL နဲ့ တွဲသုံးလို့ မရပါ၊ ၎င်းရဲ့ URL တွေကို ကိုယ်တိုင် ရှာပါတယ်။ Story အသေးလေးတွေကို တားမထားဘဲ စစ်ပါတယ် — story iframe က တကယ်ကို နီးပါး ဗလာဖြစ်နေတတ်ပါတယ် (button တစ်ခု၊ title မရှိ)၊ ဒါကြောင့် story render တွေက false-clean INCOMPLETE guard ကို ကျော်ပါတယ် — discovery က index ကို ရောက်နိုင်ကြောင်း သက်သေပြပြီးသားပါ။ Index ဖိုင် နှစ်ခုလုံးက story မပေးရင် run က exit 2 နဲ့ ကျယ်ကျယ်လောင်လောင် fail ဖြစ်ပြီး failure နှစ်ခုလုံးကို ဖော်ပြပါတယ်၊ ဘာမှ မစစ်ဘဲ သန့်ရှင်းတယ်လို့ မပြောပါ။ ShotVerdict က Storybook ကို သင့်အတွက် စတင်မပေးပါ၊ အရင် serve လုပ်ထားပါ။ Story args၊ play function နှင့် interaction တွေကို မစမ်းပါ — story တွေကို load ဖြစ်တဲ့အတိုင်း စစ်ပါတယ်။</p>
   </section>
 
@@ -1562,7 +1665,7 @@ npx shotverdict flutter ./shotverdict-goldens</code></pre>
     <p><strong>အယူအဆ —</strong> ShotVerdict တွေ့ရှိချက်တွေကို GitHub code scanning ဆီ ပို့ပါ။ ဒါဆို သင့် တခြား scanning ရလဒ်တွေနဲ့အတူ Security tab မှာ ပေါ်လာပါမယ်။</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>ဒါက <strong>SARIF 2.1.0</strong> ကို ရေးပါတယ် — စစ်ဆေးမှုအမျိုးအစားတိုင်းအတွက် rule တစ်ခု၊ တွေ့ရှိချက်တိုင်းအတွက် ရလဒ်တစ်ခု၊ viewport/theme/selector/တိုင်းတာထားသော တန်ဖိုးများ <code>properties</code> ထဲမှာ၊ ထပ်နေတာတွေ ဖယ်ဖို့ တည်ငြိမ်တဲ့ fingerprint နဲ့အတူပါ။ Baseline ထဲက တွေ့ရှိချက်တွေကို ချန်မထားဘဲ suppressed အဖြစ် ထည့်ထားပါတယ်။ GitHub Actions မှာ ဒီလို upload လုပ်ပါ —</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.0.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.1.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1636,7 +1739,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.0.0
+      - uses: hidecard/shotverdict@v1.1.0
         with:
           url: http://localhost:3000
           expand: '40'        # ရွေးချယ်နိုင် — စာ 40% ပိုရှည်တာကိုပါ စစ်ပါ
@@ -1766,8 +1869,12 @@ jobs:
       <p>Contrast, tofu-glyph နဲ့ line-clipping တွေက အဲဒီမှာ မ run ပါ — semantics export မှာ အရောင်နဲ့ font တွေ မပါပါ။ Text-overflow က စာအရှည် ခန့်မှန်းချက်ဖြစ်ပြီး text layout မဟုတ်ပါ။ ပြီးတော့ run နေတဲ့ app ကို မဟုတ်ဘဲ export ကို တိုင်းတာတာပါ — golden အဟောင်းတွေ ဒါမှမဟုတ် ပေါင်းထားတဲ့ semantics တွေက သူ မြင်နိုင်တာကို ကန့်သတ်ပါတယ်။ Dart exporter snippet ကို ဒီ project က တကယ့် Flutter SDK နဲ့ မ run ဖူးသေးပါ၊ သူရေးတဲ့ PNG/JSON format က test တွေ ဖုံးလွှမ်းထားတာပါ။</p>
     </details>
     <details>
+      <summary>လုံခြုံရေး စစ်ဆေးမှုက penetration test လား?</summary>
+      <p>မဟုတ်ပါ — ရိုးရိုးသားသား မဟုတ်ပါ။ Main document ရဲ့ response header တွေနဲ့ render လုပ်ထားတဲ့ DOM ကို ဖတ်တာပါ — ပျောက်နေတဲ့/အားနည်းတဲ့ လုံခြုံရေး header များ၊ mixed content၊ မလုံခြုံသော form များ၊ noopener မပါတဲ့ target="_blank"၊ inline handler / javascript: URL များ၊ cookie flag များပါ။ တခြား endpoint တွေကို မ probe ပါ၊ authentication ကို မစမ်းပါ၊ subresource header တွေကို မစစ်ပါ၊ ရှိနေတဲ့ CSP က တင်းကျပ်လား မဆုံးဖြတ်ပါ။ သန့်ရှင်းတဲ့ လုံခြုံရေး အပိုင်းဆိုတာ "ဒီ ပြဿနာ ၆ မျိုး မရှိဘူး" လို့ ဆိုလိုတာပါ၊ "ဒီ app လုံခြုံတယ်" လို့ မဟုတ်ပါ။ Header သတိပေးချက်တွေက ပုံမှန်အားဖြင့် <span class="sev sev-warn">warn</span> ပါ။ CI ကို အဲဒါတွေပေါ် gate လုပ်ဖို့ <code>severityOverrides</code> ထဲမှာ <code>security-header</code> ကို <code>error</code> မြှင့်ပါ။ Header သတ်မှတ်မရတဲ့ host (GitHub Pages) တွေက သတိပေးပါမယ် — အဲဒါကို သိသိနဲ့ baseline လုပ်ပါ။</p>
+    </details>
+    <details>
       <summary>Roadmap မှာ ဘာရှိလဲ?</summary>
-      <p>V0.2 (ရှုပ်ထွေးသော အက္ခရာစနစ် စစ်ဆေးမှုများ၊ စာအရှည် ချဲ့စမ်းသပ်မှု၊ GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy ထောက်ပံ့မှု၊ false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit render များ၊ Storybook mode) နှင့် V1.0 (Flutter golden + semantics) ပြီးပါပြီ။</p>
+      <p>V0.2 (ရှုပ်ထွေးသော အက္ခရာစနစ် စစ်ဆေးမှုများ၊ စာအရှည် ချဲ့စမ်းသပ်မှု၊ GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy ထောက်ပံ့မှု၊ false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit render များ၊ Storybook mode), V1.0 (Flutter golden + semantics) နှင့် V1.1 (web လုံခြုံရေး စစ်ဆေးမှုများ) ပြီးပါပြီ။</p>
     </details>
 
     <h3>ဖွံ့ဖြိုးတိုးတက်ရေး</h3>
@@ -1782,7 +1889,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
 
 <footer>
   <div class="footer-inner" data-lang-panel="en">
-    <p><strong>ShotVerdict v1.0.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v1.1.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
@@ -1791,7 +1898,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
     </nav>
   </div>
   <div class="footer-inner" data-lang-panel="mm" lang="my" hidden>
-    <p><strong>ShotVerdict v1.0.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <p><strong>ShotVerdict v1.1.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
     <nav class="footer-links" aria-label="အောက်ခြေ">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

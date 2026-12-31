@@ -58,6 +58,12 @@ export type CheckId =
   | 'tofu-glyph'
   | 'line-clipping'
   | 'console-error'
+  | 'security-header'
+  | 'mixed-content'
+  | 'insecure-form'
+  | 'unsafe-target-blank'
+  | 'inline-script'
+  | 'insecure-cookie'
   | 'missing-label'
   | 'blank-image';
 
@@ -214,6 +220,12 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   'tofu-glyph': 'Missing glyph (tofu box)',
   'line-clipping': 'Stacked marks clipped by line-height',
   'console-error': 'Console error during load',
+  'security-header': 'Missing or weak security response header',
+  'mixed-content': 'HTTPS page loading http subresource',
+  'insecure-form': 'Form submits insecurely (http / password in GET)',
+  'unsafe-target-blank': 'target=_blank without rel=noopener',
+  'inline-script': 'Inline event handler or javascript: URL',
+  'insecure-cookie': 'Cookie missing Secure/HttpOnly/SameSite',
   'missing-label': 'Tappable element has no label',
   'blank-image': 'Golden image is blank or near-blank',
 };

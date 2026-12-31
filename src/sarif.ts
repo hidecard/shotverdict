@@ -33,6 +33,12 @@ const CHECK_DESCRIPTIONS: Record<CheckId, string> = {
   'tofu-glyph': 'Complex-script characters render as tofu boxes because no font in the stack has the glyph.',
   'line-clipping': 'Stacked marks are taller than the line box and get clipped or collide.',
   'console-error': 'A console error or uncaught exception occurred during page load.',
+  'security-header': 'The main document response is missing a security header (CSP, X-Content-Type-Options, Referrer-Policy, framing protection, or HSTS on https), or sends a value that does not protect.',
+  'mixed-content': 'An https page loads an http subresource (img, script, stylesheet/icon link, or iframe).',
+  'insecure-form': 'A form posts over http from an https page, sends a password to a non-https action, or submits a password with method=get.',
+  'unsafe-target-blank': 'A target=_blank link has no rel=noopener (or noreferrer).',
+  'inline-script': 'An element carries an inline on* event handler or a javascript: URL.',
+  'insecure-cookie': 'A cookie set over https is missing Secure, HttpOnly and/or SameSite.',
   'missing-label': 'A tappable Flutter semantics node has no label, text, hint or tooltip for assistive technology.',
   'blank-image': 'A Flutter golden image is blank or near-blank (one dominant colour), so the screen rendered nothing.',
 };
@@ -49,6 +55,12 @@ const DEFAULT_LEVEL: Record<CheckId, 'error' | 'warning'> = {
   'tofu-glyph': 'error',
   'line-clipping': 'warning',
   'console-error': 'warning',
+  'security-header': 'warning',
+  'mixed-content': 'error',
+  'insecure-form': 'error',
+  'unsafe-target-blank': 'warning',
+  'inline-script': 'warning',
+  'insecure-cookie': 'warning',
   'missing-label': 'error',
   'blank-image': 'error',
 };
@@ -76,7 +88,7 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
     fullDescription: { text: CHECK_DESCRIPTIONS[check] },
     help: { text: CHECK_DESCRIPTIONS[check] },
     defaultConfiguration: { level: DEFAULT_LEVEL[check] },
-    properties: { tags: ['visual-qa', 'shotverdict', check] },
+    properties: { tags: ['visual-qa', 'shotverdict', check, ...(['security-header','mixed-content','insecure-form','unsafe-target-blank','inline-script','insecure-cookie'].includes(check) ? ['security'] : [])] },
   }));
 
   const results = result.findings.map((finding: Finding) => {

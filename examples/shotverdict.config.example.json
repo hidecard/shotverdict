@@ -12,6 +12,7 @@
   ],
   "severityOverrides": {
     "console-error": "off",
+    "security-header": "error",
     "tap-target": "error"
   },
   "themes": [

@@ -33,7 +33,9 @@ export const MCP_TOOLS = [
     description:
       'Run ShotVerdict visual QA on a running web app: renders phone (390x844) + desktop (1280x800) ' +
       'in light + dark, checks overflow, clipped/overflowing text, WCAG AA contrast, tap targets, ' +
-      'overlap, broken/stretched images, tofu glyphs, line-height clipping and console errors. ' +
+      'overlap, broken/stretched images, tofu glyphs, line-height clipping and console errors, plus ' +
+      'once-per-route security checks (response headers, mixed content, insecure forms, ' +
+      'target=_blank without noopener, inline handlers/javascript: URLs, cookie flags). ' +
       'Returns a findings summary with selectors, measured values, fix hints and evidence file paths. ' +
       'Verdict "incomplete" means a render loaded a block/error/intercept page instead of the app ' +
       '(no title, very few elements, tiny text) and was not checked — never treat it as clean; ' +

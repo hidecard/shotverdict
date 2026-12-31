@@ -7,6 +7,7 @@ import { expandText } from './expand';
 import { assessPageShape } from './guard';
 import type { PageShape } from './guard';
 import { probe } from './probe';
+import { checkCookies, checkResponseHeaders, isResponseFinding, securityProbe } from './security';
 import { parseProxy, resolveProxy } from './proxy';
 import type { ProxyInput, ProxySettings } from './proxy';
 import type {
@@ -330,6 +331,11 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   const engine: BrowserEngine = options.browser || 'chromium';
   const browser = await launchBrowser(proxySettings, process.env, engine);
   const renders: RenderResult[] = [];
+  // Header/cookie findings already emitted, keyed by document
+  // origin+path + check + selector + measured values. Routes that
+  // share a document path (Storybook story iframes differ only by
+  // query) would otherwise repeat identical header warnings per story.
+  const seenResponseFindings = new Set<string>();
   let findingSeq = 0;
   const expandPercent =
     options.expandPercent && options.expandPercent > 0 ? options.expandPercent : undefined;
@@ -341,6 +347,10 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
       const target = typeof rawTarget === 'string' ? rawTarget : rawTarget.url;
       const routeName = typeof rawTarget === 'string' ? undefined : rawTarget.name;
       const isStory = typeof rawTarget !== 'string' && Boolean(rawTarget.story);
+      // Security checks do not depend on viewport/theme/expansion, so
+      // they run once per route — on its first successful normal
+      // render — instead of duplicating across the 4-render matrix.
+      let securityEmitted = false;
       for (const viewport of options.viewports) {
         for (const theme of options.themes) {
           for (const passExpand of passes) {
@@ -376,7 +386,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
               findings: [],
             };
             try {
-              await page.goto(target, { waitUntil: 'load', timeout: timeoutMs });
+              const mainResponse = await page.goto(target, { waitUntil: 'load', timeout: timeoutMs });
               await page.waitForTimeout(300);
               // Webfonts change glyph coverage and metrics; wait for
               // them (bounded) so tofu/line-clipping measure the real
@@ -434,6 +444,57 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                   }
                 }
 
+                if (!passExpand && !securityEmitted) {
+                  securityEmitted = true;
+                  // DOM security checks (mixed content, insecure forms,
+                  // target=_blank, inline script) on the rendered DOM.
+                  const domSecurity: RawFinding[] = await page.evaluate(securityProbe, {
+                    ignoreSelectors,
+                  });
+                  raw.push(...domSecurity);
+                  // Response security checks (headers + cookies) from
+                  // the main document response only — subresource
+                  // headers are not judged. Final URL after redirects
+                  // decides the scheme (e.g. http -> https upgrade).
+                  if (mainResponse) {
+                    const finalUrl = mainResponse.url();
+                    const headerMap: Record<string, string> = {};
+                    const setCookies: string[] = [];
+                    for (const header of await mainResponse.headersArray()) {
+                      const name = header.name.toLowerCase();
+                      if (name === 'set-cookie') {
+                        setCookies.push(header.value);
+                      } else {
+                        headerMap[name] = headerMap[name]
+                          ? headerMap[name] + ', ' + header.value
+                          : header.value;
+                      }
+                    }
+                    let documentKey = finalUrl;
+                    try {
+                      const parsed = new URL(finalUrl);
+                      documentKey = parsed.origin + parsed.pathname;
+                    } catch {
+                      /* keep the raw URL as the dedupe key */
+                    }
+                    const responseFindings = [
+                      ...checkResponseHeaders(finalUrl, headerMap),
+                      ...checkCookies(finalUrl, setCookies),
+                    ];
+                    for (const finding of responseFindings) {
+                      const key = JSON.stringify([
+                        documentKey,
+                        finding.check,
+                        finding.selector,
+                        finding.measured,
+                      ]);
+                      if (seenResponseFindings.has(key)) continue;
+                      seenResponseFindings.add(key);
+                      raw.push(finding);
+                    }
+                  }
+                }
+
                 for (const rawFinding of raw) {
                   const override = overrides[rawFinding.check];
                   if (override === 'off') continue;
@@ -451,7 +512,12 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                 }
 
                 if (options.screenshotDir) {
-                  const toShoot = render.findings.slice(0, MAX_SCREENSHOTS_PER_RENDER);
+                  // Header/cookie findings have no element on the page;
+                  // a boxed crop would point at nothing. They carry
+                  // their evidence in measured values instead.
+                  const toShoot = render.findings
+                    .filter((f) => !isResponseFinding(f.check))
+                    .slice(0, MAX_SCREENSHOTS_PER_RENDER);
                   for (let i = 0; i < toShoot.length; i++) {
                     const fileName = await annotatedScreenshot(page, toShoot[i], options.screenshotDir, i + 1);
                     if (fileName) toShoot[i].screenshot = 'screenshots/' + fileName;

@@ -1,8 +1,9 @@
 name: ShotVerdict
 description: >-
   Visual QA for AI-built apps: phone + desktop, light + dark.
-  Deterministic layout and complex-script checks (overflow, clipping,
-  contrast, tap targets, tofu glyphs, line-height clipping) with an
+  Deterministic layout, complex-script and web security checks (overflow,
+  clipping, contrast, tap targets, tofu glyphs, line-height clipping,
+  security headers, mixed content, insecure forms, cookies) with an
   annotated HTML report, optional baseline mode and SARIF output.
   No cloud, no API key.
 author: hidecard

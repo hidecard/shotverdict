@@ -9,4 +9,4 @@ export const PRODUCT_NAME = 'ShotVerdict';
 export const CLI_NAME = 'shotverdict';
 export const CONFIG_FILE = 'shotverdict.config.json';
 export const DEFAULT_REPORT_DIR = 'shotverdict-report';
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
