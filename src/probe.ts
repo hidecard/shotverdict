@@ -353,6 +353,10 @@ export function probe(options: ProbeOptions): RawFinding[] {
     if (!text) continue;
     if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.tagName === 'OPTION') continue;
     const style = getComputedStyle(el);
+    // Inline boxes have no clientWidth/clientHeight to overflow (0 in
+    // Firefox, a bounding size in Chromium) and overflow does not
+    // apply to them; their block/button parent is checked instead.
+    if (style.display === 'inline') continue;
     if (style.overflowY === 'auto' || style.overflowY === 'scroll') continue; // intentionally scrollable
     const lineClamp = (style as unknown as Record<string, string>)['webkitLineClamp'];
     if (lineClamp && lineClamp !== 'none') continue; // intentional clamp

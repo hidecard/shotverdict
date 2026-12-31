@@ -1,12 +1,13 @@
 import * as path from 'path';
 import { applyBaseline, loadBaselineFile } from './baseline';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
-import { findConfigFile, loadConfigFile, parseViewportFlag, resolveOptions } from './config';
+import { findConfigFile, loadConfigFile, parseBrowserEngine, parseMaxStories, parseViewportFlag, resolveOptions } from './config';
 import { resolveProxy } from './proxy';
 import { writeReport } from './report';
-import { launchBrowser, runChecks } from './runner';
+import { engineStatuses, runChecks } from './runner';
+import { discoverStories } from './storybook';
 import { writeSarifFile } from './sarif';
-import type { ShotVerdictConfig, Theme, Viewport } from './types';
+import type { CheckTarget, ShotVerdictConfig, StorybookInfo, Theme, Viewport } from './types';
 
 /**
  * MCP server over stdio (`shotverdict mcp`), implemented directly on
@@ -16,7 +17,8 @@ import type { ShotVerdictConfig, Theme, Viewport } from './types';
  * Tools:
  * - shotverdict_check: run the visual QA checks, return findings +
  *   evidence paths (report.html / evidence.json / annotated crops).
- * - shotverdict_doctor: node / playwright / chromium / config status.
+ * - shotverdict_doctor: node / playwright / browser engines (chromium,
+ *   firefox, webkit: installed + actually launches) / config status.
  *
  * Requests are handled one at a time, in arrival order, so a long check
  * delays later requests (including ping) until it finishes.
@@ -63,6 +65,9 @@ export const MCP_TOOLS = [
         baseline: { type: 'string', description: 'Baseline file path. Known findings are reported as baselined; only new findings fail the verdict.' },
         sarif: { type: 'string', description: 'Also write SARIF 2.1.0 results to this path.' },
         proxy: { type: 'string', description: 'Browser proxy URL, e.g. http://host:3128 or socks5://host:1080. Precedence: this > config "proxy" > HTTPS_PROXY > HTTP_PROXY. localhost/127.0.0.1 and NO_PROXY hosts bypass it.' },
+        browser: { type: 'string', enum: ['chromium', 'firefox', 'webkit'], description: 'Browser engine to render with. Default chromium. The engine must be installed (npx playwright install <engine>; on Linux --with-deps). shotverdict_doctor reports which engines launch.' },
+        storybook: { type: 'string', description: 'Storybook base URL, e.g. http://localhost:6006. Discovers stories from index.json (Storybook 7+, stories.json fallback for v6) and checks each story iframe; route names are story title/name. Do not combine with url.' },
+        maxStories: { type: 'number', description: 'Cap stories checked in Storybook mode. Default 50. Truncation is reported in the result, never silent.' },
         outDir: { type: 'string', description: 'Report directory for report.html/evidence.json/screenshots. Default shotverdict-report.' },
         screenshots: { type: 'boolean', description: 'Write annotated screenshot crops (default true).' },
       },
@@ -71,8 +76,9 @@ export const MCP_TOOLS = [
   {
     name: 'shotverdict_doctor',
     description:
-      'Check the ShotVerdict installation: Node, Playwright and Chromium versions (Chromium is ' +
-      'actually launched), whether a config file is found, and the ShotVerdict version. ' +
+      'Check the ShotVerdict installation: Node and Playwright versions, every browser engine ' +
+      '(chromium, firefox, webkit — installed, and actually launched to prove it runs, with the ' +
+      'exact install command when one cannot), whether a config file is found, and the ShotVerdict version. ' +
       'Call this first if shotverdict_check fails to run.',
     inputSchema: {
       type: 'object',
@@ -135,6 +141,11 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
   const expand = args.expand === undefined ? undefined : Number(args.expand);
   if (expand !== undefined && !Number.isFinite(expand)) throw new Error('"expand" must be a number (percent).');
   const screenshots = args.screenshots === undefined ? true : Boolean(args.screenshots);
+  const storybookArg = stringArg(args, 'storybook');
+  if (storybookArg && url) {
+    throw new Error('Pass either "url" or "storybook", not both. Storybook mode discovers its own story URLs.');
+  }
+  const browserArg = stringArg(args, 'browser');
 
   const options = resolveOptions(url, config, {
     viewports: parseViewportsArg(args) || [],
@@ -145,11 +156,28 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     baseline: stringArg(args, 'baseline'),
     sarif: stringArg(args, 'sarif'),
     proxy: stringArg(args, 'proxy'),
+    browser: browserArg === undefined ? undefined : parseBrowserEngine(browserArg, '"browser"'),
+    storybook: storybookArg,
+    maxStories:
+      args.maxStories === undefined ? undefined : parseMaxStories(args.maxStories, '"maxStories"'),
   });
   const outputDir = path.resolve(options.outputDir);
 
+  let targets: Array<string | CheckTarget> = options.targets;
+  let storybookInfo: StorybookInfo | undefined;
+  if (options.storybook) {
+    const discovery = await discoverStories(options.storybook, {
+      maxStories: options.maxStories,
+      proxy: options.proxy,
+    });
+    targets = discovery.targets;
+    storybookInfo = discovery.info;
+  }
+
   const result = await runChecks({
-    targets: options.targets,
+    targets,
+    browser: options.browser,
+    storybook: storybookInfo,
     viewports: options.viewports,
     themes: options.themes,
     ignoreSelectors: options.ignoreSelectors,
@@ -200,6 +228,8 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
   return {
     verdict,
     target: result.target,
+    browser: result.browser,
+    ...(storybookInfo ? { storybook: storybookInfo } : {}),
     summary: result.summary,
     newErrors,
     newWarnings,
@@ -210,6 +240,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
       check: f.check,
       severity: f.severity,
       route: f.route,
+      ...(f.routeName ? { routeName: f.routeName } : {}),
       viewport: f.viewport,
       theme: f.theme,
       ...(f.expansionPercent ? { expansionPercent: f.expansionPercent } : {}),
@@ -256,27 +287,29 @@ export async function mcpDoctor(args: Record<string, unknown>, defaultConfigPath
         routes: config.routes || null,
         baseline: config.baseline || null,
         sarif: config.sarif || null,
+        browser: config.browser || null,
+        storybook: config.storybook || null,
       };
     } catch (err) {
       configInfo = { found: true, path: found, valid: false, error: (err as Error).message };
     }
   }
 
-  let chromiumInfo: Record<string, unknown>;
-  try {
-    const browser = await launchBrowser();
-    try {
-      chromiumInfo = { ok: true, version: browser.version() };
-    } finally {
-      await browser.close().catch(() => undefined);
-    }
-  } catch (err) {
-    chromiumInfo = {
-      ok: false,
-      error: (err as Error).message.split('\n')[0],
-      fix: 'npx playwright install chromium',
+  // Every engine is actually launched: "downloaded" is not proof it
+  // runs (WebKit without its OS libraries downloads fine and fails).
+  const engines: Record<string, Record<string, unknown>> = {};
+  for (const status of await engineStatuses()) {
+    engines[status.engine] = {
+      installed: status.installed,
+      ok: status.ok,
+      ...(status.version ? { version: status.version } : {}),
+      ...(status.executablePath ? { executablePath: status.executablePath } : {}),
+      ...(status.error ? { error: status.error } : {}),
+      installCommand: status.installCommand,
+      ...(status.ok ? {} : { fix: status.installCommand }),
     };
   }
+  const chromiumInfo = engines.chromium;
 
   // Effective proxy server only — credentials are never reported.
   let proxyServer: string | null = null;
@@ -294,6 +327,7 @@ export async function mcpDoctor(args: Record<string, unknown>, defaultConfigPath
     platform: `${process.platform} ${process.arch}`,
     playwright: playwrightVersion(),
     chromium: chromiumInfo,
+    engines,
     proxy: proxyServer,
     config: configInfo,
     cwd: process.cwd(),

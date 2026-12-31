@@ -28,6 +28,8 @@ Requires Node.js 18+.
 ```bash
 npm install -D shotverdict
 npx playwright install chromium   # one-time browser download
+# Optional extra engines: npx playwright install firefox webkit
+# (on Linux add --with-deps so the OS libraries come too)
 ```
 
 Or run it without installing:
@@ -56,6 +58,10 @@ shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.js
 shotverdict check http://localhost:3000 --baseline shotverdict-baseline.json        # only NEW findings fail
 shotverdict check http://localhost:3000 --sarif shotverdict.sarif                   # SARIF 2.1.0 for code scanning
 shotverdict check https://staging.example.com --proxy http://proxy:3128            # via a proxy (see below)
+shotverdict check http://localhost:3000 --browser firefox                          # chromium (default) | firefox | webkit
+shotverdict check --storybook http://localhost:6006                                # check every Storybook story (see below)
+shotverdict check --storybook http://localhost:6006 --max-stories 20               # cap stories (default 50)
+shotverdict doctor                                                                 # which engines are installed and launch?
 shotverdict mcp                                            # MCP server (stdio) for coding agents
 ```
 
@@ -145,6 +151,64 @@ HTML report and `evidence.json` (`expansionPercent`). It catches the nav
 that fits in English and pushes the page sideways in German or Myanmar,
 before the translation exists. Code blocks are not expanded.
 
+## Browser engines: Chromium, Firefox, WebKit
+
+`--browser chromium|firefox|webkit` (or `"browser"` in config, the
+action's `browser` input, or the MCP `browser` argument) renders every
+route in that Playwright engine instead of Chromium. The default is
+Chromium. Each engine is a separate one-time download:
+
+```bash
+npx playwright install firefox webkit        # macOS / Windows
+npx playwright install --with-deps firefox webkit   # Linux (OS libraries too)
+```
+
+If the chosen engine cannot launch — not downloaded, or downloaded
+without its OS libraries (the usual WebKit-on-Linux case) — ShotVerdict
+exits 2 and names the exact install command for that engine; it never
+silently falls back to Chromium and reports a Firefox run that never
+happened. `shotverdict doctor` (and the MCP `shotverdict_doctor` tool)
+reports every engine: installed or not, actually launched or not, its
+version, and the install command when it cannot run. The engine used is
+recorded in the terminal summary, `report.html` and `evidence.json`
+(`"browser"`). One run uses one engine — run it once per engine in CI
+(a matrix job per engine works well) to compare rendering.
+
+## Storybook mode
+
+Point ShotVerdict at a running (or built-and-served) Storybook and it
+checks every story, not just routes:
+
+```bash
+shotverdict check --storybook http://localhost:6006
+shotverdict check --storybook http://localhost:6006 --max-stories 20
+```
+
+Stories are discovered from the index Storybook itself serves:
+`index.json` on Storybook 7+ (only `type: "story"` entries — docs pages
+are skipped), falling back to `stories.json` on Storybook 6. Each story
+is rendered at its preview iframe URL
+(`iframe.html?id=<story-id>&viewMode=story`, without the manager
+chrome) at phone + desktop, light + dark, with the same 11 checks —
+including `--expand`, `--browser`, baselines and SARIF. Findings carry
+the story's route name (`Components/Button / Primary`) alongside the
+iframe URL in the terminal, report and `evidence.json`
+(`routeName`, plus a `storybook` block with the discovery source and
+counts). `--max-stories` caps how many stories are checked (default
+50); when the cap cuts the list, the output says so and names how many
+stories were **not** checked — truncation is never silent. The same
+options exist in config (`"storybook"`, `"maxStories"`), the GitHub
+Action (`storybook`, `max-stories` inputs) and MCP (`storybook`,
+`maxStories` arguments). Storybook mode cannot be combined with a
+positional URL — it discovers its own URLs. Small stories are checked,
+not blocked: a story iframe is legitimately a near-empty page (one
+button, no title), so story renders skip the false-clean guard below —
+discovery already proved the Storybook index is reachable. If neither
+index file yields stories, the run fails loudly (exit 2) naming both
+failures instead of checking nothing and calling it clean. ShotVerdict
+does not start Storybook for you; serve it first (dev server or a
+static build).
+
 ## Proxy and the false-clean guard
 
 Behind a corporate proxy, or checking a staging site that is only reachable
@@ -190,17 +254,19 @@ so an agent can call the checks as a tool instead of shelling out and
 parsing terminal output:
 
 - **`shotverdict_check`** — `{ url, routes?, viewports?, themes?, expand?,
-  ignoreSelectors?, configPath?, baseline?, sarif?, proxy?, outDir?,
-  screenshots? }`.
+  ignoreSelectors?, configPath?, baseline?, sarif?, proxy?, browser?,
+  storybook?, maxStories?, outDir?, screenshots? }`.
   Returns a verdict (`pass` / `fail` / `incomplete` / `error` — `incomplete`
   includes a render that loaded a block/error page instead of the app), the summary
   counts, findings with selector/measured values/fix hint, and evidence
   paths (`report.html`, `evidence.json`, annotated crops). `routes` are
   paths resolved against `url`; `viewports` items are `"phone:390x844"`
   strings or `{name,width,height}` objects.
-- **`shotverdict_doctor`** — Node, Playwright and Chromium versions
-  (Chromium is actually launched to prove it works), and whether a
-  `shotverdict.config.json` was found. Call it first if checks cannot run.
+- **`shotverdict_doctor`** — Node and Playwright versions, every browser
+  engine (chromium/firefox/webkit: installed, actually launched to prove
+  it runs, version, and the exact install command when it cannot), and
+  whether a `shotverdict.config.json` was found. Call it first if checks
+  cannot run. The same report is available as `shotverdict doctor`.
 
 Claude Code (`.mcp.json` in your project, or `claude mcp add shotverdict -- npx shotverdict mcp`):
 
@@ -264,7 +330,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v0.3.1
+      - uses: hidecard/shotverdict@v0.4.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -293,7 +359,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v0.3.1
+      - uses: hidecard/shotverdict@v0.4.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -301,14 +367,19 @@ jobs:
           # baseline: shotverdict-baseline.json   # optional: only new findings fail
           # sarif: shotverdict.sarif              # optional: SARIF for code scanning
           # proxy: http://proxy:3128              # optional: browser proxy (use a secret if it has credentials)
+          # browser: firefox                      # optional: chromium (default) | firefox | webkit
+          # storybook: http://localhost:6006      # optional: check stories instead of url
+          # max-stories: '20'                     # optional: Storybook story cap (default 50)
 ```
 
 Inputs: `url`, `config` (path to `shotverdict.config.json` with routes),
-`expand`, `fail-on`, `baseline`, `sarif`, `proxy`, `report-dir` (default
-`shotverdict-report`), `node-version` (default 22). With `baseline` set,
+`expand`, `fail-on`, `baseline`, `sarif`, `proxy`, `browser` (default
+`chromium`), `storybook`, `max-stories`, `report-dir` (default
+`shotverdict-report`), `node-version` (default 22). The action installs
+the Playwright engine named by `browser`. With `baseline` set,
 the `errors`/`warnings` outputs and the job summary count only new
 findings. The action installs ShotVerdict from its own
-checkout, installs Playwright Chromium, runs the check, writes a findings
+checkout, installs the chosen Playwright engine, runs the check, writes a findings
 table to the job summary, and uploads `report.html` + `evidence.json` +
 annotated crops as the `shotverdict-report` artifact — even when the check
 fails. Outputs: `report-dir`, `errors`, `warnings`.
@@ -333,6 +404,9 @@ Optional `shotverdict.config.json` in the working directory:
   "baseline": "shotverdict-baseline.json",
   "sarif": "shotverdict.sarif",
   "proxy": "http://proxy:3128",
+  "browser": "chromium",
+  "storybook": "http://localhost:6006",
+  "maxStories": 50,
   "outputDir": "shotverdict-report"
 }
 ```
@@ -347,6 +421,10 @@ Optional `shotverdict.config.json` in the working directory:
   `--baseline` / `--write-baseline` / `--sarif`.
 - `proxy` is the config equivalent of `--proxy` (see Proxy above for
   precedence, bypass hosts, and the object form).
+- `browser` is `"chromium"` (default), `"firefox"` or `"webkit"`.
+- `storybook` + `maxStories` are the config equivalents of `--storybook`
+  and `--max-stories`; with `storybook` set, stories are checked instead
+  of `baseUrl`/`routes`.
 
 ## Use it with a coding agent
 
@@ -367,8 +445,14 @@ const result = await runChecks({
   viewports: [{ name: 'phone', width: 390, height: 844 }],
   themes: ['light', 'dark'],
   expandPercent: 40, // optional text-expansion renders
+  browser: 'firefox', // optional engine: 'chromium' (default) | 'firefox' | 'webkit'
   // proxy: 'http://proxy:3128', // optional; else HTTPS_PROXY/HTTP_PROXY
 });
+
+// Storybook: discover stories, then check their iframe targets.
+const { discoverStories } = require('shotverdict');
+const { targets, info } = await discoverStories('http://localhost:6006', { maxStories: 50 });
+const storyResult = await runChecks({ targets, storybook: info, viewports: [...], themes: ['light', 'dark'] });
 console.log(result.summary, result.findings);
 ```
 
@@ -404,7 +488,16 @@ console.log(result.summary, result.findings);
 - **Expansion is pseudo-localization**, not translation: text is padded
   with its own words to the target length. It proves layout headroom, not
   that real translated strings fit.
-- Chromium only for now. Firefox/WebKit rendering differences are not covered yet.
+- **One engine per run.** `--browser` picks Chromium (default), Firefox
+  or WebKit for the whole run; comparing engines means running once per
+  engine. WebKit via Playwright is not Safari itself — it catches most
+  WebKit rendering differences, not iOS Safari's exact behaviour, fonts
+  or device quirks.
+- **Storybook mode checks story iframes as they load.** Story args,
+  play functions and interactions are not exercised, docs pages are
+  skipped, and stories beyond `--max-stories` are not checked (the run
+  says how many). A story that only breaks after interaction still
+  needs its own test.
 - **Baseline fingerprints are identity, not severity.** A baselined finding
   that gets worse (bigger overflow, lower contrast) still passes, and a
   selector change (renamed id/class) makes a known finding look new.
@@ -434,21 +527,26 @@ console.log(result.summary, result.findings);
   `HTTPS_PROXY`/`HTTP_PROXY`, localhost + `NO_PROXY` bypass) and the
   false-clean guard: block/error/intercept pages are INCOMPLETE (exit 2),
   never clean.
-- **V0.4** — Firefox/WebKit renders.
-- **V1.0** — Flutter support via golden-test screenshots + semantics tree,
-  Storybook mode.
+- **V0.4** ✅ — Firefox/WebKit renders (`--browser`, doctor reports every
+  engine) and Storybook mode (`--storybook`, index.json/stories.json
+  discovery, `--max-stories` cap).
+- **V1.0** — Flutter support via golden-test screenshots + semantics tree.
 
 ## Development
 
 ```bash
 npm install
-npx playwright install chromium
+npx playwright install chromium   # add firefox webkit to run those engine tests for real
 npm run build
 npm test        # builds, serves fixtures locally, runs the full suite
 ```
 
-Fixtures live in `fixtures/` (`broken-*.html`, `clean*.html`); tests in `test/`
-prove each check catches its broken fixture and stays silent on the clean ones.
+Fixtures live in `fixtures/` (`broken-*.html`, `clean*.html`, plus fake
+Storybooks in `fixtures/storybook/` and `fixtures/storybook-v6/`); tests in
+`test/` prove each check catches its broken fixture and stays silent on the
+clean ones. Engine tests run Firefox/WebKit for real when those engines are
+installed and launching; where they are not, the tests assert the exact
+install command is reported instead of silently skipping.
 
 ## License
 

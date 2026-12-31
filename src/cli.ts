@@ -2,12 +2,13 @@
 import * as path from 'path';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
 import { applyBaseline, loadBaselineFile, writeBaselineFile } from './baseline';
-import { loadConfigFile, parseExpandPercent, parseFailOn, parseViewportFlag, resolveOptions } from './config';
+import { loadConfigFile, parseBrowserEngine, parseExpandPercent, parseFailOn, parseMaxStories, parseViewportFlag, resolveOptions } from './config';
 import { runMcpServer } from './mcp';
 import { runChecks } from './runner';
+import { discoverStories } from './storybook';
 import { terminalSummary, writeReport } from './report';
 import { writeSarifFile } from './sarif';
-import type { Theme, Viewport } from './types';
+import type { BrowserEngine, CheckTarget, StorybookInfo, Theme, Viewport } from './types';
 
 function help(): string {
   return `${PRODUCT_NAME} v${VERSION} — visual QA for AI-built apps.
@@ -16,6 +17,10 @@ Phone + desktop, light + dark. Evidence, not opinions.
 Usage:
   ${CLI_NAME} check <url> [options]
   ${CLI_NAME} check [options]          (URL/routes from ${CONFIG_FILE})
+  ${CLI_NAME} doctor [--config <path>] Report Node/Playwright version and
+                                       which browser engines (chromium,
+                                       firefox, webkit) are installed and
+                                       actually launch, with install fixes
   ${CLI_NAME} mcp [--config <path>]    MCP server over stdio for coding
                                        agents (tools: shotverdict_check,
                                        shotverdict_doctor)
@@ -45,6 +50,20 @@ Options:
                       Precedence: --proxy > "proxy" in config >
                       HTTPS_PROXY > HTTP_PROXY. localhost/127.0.0.1
                       and NO_PROXY hosts always bypass it
+  --browser <engine>  Browser engine to render with: chromium
+                      (default), firefox, or webkit. The engine must
+                      be installed: npx playwright install <engine>
+                      (on Linux: npx playwright install --with-deps
+                      <engine>). Run ${CLI_NAME} doctor to see which
+                      engines are installed and launch
+  --storybook <url>   Storybook mode: discover stories from a running
+                      Storybook (index.json, Storybook 7+; stories.json
+                      fallback for Storybook 6) and check each story
+                      iframe with the normal checks. Route names are
+                      the story title/name. Do not combine with a
+                      positional URL
+  --max-stories <n>   Cap stories checked in Storybook mode
+                      (default 50); truncation is reported, never silent
   --no-screenshots    Skip annotated screenshot crops (faster)
   --help              Show this help
   --version           Show version
@@ -76,6 +95,9 @@ Config (${CONFIG_FILE}):
     "baseline": "shotverdict-baseline.json",
     "sarif": "shotverdict.sarif",
     "proxy": "http://host:3128",
+    "browser": "chromium",
+    "storybook": "http://localhost:6006",
+    "maxStories": 50,
     "outputDir": "shotverdict-report"
   }
 `;
@@ -94,6 +116,9 @@ interface CliArgs {
   writeBaseline?: string;
   sarif?: string;
   proxy?: string;
+  browser?: BrowserEngine;
+  storybook?: string;
+  maxStories?: number;
   screenshots: boolean;
 }
 
@@ -143,6 +168,15 @@ function parseArgs(argv: string[]): CliArgs {
       case '--proxy':
         args.proxy = next();
         break;
+      case '--browser':
+        args.browser = parseBrowserEngine(next(), '--browser');
+        break;
+      case '--storybook':
+        args.storybook = next();
+        break;
+      case '--max-stories':
+        args.maxStories = parseMaxStories(next(), '--max-stories');
+        break;
       case '--no-screenshots':
         args.screenshots = false;
         break;
@@ -184,6 +218,40 @@ async function main(argv: string[]): Promise<number> {
     await runMcpServer(mcpConfig);
     return 0;
   }
+  if (command === 'doctor') {
+    let doctorConfig: string | undefined;
+    for (let i = 0; i < rest.length; i++) {
+      if (rest[i] === '--config' && rest[i + 1]) doctorConfig = rest[++i];
+      else if (rest[i] === '--help' || rest[i] === '-h') {
+        console.log(help());
+        return 0;
+      } else {
+        console.error(`Unknown option for doctor: ${rest[i]}\n\n${help()}`);
+        return 2;
+      }
+    }
+    const { mcpDoctor } = await import('./mcp');
+    const doctor = await mcpDoctor({}, doctorConfig);
+    console.log(`${PRODUCT_NAME} v${VERSION} doctor`);
+    console.log(`  Node: ${doctor.node} (${doctor.platform})`);
+    console.log(`  Playwright: ${doctor.playwright || 'not found'}`);
+    const engines = doctor.engines as Record<string, Record<string, unknown>>;
+    for (const [name, info] of Object.entries(engines)) {
+      console.log(
+        info.ok
+          ? `  ${name}: OK, version ${info.version} (installed, launches)`
+          : `  ${name}: NOT usable — ${info.installed ? 'downloaded but does not launch' : 'not installed'}. Fix: ${info.installCommand}`
+      );
+    }
+    const configInfo = doctor.config as Record<string, unknown>;
+    console.log(
+      configInfo.found
+        ? `  Config: ${configInfo.path}${configInfo.valid ? '' : ` (INVALID: ${configInfo.error})`}`
+        : `  Config: none found (./${CONFIG_FILE})`
+    );
+    console.log(`  Proxy: ${doctor.proxy || 'none (direct)'}`);
+    return engines.chromium && engines.chromium.ok ? 0 : 2;
+  }
   if (command !== 'check') {
     console.error(`Unknown command: ${command}\n\n${help()}`);
     return 2;
@@ -194,6 +262,12 @@ async function main(argv: string[]): Promise<number> {
   }
 
   const args = parseArgs(rest);
+  if (args.storybook && args.url) {
+    throw new Error(
+      'Pass either a URL or --storybook <url>, not both. ' +
+        'Storybook mode discovers its own story URLs from the Storybook index.'
+    );
+  }
   const config = loadConfigFile(args.configPath);
   const options = resolveOptions(args.url, config, {
     viewports: args.viewports,
@@ -206,11 +280,34 @@ async function main(argv: string[]): Promise<number> {
     writeBaseline: args.writeBaseline,
     sarif: args.sarif,
     proxy: args.proxy,
+    browser: args.browser,
+    storybook: args.storybook,
+    maxStories: args.maxStories,
   });
   const outputDir = path.resolve(options.outputDir);
 
+  let targets: Array<string | CheckTarget> = options.targets;
+  let storybookInfo: StorybookInfo | undefined;
+  if (options.storybook) {
+    const discovery = await discoverStories(options.storybook, {
+      maxStories: options.maxStories,
+      proxy: options.proxy,
+    });
+    targets = discovery.targets;
+    storybookInfo = discovery.info;
+    console.log(
+      `Storybook: discovered ${discovery.info.storiesDiscovered} stories from ` +
+        `${discovery.info.source} at ${discovery.info.url}; checking ${discovery.info.storiesChecked}` +
+        (discovery.info.truncated
+          ? ` (capped by --max-stories ${options.maxStories}; the rest are NOT checked).`
+          : '.')
+    );
+  }
+
   const result = await runChecks({
-    targets: options.targets,
+    targets,
+    browser: options.browser,
+    storybook: storybookInfo,
     viewports: options.viewports,
     themes: options.themes,
     ignoreSelectors: options.ignoreSelectors,

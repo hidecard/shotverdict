@@ -29,16 +29,27 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
   const expansion = result.renders.find((r) => r.expansionPercent)?.expansionPercent;
   lines.push(
     `${PRODUCT_NAME} checked ${summary.routes} route(s) x ${summary.renders} render(s) ` +
+      `in ${result.browser || 'chromium'} ` +
       `(phone/desktop x light/dark by default` +
       (expansion ? `, plus +${expansion}% text-expansion renders` : '') +
       `).`
   );
+  if (result.storybook) {
+    const sb = result.storybook;
+    lines.push(
+      `  Storybook: ${sb.storiesChecked} of ${sb.storiesDiscovered} stories checked ` +
+        `(discovered from ${sb.source} at ${sb.url})` +
+        (sb.truncated
+          ? ` — capped by --max-stories; ${sb.storiesDiscovered - sb.storiesChecked} stories were NOT checked.`
+          : '.')
+    );
+  }
   for (const render of result.renders) {
     if (render.loadError) {
-      lines.push(`  LOAD ERROR ${render.route} (${render.viewport.name}, ${render.theme}): ${render.loadError}`);
+      lines.push(`  LOAD ERROR ${render.routeName || render.route} (${render.viewport.name}, ${render.theme}): ${render.loadError}`);
     }
     if (render.incomplete) {
-      lines.push(`  INCOMPLETE ${render.route} (${render.viewport.name}, ${render.theme}): ${render.incomplete}`);
+      lines.push(`  INCOMPLETE ${render.routeName || render.route} (${render.viewport.name}, ${render.theme}): ${render.incomplete}`);
     }
   }
   const loadErrors = result.renders.filter((r) => r.loadError).length;
@@ -63,7 +74,7 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
     const shown = ordered.slice(0, 20);
     for (const f of shown) {
       lines.push(
-        `  [${f.severity}] ${f.check} ${f.route} (${f.viewport.name} ${f.viewport.width}x${f.viewport.height}, ${f.theme}` +
+        `  [${f.severity}] ${f.check} ${f.routeName || f.route} (${f.viewport.name} ${f.viewport.width}x${f.viewport.height}, ${f.theme}` +
           `${f.expansionPercent ? `, +${f.expansionPercent}% text expansion` : ''}) ${f.selector}` +
           `${f.baselined ? ' (baselined)' : ''}`
       );
@@ -127,7 +138,7 @@ function findingCard(f: Finding): string {
       <h3>${escapeHtml(CHECK_LABELS[f.check])}</h3>
       <code>${escapeHtml(f.check)}</code>
     </header>
-    <p class="where">${escapeHtml(f.route)} &middot; ${escapeHtml(f.viewport.name)}
+    <p class="where">${escapeHtml(f.routeName ? `${f.routeName} — ${f.route}` : f.route)} &middot; ${escapeHtml(f.viewport.name)}
       ${f.viewport.width}x${f.viewport.height} &middot; ${escapeHtml(f.theme)} theme${f.expansionPercent ? ` &middot; +${f.expansionPercent}% text expansion` : ''}</p>
     <p><code class="selector">${escapeHtml(f.selector)}</code></p>
     <p>${escapeHtml(f.message)}</p>
@@ -142,7 +153,7 @@ export function htmlReport(result: RunResult): string {
   const sections: string[] = [];
   for (const render of result.renders) {
     const title =
-      `${render.route} — ${render.viewport.name} ${render.viewport.width}x${render.viewport.height}, ${render.theme}` +
+      `${render.routeName ? `${render.routeName} (${render.route})` : render.route} — ${render.viewport.name} ${render.viewport.width}x${render.viewport.height}, ${render.theme}` +
       (render.expansionPercent ? `, +${render.expansionPercent}% text expansion` : '');
     if (render.loadError) {
       sections.push(
@@ -201,7 +212,7 @@ export function htmlReport(result: RunResult): string {
 </head>
 <body>
 <h1>${PRODUCT_NAME} report</h1>
-<p class="sub">Target: ${escapeHtml(result.target)} &middot; Generated ${escapeHtml(result.generatedAt)} &middot; ${PRODUCT_NAME} v${VERSION}</p>
+<p class="sub">Target: ${escapeHtml(result.target)} &middot; Browser: ${escapeHtml(result.browser || 'chromium')}${result.storybook ? ` &middot; Storybook: ${result.storybook.storiesChecked} of ${result.storybook.storiesDiscovered} stories (${escapeHtml(result.storybook.source)})${result.storybook.truncated ? ' — capped by --max-stories, the rest were NOT checked' : ''}` : ''} &middot; Generated ${escapeHtml(result.generatedAt)} &middot; ${PRODUCT_NAME} v${VERSION}</p>
 <div class="counts">
   <div class="count"><b>${summary.errors}</b>errors</div>
   <div class="count"><b>${summary.warnings}</b>warnings</div>
@@ -236,9 +247,12 @@ export function writeReport(
     version: VERSION,
     generatedAt: result.generatedAt,
     target: result.target,
+    browser: result.browser || 'chromium',
+    ...(result.storybook ? { storybook: result.storybook } : {}),
     summary: result.summary,
     renders: result.renders.map((r) => ({
       route: r.route,
+      routeName: r.routeName || null,
       viewport: r.viewport,
       theme: r.theme,
       expansionPercent: r.expansionPercent || null,

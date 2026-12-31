@@ -3,7 +3,9 @@ import * as path from 'path';
 import { CONFIG_FILE, DEFAULT_REPORT_DIR } from './branding';
 import { resolveProxy } from './proxy';
 import type { ProxyInput, ProxySettings } from './proxy';
-import type { ShotVerdictConfig, Theme, Viewport } from './types';
+import type { BrowserEngine, ShotVerdictConfig, Theme, Viewport } from './types';
+import { BROWSER_ENGINES } from './types';
+import { DEFAULT_MAX_STORIES, storybookBaseUrl } from './storybook';
 import { DEFAULT_THEMES, DEFAULT_VIEWPORTS } from './types';
 
 export interface ResolvedOptions {
@@ -27,6 +29,16 @@ export interface ResolvedOptions {
    * HTTPS_PROXY > HTTP_PROXY. Undefined = direct connection.
    */
   proxy?: ProxySettings;
+  /** Browser engine to render with. Default "chromium". */
+  browser: BrowserEngine;
+  /**
+   * Storybook base URL when Storybook mode is on. `targets` is then
+   * empty until the caller discovers stories (discoverStories) and
+   * replaces it with the story iframe targets.
+   */
+  storybook?: string;
+  /** Cap on stories checked in Storybook mode. Default 50. */
+  maxStories: number;
 }
 
 export function parseExpandPercent(value: unknown, source: string): number {
@@ -42,6 +54,28 @@ export function parseExpandPercent(value: unknown, source: string): number {
 export function parseFailOn(value: unknown, source: string): 'error' | 'warn' | 'never' {
   if (value === 'error' || value === 'warn' || value === 'never') return value;
   throw new Error(`Invalid ${source} "${String(value)}": expected "error", "warn" or "never".`);
+}
+
+export function parseBrowserEngine(value: unknown, source: string): BrowserEngine {
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if ((BROWSER_ENGINES as string[]).includes(normalized)) {
+      return normalized as BrowserEngine;
+    }
+  }
+  throw new Error(
+    `Invalid ${source} "${String(value)}": expected "chromium", "firefox" or "webkit".`
+  );
+}
+
+export function parseMaxStories(value: unknown, source: string): number {
+  const n = typeof value === 'string' ? Number(value) : value;
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < 1 || n > 10000) {
+    throw new Error(
+      `Invalid ${source} "${String(value)}": expected a whole number of stories between 1 and 10000 (default 50).`
+    );
+  }
+  return Math.floor(n);
 }
 
 export function loadConfigFile(explicitPath?: string, cwd: string = process.cwd()): ShotVerdictConfig {
@@ -124,8 +158,14 @@ export function resolveOptions(
       throw new Error(`Invalid theme "${theme}": expected "light" or "dark".`);
     }
   }
+  const storybookRaw =
+    cliOverrides.storybook !== undefined ? cliOverrides.storybook : config.storybook;
+  const storybook = storybookRaw ? storybookBaseUrl(String(storybookRaw)) : undefined;
   return {
-    targets: resolveTargets(cliUrl, config),
+    // In Storybook mode the targets come from story discovery, which is
+    // async; the caller fills them in. Never fall back to baseUrl/routes
+    // silently — that would check the wrong thing and report it clean.
+    targets: storybook ? [] : resolveTargets(cliUrl, config),
     viewports,
     themes,
     ignoreSelectors: [...(config.ignoreSelectors || []), ...(cliOverrides.ignoreSelectors || [])],
@@ -148,6 +188,19 @@ export function resolveOptions(
       cliOverrides.writeBaseline !== undefined ? cliOverrides.writeBaseline : config.writeBaseline,
     sarif: cliOverrides.sarif !== undefined ? cliOverrides.sarif : config.sarif,
     proxy: resolveProxy(cliOverrides.proxy, config.proxy, env),
+    browser:
+      cliOverrides.browser !== undefined
+        ? parseBrowserEngine(cliOverrides.browser, '--browser')
+        : config.browser !== undefined
+          ? parseBrowserEngine(config.browser, '"browser" in config')
+          : 'chromium',
+    storybook,
+    maxStories:
+      cliOverrides.maxStories !== undefined
+        ? parseMaxStories(cliOverrides.maxStories, '--max-stories')
+        : config.maxStories !== undefined
+          ? parseMaxStories(config.maxStories, '"maxStories" in config')
+          : DEFAULT_MAX_STORIES,
   };
 }
 

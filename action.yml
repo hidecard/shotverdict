@@ -45,6 +45,23 @@ inputs:
       for upload to GitHub code scanning with github/codeql-action/upload-sarif.
     required: false
     default: ''
+  browser:
+    description: >-
+      Browser engine to render with: chromium (default), firefox, or
+      webkit. The action installs that Playwright engine.
+    required: false
+    default: 'chromium'
+  storybook:
+    description: >-
+      Storybook base URL (e.g. http://localhost:6006). When set, stories
+      are discovered from its index.json (Storybook 7+; stories.json
+      fallback for v6) and each story iframe is checked instead of url.
+    required: false
+    default: ''
+  max-stories:
+    description: 'Cap stories checked in Storybook mode (default 50).'
+    required: false
+    default: ''
   proxy:
     description: >-
       Proxy for the browser, e.g. http://host:3128 or socks5://host:1080.
@@ -88,14 +105,20 @@ runs:
         npm ci
         npm run build
 
-    - name: Install Playwright Chromium
+    - name: Install Playwright browser engine
       shell: bash
       working-directory: ${{ github.action_path }}
+      env:
+        SV_BROWSER: ${{ inputs.browser }}
       run: |
+        case "$SV_BROWSER" in
+          chromium|firefox|webkit) ;;
+          *) echo "Invalid browser input: $SV_BROWSER (expected chromium, firefox or webkit)"; exit 2 ;;
+        esac
         if [ "$RUNNER_OS" = "Linux" ]; then
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps "$SV_BROWSER"
         else
-          npx playwright install chromium
+          npx playwright install "$SV_BROWSER"
         fi
 
     - name: Run ShotVerdict
@@ -109,6 +132,9 @@ runs:
         SV_BASELINE: ${{ inputs.baseline }}
         SV_SARIF: ${{ inputs.sarif }}
         SV_PROXY: ${{ inputs.proxy }}
+        SV_BROWSER: ${{ inputs.browser }}
+        SV_STORYBOOK: ${{ inputs.storybook }}
+        SV_MAX_STORIES: ${{ inputs.max-stories }}
         SV_REPORT_DIR: ${{ inputs.report-dir }}
       run: |
         args=(check)
@@ -118,6 +144,9 @@ runs:
         if [ -n "$SV_BASELINE" ]; then args+=(--baseline "$SV_BASELINE"); fi
         if [ -n "$SV_SARIF" ]; then args+=(--sarif "$SV_SARIF"); fi
         if [ -n "$SV_PROXY" ]; then args+=(--proxy "$SV_PROXY"); fi
+        if [ -n "$SV_BROWSER" ]; then args+=(--browser "$SV_BROWSER"); fi
+        if [ -n "$SV_STORYBOOK" ]; then args+=(--storybook "$SV_STORYBOOK"); fi
+        if [ -n "$SV_MAX_STORIES" ]; then args+=(--max-stories "$SV_MAX_STORIES"); fi
         args+=(--fail-on "$SV_FAIL_ON" --out "$SV_REPORT_DIR")
         set +e
         node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"
@@ -142,8 +171,14 @@ runs:
             const evidence = JSON.parse(fs.readFileSync(evidencePath, "utf8"));
             errors = evidence.baseline ? evidence.baseline.newErrors : evidence.summary.errors;
             warnings = evidence.baseline ? evidence.baseline.newWarnings : evidence.summary.warnings;
+            if (evidence.storybook) {
+              lines.push(
+                `Storybook: ${evidence.storybook.storiesChecked} of ${evidence.storybook.storiesDiscovered} stories checked` +
+                (evidence.storybook.truncated ? ` (capped by max-stories; the rest were NOT checked)` : ``) + `.`, ``
+              );
+            }
             lines.push(
-              `Checked ${evidence.summary.routes} route(s) x ${evidence.summary.renders} render(s): ` +
+              `Checked ${evidence.summary.routes} route(s) x ${evidence.summary.renders} render(s) in ${evidence.browser || 'chromium'}: ` +
               `**${errors} error(s), ${warnings} warning(s)**` +
               (evidence.baseline
                 ? ` new (${evidence.baseline.baselinedFindings} known finding(s) baselined).`

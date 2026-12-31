@@ -99,6 +99,7 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
       partialFingerprints: { 'shotverdict/v1': fingerprintHash },
       properties: {
         route: finding.route,
+        ...(finding.routeName ? { routeName: finding.routeName } : {}),
         viewport: finding.viewport,
         theme: finding.theme,
         selector: finding.selector,
@@ -138,6 +139,8 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
             endTimeUtc: result.generatedAt,
             properties: {
               target: result.target,
+              browser: result.browser || 'chromium',
+              ...(result.storybook ? { storybook: result.storybook } : {}),
               routes: result.summary.routes,
               renders: result.summary.renders,
               errors: result.summary.errors,

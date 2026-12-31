@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Deliberately NO <title>: a real Storybook preview iframe is a
+     near-empty page, which is exactly why story renders skip the
+     false-clean guard. -->
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #ffffff; color: #111827; line-height: 1.6; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; border-radius: 10px; border: 2px solid #1d4ed8; background: #1d4ed8; color: #ffffff; font-size: 16px; cursor: pointer; }
+  .card { border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; max-width: 420px; }
+  .wide { width: 900px; background: #fee2e2; color: #7f1d1d; padding: 16px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f172a; color: #f1f5f9; }
+    .btn { background: #2563eb; border-color: #2563eb; }
+    .card { border-color: #334155; }
+    .wide { background: #450a0a; color: #fecaca; }
+  }
+</style></head>
+<body>
+<div id="storybook-root"></div>
+<script>
+  var id = new URLSearchParams(location.search).get('id') || '';
+  var root = document.getElementById('storybook-root');
+  if (id.indexOf('broken-wide') >= 0) {
+    root.innerHTML = '<div class="wide">This story is 900px wide and overflows a phone viewport on purpose.</div>';
+  } else if (id.indexOf('card') >= 0) {
+    root.innerHTML = '<article class="card"><h2>Clean card story</h2>' +
+      '<p>Readable text that fits its card on phone and desktop, in light and dark themes.</p>' +
+      '<button class="btn" type="button">Card action</button></article>';
+  } else {
+    root.innerHTML = '<button class="btn" type="button">Primary button</button>';
+  }
+</script>
+</body>
+</html>

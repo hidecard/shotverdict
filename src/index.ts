@@ -1,6 +1,9 @@
-export { runChecks, launchBrowser } from './runner';
+export { runChecks, launchBrowser, engineStatuses, engineInstalled, engineInstallCommand } from './runner';
+export type { EngineStatus } from './runner';
+export { discoverStories, parseStorybookIndex, storybookBaseUrl, DEFAULT_MAX_STORIES } from './storybook';
+export type { StoryEntry, StorybookDiscovery, DiscoverOptions } from './storybook';
 export type { RunOptions } from './runner';
-export { loadConfigFile, findConfigFile, resolveOptions, resolveTargets, parseViewportFlag, parseExpandPercent, parseFailOn } from './config';
+export { loadConfigFile, findConfigFile, resolveOptions, resolveTargets, parseViewportFlag, parseExpandPercent, parseFailOn, parseBrowserEngine, parseMaxStories } from './config';
 export type { ResolvedOptions } from './config';
 export { expandText } from './expand';
 export { parseProxy, resolveProxy } from './proxy';

@@ -1,8 +1,8 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { chromium } from 'playwright';
-import type { Browser, Page } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
+import type { Browser, BrowserType, Page } from 'playwright';
 import { expandText } from './expand';
 import { assessPageShape } from './guard';
 import type { PageShape } from './guard';
@@ -10,7 +10,10 @@ import { probe } from './probe';
 import { parseProxy, resolveProxy } from './proxy';
 import type { ProxyInput, ProxySettings } from './proxy';
 import type {
+  BrowserEngine,
   CheckId,
+  CheckTarget,
+  StorybookInfo,
   Finding,
   RawFinding,
   RenderResult,
@@ -19,10 +22,15 @@ import type {
   Theme,
   Viewport,
 } from './types';
-import { CHECK_LABELS } from './types';
+import { BROWSER_ENGINES, CHECK_LABELS } from './types';
 
 export interface RunOptions {
-  targets: string[];
+  /** URLs to check, or { url, name } targets (Storybook stories). */
+  targets: Array<string | CheckTarget>;
+  /** Browser engine to render with. Default "chromium". */
+  browser?: BrowserEngine;
+  /** Storybook discovery info, carried into the result/report. */
+  storybook?: StorybookInfo;
   viewports: Viewport[];
   themes: Theme[];
   ignoreSelectors?: string[];
@@ -51,58 +59,163 @@ export interface RunOptions {
 
 const MAX_SCREENSHOTS_PER_RENDER = 40;
 
+const ENGINE_TYPES: Record<BrowserEngine, BrowserType> = { chromium, firefox, webkit };
+
+const ENGINE_LABELS: Record<BrowserEngine, string> = {
+  chromium: 'Chromium',
+  firefox: 'Firefox',
+  webkit: 'WebKit',
+};
+
+/** Exact command that installs an engine (plus OS deps on Linux). */
+export function engineInstallCommand(engine: BrowserEngine): string {
+  return process.platform === 'linux'
+    ? `npx playwright install --with-deps ${engine}`
+    : `npx playwright install ${engine}`;
+}
+
+function engineExecutableCandidates(engine: BrowserEngine): string[] {
+  const candidates: string[] = [];
+  const envVar = `SHOTVERDICT_${engine.toUpperCase()}_PATH`;
+  if (process.env[envVar]) candidates.push(process.env[envVar] as string);
+  if (engine === 'chromium' && process.env.CHROME_PATH) {
+    candidates.push(process.env.CHROME_PATH);
+  }
+  // Executable layouts inside a Playwright browser cache entry.
+  const layouts: Record<BrowserEngine, string[]> = {
+    chromium: [
+      path.join('chrome-linux', 'chrome'),
+      path.join('chrome-linux', 'headless_shell'),
+      path.join('chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'),
+      path.join('chrome-win', 'chrome.exe'),
+    ],
+    firefox: [
+      path.join('firefox', 'firefox'),
+      path.join('firefox', 'Nightly.app', 'Contents', 'MacOS', 'firefox'),
+      path.join('firefox', 'firefox.exe'),
+    ],
+    webkit: [
+      'pw_run.sh',
+      path.join('Playwright.app', 'Contents', 'MacOS', 'Playwright'),
+      'Playwright.exe',
+    ],
+  };
+  const cacheRoots = [
+    process.env.PLAYWRIGHT_BROWSERS_PATH || '',
+    path.join(os.homedir(), '.cache', 'ms-playwright'),
+    path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright'),
+    process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'ms-playwright') : '',
+  ].filter(Boolean);
+  for (const root of cacheRoots) {
+    if (!fs.existsSync(root)) continue;
+    for (const entry of fs.readdirSync(root).sort().reverse()) {
+      if (!entry.startsWith(engine)) continue;
+      for (const rel of layouts[engine]) candidates.push(path.join(root, entry, rel));
+    }
+  }
+  return candidates;
+}
+
+/** True when an executable for the engine exists in the Playwright cache. */
+export function engineInstalled(engine: BrowserEngine): boolean {
+  try {
+    if (fs.existsSync(ENGINE_TYPES[engine].executablePath())) return true;
+  } catch {
+    /* fall through to the cache scan */
+  }
+  return engineExecutableCandidates(engine).some((c) => fs.existsSync(c));
+}
+
+export interface EngineStatus {
+  engine: BrowserEngine;
+  /** An executable for this engine exists on this machine. */
+  installed: boolean;
+  /** The engine actually launched (installed is not proof it runs). */
+  ok: boolean;
+  version?: string;
+  executablePath?: string;
+  error?: string;
+  /** Exact command to install/fix this engine. */
+  installCommand: string;
+}
+
 /**
- * Launch Chromium. Falls back to a previously downloaded Playwright
- * Chromium (or a system Chrome via env var) when the exact browser
+ * Doctor probe for every engine: installed? launches? version?
+ * Launching is the only honest proof — a downloaded WebKit without its
+ * OS libraries is "installed" but cannot run.
+ */
+export async function engineStatuses(): Promise<EngineStatus[]> {
+  const statuses: EngineStatus[] = [];
+  for (const engine of BROWSER_ENGINES) {
+    const status: EngineStatus = {
+      engine,
+      installed: engineInstalled(engine),
+      ok: false,
+      installCommand: engineInstallCommand(engine),
+    };
+    try {
+      status.executablePath = ENGINE_TYPES[engine].executablePath();
+    } catch {
+      /* no executable path known */
+    }
+    try {
+      const browser = await launchBrowser(undefined, process.env, engine);
+      try {
+        status.ok = true;
+        status.installed = true;
+        status.version = browser.version();
+      } finally {
+        await browser.close().catch(() => undefined);
+      }
+    } catch (err) {
+      status.error = (err as Error).message.split('\n')[0];
+    }
+    statuses.push(status);
+  }
+  return statuses;
+}
+
+/**
+ * Launch a browser engine (Chromium by default). Falls back to a
+ * previously downloaded Playwright build of the same engine (or a
+ * system executable via SHOTVERDICT_<ENGINE>_PATH) when the exact
  * build for this Playwright version has not been downloaded, so the
  * tool still works offline after any earlier `playwright install`.
+ * When the engine cannot launch, the error names the exact install
+ * command for that engine.
  */
 export async function launchBrowser(
   proxy?: ProxyInput | ProxySettings,
-  env: Record<string, string | undefined> = process.env
+  env: Record<string, string | undefined> = process.env,
+  engine: BrowserEngine = 'chromium'
 ): Promise<Browser> {
   // Explicit proxy wins; otherwise fall back to HTTPS_PROXY/HTTP_PROXY.
   // (CLI/config precedence is resolved earlier, in resolveOptions.)
   const proxySettings =
     proxy !== undefined ? parseProxy(proxy, 'proxy option', env) : resolveProxy(undefined, undefined, env);
   const launchOptions = proxySettings ? { proxy: proxySettings } : {};
+  const browserType = ENGINE_TYPES[engine];
   try {
-    return await chromium.launch(launchOptions);
+    return await browserType.launch(launchOptions);
   } catch (firstError) {
-    const candidates: string[] = [];
-    if (process.env.SHOTVERDICT_CHROMIUM_PATH) candidates.push(process.env.SHOTVERDICT_CHROMIUM_PATH);
-    if (process.env.CHROME_PATH) candidates.push(process.env.CHROME_PATH);
-    const cacheRoots = [
-      path.join(os.homedir(), '.cache', 'ms-playwright'),
-      path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright'),
-      process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'ms-playwright') : '',
-    ].filter(Boolean);
-    for (const root of cacheRoots) {
-      if (!fs.existsSync(root)) continue;
-      for (const entry of fs.readdirSync(root).sort().reverse()) {
-        if (!entry.startsWith('chromium')) continue;
-        for (const rel of [
-          path.join('chrome-linux', 'chrome'),
-          path.join('chrome-linux', 'headless_shell'),
-          path.join('chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'),
-          path.join('chrome-win', 'chrome.exe'),
-        ]) {
-          candidates.push(path.join(root, entry, rel));
-        }
-      }
-    }
-    for (const executablePath of candidates) {
+    for (const executablePath of engineExecutableCandidates(engine)) {
       if (executablePath && fs.existsSync(executablePath)) {
         try {
-          return await chromium.launch({ executablePath, ...launchOptions });
+          return await browserType.launch({ executablePath, ...launchOptions });
         } catch {
           /* try next candidate */
         }
       }
     }
+    const detail = (firstError as Error).message;
+    const missingDeps = /missing dependencies|Host system is missing/i.test(detail);
     throw new Error(
-      'Could not launch Chromium. Run: npx playwright install chromium\n' +
-        'Original error: ' + (firstError as Error).message.split('\n')[0]
+      `Could not launch ${ENGINE_LABELS[engine]} (--browser ${engine}). ` +
+        (missingDeps
+          ? 'The browser is downloaded but OS libraries it needs are missing. '
+          : 'It is probably not installed yet. ') +
+        `Run: ${engineInstallCommand(engine)}\n` +
+        'Original error: ' + detail.split('\n').filter(Boolean)[0]
     );
   }
 }
@@ -214,7 +327,8 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
     options.proxy !== undefined
       ? parseProxy(options.proxy, 'proxy option')
       : resolveProxy(undefined, undefined);
-  const browser = await launchBrowser(proxySettings);
+  const engine: BrowserEngine = options.browser || 'chromium';
+  const browser = await launchBrowser(proxySettings, process.env, engine);
   const renders: RenderResult[] = [];
   let findingSeq = 0;
   const expandPercent =
@@ -223,12 +337,15 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   // lengthened, so findings can be compared side by side.
   const passes: Array<number | undefined> = expandPercent ? [undefined, expandPercent] : [undefined];
   try {
-    for (const target of options.targets) {
+    for (const rawTarget of options.targets) {
+      const target = typeof rawTarget === 'string' ? rawTarget : rawTarget.url;
+      const routeName = typeof rawTarget === 'string' ? undefined : rawTarget.name;
+      const isStory = typeof rawTarget !== 'string' && Boolean(rawTarget.story);
       for (const viewport of options.viewports) {
         for (const theme of options.themes) {
           for (const passExpand of passes) {
             options.onProgress?.(
-              `Checking ${target} (${viewport.name} ${viewport.width}x${viewport.height}, ${theme}` +
+              `Checking ${routeName || target} (${viewport.name} ${viewport.width}x${viewport.height}, ${theme}` +
                 (passExpand ? `, +${passExpand}% text expansion` : '') + ')'
             );
             const context = await browser.newContext({
@@ -252,6 +369,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
             });
             const render: RenderResult = {
               route: target,
+              routeName,
               viewport,
               theme,
               expansionPercent: passExpand,
@@ -282,7 +400,11 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                   .replace(/\s+/g, ' ')
                   .trim().length,
               }));
-              render.incomplete = assessPageShape(shape);
+              // Story iframes are legitimately near-empty (one button,
+              // no title): the guard would mark every small story
+              // INCOMPLETE, so stories skip it — discovery already
+              // proved the Storybook index is reachable.
+              render.incomplete = isStory ? undefined : assessPageShape(shape);
               if (!render.incomplete) {
                 if (passExpand) {
                   await page.evaluate(expandText, passExpand);
@@ -320,6 +442,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                     severity: override || rawFinding.severity,
                     id: 'f' + ++findingSeq,
                     route: target,
+                    routeName,
                     viewport,
                     theme,
                     expansionPercent: passExpand,
@@ -353,7 +476,11 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   const byCheck: Record<string, number> = {};
   for (const f of findings) byCheck[f.check] = (byCheck[f.check] || 0) + 1;
   return {
-    target: options.targets.join(', '),
+    target: options.targets
+      .map((t) => (typeof t === 'string' ? t : t.name || t.url))
+      .join(', '),
+    browser: engine,
+    storybook: options.storybook,
     generatedAt: new Date().toISOString(),
     renders,
     findings,

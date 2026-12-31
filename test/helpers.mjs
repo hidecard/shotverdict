@@ -10,6 +10,7 @@ const MIME = {
   '.png': 'image/png',
   '.css': 'text/css',
   '.js': 'text/javascript',
+  '.json': 'application/json',
 };
 
 /** Serve the fixtures folder on an ephemeral localhost port. */

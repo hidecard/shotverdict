@@ -1,6 +1,6 @@
 ---
 name: shotverdict
-description: Visual QA gate for web UI work (ShotVerdict v0.3.1, CLI or MCP). Run ShotVerdict before claiming any page, component, or layout change is done; fix every error-severity finding and re-run until clean. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion mode, console errors.
+description: Visual QA gate for web UI work (ShotVerdict v0.4.0, CLI or MCP). Run ShotVerdict before claiming any page, component, or layout change is done; fix every error-severity finding and re-run until clean. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion mode, console errors. Chromium/Firefox/WebKit engines and Storybook story checks.
 ---
 
 # ShotVerdict: prove the UI, don't eyeball it
@@ -30,6 +30,17 @@ npx shotverdict check http://localhost:3000
 
 # If the UI will be translated, or contains complex-script text, also:
 npx shotverdict check http://localhost:3000 --expand 40
+
+# Other engines (install first: npx playwright install firefox webkit,
+# on Linux add --with-deps). One engine per run; compare by re-running:
+npx shotverdict check http://localhost:3000 --browser firefox
+npx shotverdict check http://localhost:3000 --browser webkit
+
+# Storybook: check every story iframe (cap with --max-stories, default 50):
+npx shotverdict check --storybook http://localhost:6006
+
+# Which engines are installed and actually launch on this machine?
+npx shotverdict doctor
 ```
 
 - Multiple routes: create `shotverdict.config.json` with `baseUrl` and
@@ -42,6 +53,18 @@ npx shotverdict check http://localhost:3000 --expand 40
   the proxy URL are never printed or written to a report.
 - Exit codes: `0` clean, `1` error findings present, `2` page/config problem
   (check the server is actually running before debugging anything else).
+- **Engine not installed is exit 2 with the exact install command** —
+  never a silent Chromium fallback. If `--browser firefox|webkit` fails
+  to launch, run the printed `npx playwright install ...` command (or
+  report that the engine is unverified); do not claim that engine was
+  checked. `shotverdict doctor` shows installed vs actually-launching
+  per engine — a downloaded WebKit without OS libraries does not launch.
+- **Storybook mode** (`--storybook <url>`): stories are discovered from
+  `index.json` (Storybook 7+, docs entries skipped) or `stories.json`
+  (v6), each story iframe is checked, and findings carry the story
+  route name (`Components/Button / Primary`). `--max-stories` caps the
+  list (default 50) and truncation is reported — if stories were cut,
+  say how many were not checked. Storybook must already be running.
 - **INCOMPLETE is not clean.** If a loaded page looks like a block/error/
   intercept page instead of the app (no `<title>`, ≤6 elements, ≤60
   characters of visible text), ShotVerdict marks the render INCOMPLETE,
@@ -54,13 +77,14 @@ npx shotverdict check http://localhost:3000 --expand 40
 
 If the `shotverdict_check` MCP tool is available, call it instead of
 shelling out: `shotverdict_check({ url, routes?, viewports?, themes?,
-expand?, proxy? })` returns a verdict (`pass`/`fail`/`incomplete`/`error`;
+expand?, proxy?, browser?, storybook?, maxStories? })` returns a verdict (`pass`/`fail`/`incomplete`/`error`;
 `incomplete` includes a block/error page loaded instead of the app — never
 treat it as clean),
 findings with selectors/measured values/fix hints, and evidence paths.
 Fix every error and re-call until verdict is `pass`. If the tool errors
 or the browser will not launch, call `shotverdict_doctor` and report
-what it says (Node/Playwright/Chromium/config status). The app must
+what it says (Node/Playwright, chromium/firefox/webkit installed +
+launching, config status). The app must
 already be running; the MCP server does not start your dev server.
 Register it with `npx shotverdict mcp` (stdio) if it is not configured.
 

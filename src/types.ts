@@ -5,6 +5,34 @@ export type { ProxyInput, ProxySettings } from './proxy';
 export type Severity = 'error' | 'warn' | 'info';
 export type Theme = 'light' | 'dark';
 
+/** Browser engine used to render pages (Playwright). Default "chromium". */
+export type BrowserEngine = 'chromium' | 'firefox' | 'webkit';
+export const BROWSER_ENGINES: BrowserEngine[] = ['chromium', 'firefox', 'webkit'];
+
+/** One URL to check, optionally with a human route name (Storybook stories). */
+export interface CheckTarget {
+  url: string;
+  /** Human-readable route name, e.g. "Components/Button / Primary". */
+  name?: string;
+  /**
+   * Storybook story iframe: the false-clean guard is skipped because a
+   * story is legitimately a near-empty page (one button, tiny text, no
+   * title) — the shape the guard would otherwise mark INCOMPLETE.
+   */
+  story?: boolean;
+}
+
+export interface StorybookInfo {
+  /** Storybook base URL the stories were discovered from. */
+  url: string;
+  /** Index file the stories came from: "index.json" (v7+) or "stories.json" (v6). */
+  source: string;
+  storiesDiscovered: number;
+  storiesChecked: number;
+  /** True when --max-stories cut the list (more stories exist than were checked). */
+  truncated: boolean;
+}
+
 export type CheckId =
   | 'horizontal-overflow'
   | 'text-clipped'
@@ -46,6 +74,8 @@ export interface RawFinding {
 export interface Finding extends RawFinding {
   id: string;
   route: string;
+  /** Human route name when the target had one (Storybook story title/name). */
+  routeName?: string;
   viewport: Viewport;
   theme: Theme;
   /** Set when found in a text-expansion render: the expansion percent (e.g. 40). */
@@ -58,6 +88,8 @@ export interface Finding extends RawFinding {
 
 export interface RenderResult {
   route: string;
+  /** Human route name when the target had one (Storybook story title/name). */
+  routeName?: string;
   viewport: Viewport;
   theme: Theme;
   /** Set for text-expansion renders: visible text was lengthened by this percent. */
@@ -75,6 +107,10 @@ export interface RenderResult {
 
 export interface RunResult {
   target: string;
+  /** Browser engine the renders ran in. */
+  browser: BrowserEngine;
+  /** Set in Storybook mode: discovery source and story counts. */
+  storybook?: StorybookInfo;
   generatedAt: string;
   renders: RenderResult[];
   findings: Finding[];
@@ -127,6 +163,16 @@ export interface ShotVerdictConfig {
    * Precedence: --proxy flag > this > HTTPS_PROXY > HTTP_PROXY.
    */
   proxy?: ProxyInput;
+  /** Browser engine: "chromium" (default), "firefox" or "webkit". */
+  browser?: BrowserEngine;
+  /**
+   * Storybook base URL (e.g. "http://localhost:6006"). When set, stories
+   * are discovered from its index.json/stories.json and each story iframe
+   * is checked instead of baseUrl/routes.
+   */
+  storybook?: string;
+  /** Cap on stories checked in Storybook mode. Default 50. */
+  maxStories?: number;
 }
 
 export const DEFAULT_VIEWPORTS: Viewport[] = [
