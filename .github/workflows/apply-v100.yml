@@ -1,0 +1,43 @@
+name: apply-v100
+on:
+  push:
+    paths: ['.github/workflows/apply-v100.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract v1.0.0 tree preserving ci and publish workflows
+        run: |
+          set -eux
+          mkdir -p /tmp/tree /tmp/keep
+          cp .github/workflows/ci.yml /tmp/keep/ci.yml
+          cp .github/workflows/publish.yml /tmp/keep/publish.yml
+          tar -tzf shotverdict-v100.tgz | head -n 100
+          tar -xzf shotverdict-v100.tgz -C /tmp/tree
+          if [ ! -f /tmp/tree/package.json ]; then
+            inner=$(find /tmp/tree -mindepth 1 -maxdepth 1 -type d | head -n 1)
+            if [ -n "$inner" ] && [ -f "$inner/package.json" ]; then
+              cp -a "$inner"/. /tmp/tree/
+              rm -rf "$inner"
+            fi
+          fi
+          test -f /tmp/tree/package.json
+          grep -E '"version"' /tmp/tree/package.json
+          rm -rf /tmp/tree/.github/workflows
+          rm -f /tmp/tree/shotverdict-v100.tgz
+          rsync -a --delete --exclude='.git' --exclude='shotverdict-v100.tgz' --exclude='.github/workflows/apply-v100.yml' /tmp/tree/ ./
+          mkdir -p .github/workflows
+          cp /tmp/keep/ci.yml .github/workflows/ci.yml
+          cp /tmp/keep/publish.yml .github/workflows/publish.yml
+          rm -f shotverdict-v100.tgz .github/workflows/apply-v100.yml
+          ls -la .github/workflows
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          git commit -m 'v1.0.0: Flutter golden + semantics checks'
+          git push
