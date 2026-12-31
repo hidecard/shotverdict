@@ -1,0 +1,43 @@
+name: tmp-extract
+"on": workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release-v1.2.0
+          fetch-depth: 0
+      - name: Merge archive preserving existing files
+        run: |
+          set -eux
+          mkdir -p /tmp/tree
+          tar -xzf shotverdict-v120.tgz -C /tmp/tree
+          find /tmp/tree -maxdepth 3 -type f | sort | head -n 200
+          src=/tmp/tree
+          if [ ! -f "$src/package.json" ]; then
+            pkg=$(find /tmp/tree -maxdepth 3 -name package.json | head -n 1)
+            test -n "$pkg"
+            src=$(dirname "$pkg")
+          fi
+          echo "SRC=$src"
+          rsync -a --exclude .git --exclude node_modules --exclude shotverdict-v120.tgz "$src"/ ./
+          rm -f shotverdict-v120.tgz .github/workflows/tmp-extract.yml
+          if [ -f fixtures/thai-khmer-clean.html ] && ! git cat-file -e HEAD:fixtures/thai-khmer-clean.html 2>/dev/null && git cat-file -e HEAD:fixtures/clean-thai-khmer.html 2>/dev/null; then
+            rm -f fixtures/thai-khmer-clean.html
+            grep -rl 'thai-khmer-clean' --exclude-dir=.git . | xargs -r sed -i 's/thai-khmer-clean/clean-thai-khmer/g'
+          fi
+          for p in .github/workflows/ci.yml .github/workflows/publish.yml fixtures/clean-thai-khmer.html CODE_OF_CONDUCT.md CONTRIBUTING.md SECURITY.md SUPPORT.md .github/CODE_OF_CONDUCT.md .github/CONTRIBUTING.md .github/SECURITY.md .github/SUPPORT.md .github/FUNDING.yml .github/PULL_REQUEST_TEMPLATE.md .github/pull_request_template.md; do
+            if git cat-file -e "HEAD:$p" 2>/dev/null; then git checkout HEAD -- "$p"; fi
+          done
+          git ls-tree -r --name-only HEAD -- .github/ISSUE_TEMPLATE | while read -r p; do git checkout HEAD -- "$p"; done
+          grep -n '"version"' package.json
+          git status --short
+          git diff --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "v1.2.0: font-scale + focus-visible check"
+          git push origin HEAD:release-v1.2.0
