@@ -1,5 +1,39 @@
 # Changelog
 
+## v1.6.0
+
+Extensibility + editor release. 27 built-in checks, plus your own.
+
+- **Custom-check plugin API:** `plugins: [{ name, label?, description?,
+  severity?, check(ctx) }]` in a JavaScript config
+  (`shotverdict.config.cjs` / `.js`, auto-discovered by CLI + MCP when
+  no JSON config exists), the JS API (`runChecks({ plugins })`), or
+  the Vite plugin. The plugin name is the check id; `check(ctx)` runs
+  per render with the Playwright page and returns findings that flow
+  through severityOverrides (incl. "off"), ignore rules, baseline,
+  SARIF (custom-check rules), annotated screenshots, report.html and
+  evidence.json (`plugin`/`source: "plugin:<name>"`, run-level
+  `plugins` list). A throwing/malformed plugin marks the render
+  INCOMPLETE (exit 2), never clean. `plugins` in the JSON config is a
+  config error explaining the JS-config route. MCP
+  `shotverdict_suggest_fix` returns a custom finding's own fix.
+- **Vite plugin (`shotverdict/vite`):** after `vite build`
+  (closeBundle, build only), serves the output with Vite preview,
+  runs the checks, writes the report, and fails the build on
+  findings at/above `failOn` (default error; `never` = report only)
+  or any INCOMPLETE/load-failed render. `url` checks a running
+  server instead; options mirror runChecks incl. custom `plugins`.
+  Package `exports` map added (`.` / `./vite` / `./dist/*` /
+  `./package.json`); Vite is an optional peer dependency.
+- **VS Code extension** (`shotverdict-vscode/`, separate package,
+  publisher ArkarYan, v0.1.0): Run on URL command, findings tree
+  grouped by route from evidence.json (auto-refresh, INCOMPLETE
+  first), finding detail documents, Open Report / Open
+  evidence.json, settings for command/args/output/fail-on. Compiles
+  against @types/vscode, unit tests for the evidence logic, vsce
+  packaging verified. Published on the VS Code Marketplace:
+  https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict
+
 ## v1.5.0
 
 Accessibility preference + network visibility release. 27 checks in

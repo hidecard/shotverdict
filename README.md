@@ -2,7 +2,7 @@
 
 **Visual QA for AI-built apps. One command. Phone + desktop, light + dark. Evidence, not opinions.**
 
-📖 Documentation: https://hidecard.github.io/shotverdict/
+📖 Documentation: https://hidecard.github.io/shotverdict/ · 🧩 VS Code extension: https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict
 
 AI coding agents ship UI that looks right in one screenshot and breaks on a real phone:
 text overflow, clipped labels, white-on-white in dark mode, 28px tap targets,
@@ -20,6 +20,18 @@ with the route, viewport, theme, CSS selector, measured values, a fix hint, and
 an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
+
+**New in v1.6.0:** a **custom-check plugin API** (`plugins: [{ name,
+check }]` in a JavaScript config, the JS API, or the Vite plugin —
+your findings flow through severity overrides, ignore rules,
+baseline, SARIF and the report, and a throwing plugin marks the
+render INCOMPLETE, never clean); a **Vite plugin**
+(`shotverdict/vite`: checks the production build via Vite preview
+after `vite build` and fails the build on findings); and a
+**VS Code extension** on the Marketplace
+([https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict](https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict)): Run on URL, a findings tree from
+`evidence.json`, and Open Report. 27 built-in checks in total, plus
+your own. See [CHANGELOG.md](CHANGELOG.md).
 
 **New in v1.5.0:** a **reduced-motion check** (`--reduced-motion`:
 renders with `prefers-reduced-motion: reduce` emulated, flagging
@@ -1035,7 +1047,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.5.0
+      - uses: hidecard/shotverdict@v1.6.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1076,7 +1088,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v1.5.0
+      - uses: hidecard/shotverdict@v1.6.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1105,7 +1117,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.5.0
+      - uses: hidecard/shotverdict@v1.6.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1149,7 +1161,10 @@ domains, failed), and uploads
 
 ## Configuration
 
-Optional `shotverdict.config.json` in the working directory:
+Optional `shotverdict.config.json` in the working directory
+(or `shotverdict.config.cjs` / `.js` exporting the same object —
+required for custom-check `plugins`, which are functions; the JSON
+config wins when both exist):
 
 ```json
 {
@@ -1279,6 +1294,125 @@ const flutterResult = await runFlutterChecks('./shotverdict-goldens', {
 console.log(flutterResult.flutter, flutterResult.findings);
 ```
 
+## Custom checks (plugins)
+
+Your own checks, next to the built-ins. A plugin is
+`{ name, check }`: `name` becomes the check id everywhere (findings,
+`severityOverrides`, `ignore` rules, baseline, SARIF, report), and
+`check(ctx)` runs once per render with the loaded Playwright page.
+Plugins are functions, so they live in a **JavaScript config**
+(`shotverdict.config.cjs` — picked up by the CLI and MCP server when
+no `shotverdict.config.json` exists; the JSON config wins when both
+are present), in the JS API (`runChecks({ plugins })`), or in the
+Vite plugin options. Putting `plugins` in the JSON config is a
+config error that says exactly that.
+
+```js
+// shotverdict.config.cjs
+module.exports = {
+  baseUrl: 'http://localhost:3000',
+  routes: ['/', '/pricing'],
+  plugins: [
+    {
+      name: 'no-lorem-ipsum',        // check id; must not collide with a built-in
+      label: 'Placeholder copy',     // optional, shown in report/SARIF
+      description: 'Placeholder lorem ipsum copy must not ship.',
+      severity: 'error',             // optional default severity (else "warn")
+      async check(ctx) {
+        // ctx: { page (Playwright), route, url, routeName?, viewport,
+        //        theme, expansionPercent?, fontScale?, scenario?,
+        //        stressScript?, ignoreSelectors }
+        const hits = await ctx.page.evaluate(() =>
+          [...document.querySelectorAll('p, h1, h2')]
+            .filter((el) => /lorem ipsum/i.test(el.textContent || ''))
+            .map((el) => el.tagName.toLowerCase())
+        );
+        return hits.map((selector) => ({
+          selector,
+          message: 'Placeholder lorem ipsum copy is still on the page.',
+          measured: { viewport: ctx.viewport.name },
+          fixHint: 'Replace it with real copy before shipping.',
+          // severity?, confidence?, suggestedFix?, bbox? also accepted
+        }));
+      },
+    },
+  ],
+};
+```
+
+Rules of the road:
+
+- Return nothing, one finding, or an array. `message` is required;
+  `selector` defaults to `document`, severity to the plugin default.
+  At most 100 findings per plugin per render (the excess is reported
+  as one truncation finding, never silently dropped).
+- Plugins run on every render (route × viewport × theme, plus
+  scenario / expansion / font-scale / script-stress renders;
+  reduced-motion renders are the exception). Gate on `ctx.viewport`,
+  `ctx.theme`, `ctx.scenario`… when a check should run less often.
+- Plugin findings are first-class: `severityOverrides:
+  { "no-lorem-ipsum": "off" }`, per-finding `ignore` rules with a
+  reason, baseline fingerprints, SARIF rules (tagged `custom-check`),
+  annotated screenshot crops when the selector matches, and
+  `plugin: "no-lorem-ipsum"` + `source: "plugin:no-lorem-ipsum"` in
+  evidence.json (the run's `plugins` list carries name/label too).
+- A plugin that throws, or returns a malformed finding, marks that
+  render **INCOMPLETE** (exit 2): the check did not run, so the page
+  is not reported clean. Built-in findings from that render are
+  still reported.
+- A JavaScript config is executed, like `vite.config.js` — only load
+  configs you trust. `shotverdict flutter` ignores `plugins` (web
+  checks only).
+
+## Vite plugin
+
+Run ShotVerdict after every production build:
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite';
+import shotverdict from 'shotverdict/vite';
+
+export default defineConfig({
+  plugins: [
+    shotverdict({
+      routes: ['/', '/pricing'],
+      failOn: 'error', // default; 'warn', or 'never' = report only
+    }),
+  ],
+});
+```
+
+After the bundle is written (`closeBundle`, build only — never in
+`vite dev`), the plugin serves the build output with Vite's own
+preview server, checks it (phone + desktop, light + dark by
+default), writes `shotverdict-report/` (report.html, evidence.json,
+screenshots), prints the summary, and **fails the build** on
+findings at/above `failOn` — or on any INCOMPLETE / failed-to-load
+render, even with `failOn: 'never'`, because a check that did not
+run must not pass. Options mirror `runChecks`: `viewports`,
+`themes`, `expandPercent`, `fontScale`, `scenarios`,
+`stressScripts`, `reducedMotion`, `securityProfile`, `plugins`
+(custom checks), `outputDir`, `screenshots`, `enabled` (e.g. gate
+by env), `onResult`. Pass `url` to check an already-running server
+instead of starting preview; `port`/`host` override the preview
+server (defaults from your Vite `preview` config). Vite is an
+optional peer dependency — the main entry point never loads it.
+
+## VS Code extension
+
+Install it from the VS Code Marketplace:
+[https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict](https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict)
+(publisher `ArkarYan`, extension `ArkarYan.shotverdict`). It adds
+**ShotVerdict: Run
+on URL**, a Findings tree grouped by route from `evidence.json`
+(auto-refreshing when the file changes, INCOMPLETE renders first),
+finding details with measured values and suggested fixes, and
+**Open Report** for the annotated `report.html`. It shells out to
+the CLI (`npx shotverdict` by default; command/args/output dir are
+settings), so config files, scenarios and custom-check plugins in
+your workspace apply exactly as on the command line.
+
 ## Honest limits
 
 - **Web mode needs a live page.** Screenshot-only input has no DOM to measure;
@@ -1396,6 +1530,16 @@ console.log(flutterResult.flutter, flutterResult.findings);
 
 ## Roadmap
 
+- **V1.6** ✅ —
+  custom-check plugin API (`plugins: [{ name, check }]` in a
+  JavaScript config / JS API / Vite options; findings flow through
+  severity overrides, ignore rules, baseline, SARIF and report;
+  a throwing plugin marks the render INCOMPLETE), Vite plugin
+  (`shotverdict/vite`: checks the production build via Vite
+  preview after `vite build`, fails the build on findings),
+  VS Code extension (Run on URL, findings tree from
+  evidence.json, open report — on the Marketplace:
+  https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict).
 - **V1.5** ✅ — Reduced-motion check (`--reduced-motion`
   prefers-reduced-motion renders, animations/transitions/smooth
   scrolling still running), network inventory summary (requests by

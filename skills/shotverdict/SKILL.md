@@ -1,6 +1,6 @@
 ---
 name: shotverdict
-description: Visual QA gate for web and Flutter UI work (ShotVerdict v1.5.0, CLI or MCP). HARD RULE: run ShotVerdict before claiming any page, component, or layout change is done; error count must be 0 (exit 0 / MCP verdict pass) and you must report the counts — never claim UI done from a screenshot alone. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, no visible focus indicator when tabbing (focus-visible), tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion, font-scale, Arabic-RTL/Devanagari script-stress renders (--stress-scripts, bidi-overflow check) and reduced-motion renders (--reduced-motion: animations/transitions/smooth scrolling still running under prefers-reduced-motion: reduce), network inventory summary (requests by type/domain, first- vs third-party), interactive scenarios (config click/hover/fill, labelled renders), auto-fix suggestions (suggestedFix css/diff on every finding; MCP shotverdict_suggest_fix, shotverdict_security_summary with third-party risk score, shotverdict_diff_baseline), console errors, and passive web security checks (response headers incl. Permissions-Policy/COOP/CORP, SRI, sensitive-route Cache-Control, mixed content, insecure forms, target=_blank without noopener, inline handlers/javascript: URLs, cookie flags; profiles relaxed/balanced/strict/owasp-baseline, --security-only, SSRF --network-policy public-only). Passive only — not a pentest: no endpoint probing, auth testing or SQLi/XSS execution. Chromium/Firefox/WebKit engines, Storybook story checks, and Flutter golden + semantics checks (tap targets, tappable overlap, missing-label, estimated text overflow, blank-image).
+description: Visual QA gate for web and Flutter UI work (ShotVerdict v1.6.0, CLI or MCP). HARD RULE: run ShotVerdict before claiming any page, component, or layout change is done; error count must be 0 (exit 0 / MCP verdict pass) and you must report the counts — never claim UI done from a screenshot alone. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, no visible focus indicator when tabbing (focus-visible), tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion, font-scale, Arabic-RTL/Devanagari script-stress renders (--stress-scripts, bidi-overflow check) and reduced-motion renders (--reduced-motion: animations/transitions/smooth scrolling still running under prefers-reduced-motion: reduce), network inventory summary (requests by type/domain, first- vs third-party), interactive scenarios (config click/hover/fill, labelled renders), auto-fix suggestions (suggestedFix css/diff on every finding; MCP shotverdict_suggest_fix, shotverdict_security_summary with third-party risk score, shotverdict_diff_baseline), console errors, and passive web security checks (response headers incl. Permissions-Policy/COOP/CORP, SRI, sensitive-route Cache-Control, mixed content, insecure forms, target=_blank without noopener, inline handlers/javascript: URLs, cookie flags; profiles relaxed/balanced/strict/owasp-baseline, --security-only, SSRF --network-policy public-only). Passive only — not a pentest: no endpoint probing, auth testing or SQLi/XSS execution. Chromium/Firefox/WebKit engines, Storybook story checks, and Flutter golden + semantics checks (tap targets, tappable overlap, missing-label, estimated text overflow, blank-image), custom-check plugins (plugins: [{ name, check }] in a JS config / JS API / Vite options; a throwing plugin is INCOMPLETE, never clean), the Vite plugin (shotverdict/vite, checks the production build after vite build), and the VS Code extension (Marketplace ArkarYan.shotverdict). Reduced-motion and network inventory arrived in v1.5.0.
 ---
 
 # ShotVerdict: prove the UI, don't eyeball it
@@ -316,6 +316,26 @@ delete a check, loosen a threshold, or add a blanket ignore to pass the gate.
   so the baseline shrinks; review baseline diffs like code. Keep the
   same expand/font-scale/viewport/theme settings in CI as when the
   baseline was recorded.
+
+## Custom checks, Vite, VS Code (v1.6.0)
+
+- **Custom-check plugins:** `plugins: [{ name, label?, severity?,
+  check(ctx) }]` in `shotverdict.config.cjs` (auto-discovered when no
+  JSON config exists), `runChecks({ plugins })`, or the Vite plugin.
+  The plugin name is the check id; findings flow through
+  severityOverrides (incl. "off"), ignore rules, baseline, SARIF,
+  report and evidence.json. A throwing/malformed plugin marks the
+  render INCOMPLETE (exit 2) — never treat that as clean, and never
+  delete or neuter a user's plugin to make a run pass. `plugins` in
+  the JSON config is a config error (functions need the JS config).
+- **Vite plugin:** `import shotverdict from 'shotverdict/vite'` —
+  after `vite build` it serves the output with Vite preview, runs the
+  checks, writes the report and fails the build on findings at/above
+  `failOn` (default error) or any INCOMPLETE render.
+- **VS Code extension:** Marketplace `ArkarYan.shotverdict`
+  (https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict) — Run on URL,
+  findings tree from evidence.json, Open Report. It shells out to the
+  CLI, so workspace config and plugins apply as on the command line.
 
 ## Limits to keep in mind
 

@@ -1,4 +1,7 @@
 import type { ProxyInput } from './proxy';
+import type { PluginInfo, ShotVerdictPlugin } from './plugin';
+
+export type { PluginContext, PluginFinding, PluginInfo, ShotVerdictPlugin } from './plugin';
 
 export type { ProxyInput, ProxySettings } from './proxy';
 
@@ -68,7 +71,7 @@ export interface StorybookInfo {
   truncated: boolean;
 }
 
-export type CheckId =
+export type BuiltInCheckId =
   | 'horizontal-overflow'
   | 'text-clipped'
   | 'text-overflow'
@@ -96,6 +99,13 @@ export type CheckId =
   | 'focus-visible'
   | 'bidi-overflow'
   | 'reduced-motion';
+
+/**
+ * A check id: a built-in check, or a custom-check plugin name
+ * (config `plugins: [{ name, check }]`). The `string & {}` arm keeps
+ * editor completion for the built-ins while allowing plugin names.
+ */
+export type CheckId = BuiltInCheckId | (string & {});
 
 export interface Viewport {
   name: string;
@@ -175,6 +185,8 @@ export interface RawFinding {
    * `rendered-dom`, `console`, `flutter-semantics`, `golden-image`…
    */
   source?: string;
+  /** Set on custom-check findings: the plugin name (= check id). */
+  plugin?: string;
 }
 
 /** One cross-origin subresource a route loads (external inventory). */
@@ -397,6 +409,8 @@ export interface SecuritySummary {
 
 export interface RunResult {
   target: string;
+  /** Custom-check plugins that ran (name/label/description), if any. */
+  plugins?: PluginInfo[];
   /** Security profile the security severities were mapped with. */
   securityProfile?: SecurityProfile;
   /** True when only the security checks ran (--security-only). */
@@ -545,6 +559,15 @@ export interface ShotVerdictConfig {
    * user preference, so it is opt-in.
    */
   reducedMotion?: boolean;
+  /**
+   * Custom checks: [{ name, check(ctx) }] — `name` becomes the check
+   * id in findings/report/SARIF/baseline. Plugins are functions, so
+   * this key only works in a JavaScript config
+   * (shotverdict.config.cjs / .js) or via the JS API
+   * (runChecks({ plugins })); putting it in shotverdict.config.json
+   * is a config error with that explanation. See src/plugin.ts.
+   */
+  plugins?: ShotVerdictPlugin[];
 }
 
 export const DEFAULT_VIEWPORTS: Viewport[] = [
@@ -554,7 +577,7 @@ export const DEFAULT_VIEWPORTS: Viewport[] = [
 
 export const DEFAULT_THEMES: Theme[] = ['light', 'dark'];
 
-export const CHECK_LABELS: Record<CheckId, string> = {
+export const CHECK_LABELS: Record<BuiltInCheckId, string> = {
   'horizontal-overflow': 'Horizontal page overflow',
   'text-clipped': 'Text clipped by its container',
   'text-overflow': 'Text overflowing its button/card',
@@ -583,3 +606,11 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   'bidi-overflow': 'RTL (bidi) text overflowing its container',
   'reduced-motion': 'Animation/transition still runs under prefers-reduced-motion: reduce',
 };
+
+/** Human label for a check id: built-in label, plugin label, else the id. */
+export function checkLabel(check: string, plugins?: PluginInfo[]): string {
+  const builtIn = (CHECK_LABELS as Record<string, string>)[check];
+  if (builtIn) return builtIn;
+  const plugin = plugins?.find((p) => p.name === check);
+  return plugin?.label || check;
+}

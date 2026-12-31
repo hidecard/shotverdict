@@ -37,3 +37,6 @@ export { checkResponseHeaders, checkCookies, securityProbe, externalResourcesPro
 export type { SecurityProbeOptions, SecurityCheckOptions } from './security';
 export * from './types';
 export { PRODUCT_NAME, CLI_NAME, CONFIG_FILE, VERSION } from './branding';
+export { parsePlugins, normalizePluginFindings, runPlugin, pluginInfos, PLUGIN_MAX_FINDINGS_PER_RENDER } from './plugin';
+export { checkLabel } from './types';
+export { CONFIG_FILE_CANDIDATES } from './config';

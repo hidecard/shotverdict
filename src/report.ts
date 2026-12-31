@@ -1,8 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { PRODUCT_NAME, VERSION } from './branding';
-import type { Finding, RunResult } from './types';
-import { CHECK_LABELS } from './types';
+import type { Finding, PluginInfo, RunResult } from './types';
+import { checkLabel } from './types';
 
 function escapeHtml(value: string): string {
   return value
@@ -264,7 +264,7 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
   return lines.join('\n');
 }
 
-function findingCard(f: Finding): string {
+function findingCard(f: Finding, plugins?: PluginInfo[]): string {
   const measuredRows = Object.entries(f.measured)
     .map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(String(v))}</td></tr>`)
     .join('');
@@ -274,7 +274,7 @@ function findingCard(f: Finding): string {
   return `<article class="card sev-${f.severity}">
     <header>
       <span class="badge">${escapeHtml(f.severity)}</span>
-      <h3>${escapeHtml(CHECK_LABELS[f.check])}</h3>
+      <h3>${escapeHtml(checkLabel(f.check, plugins))}</h3>
       <code>${escapeHtml(f.check)}</code>
     </header>
     <p class="where">${escapeHtml(f.routeName ? `${f.routeName} — ${f.route}` : f.route)} &middot; ${escapeHtml(f.viewport.name)}
@@ -396,7 +396,7 @@ export function htmlReport(result: RunResult): string {
     } else {
       sections.push(
         `<section><h2>${escapeHtml(title)} (${render.findings.length})</h2><div class="grid">` +
-          render.findings.map(findingCard).join('\n') +
+          render.findings.map((f) => findingCard(f, result.plugins)).join('\n') +
           '</div></section>'
       );
     }
@@ -485,6 +485,7 @@ export function writeReport(
     ...(result.summary.securitySummary
       ? { securitySummary: result.summary.securitySummary }
       : {}),
+    ...(result.plugins ? { plugins: result.plugins } : {}),
     ...(result.storybook ? { storybook: result.storybook } : {}),
     ...(result.flutter ? { flutter: result.flutter } : {}),
     summary: result.summary,

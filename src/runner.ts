@@ -28,6 +28,8 @@ import {
   securityProbe,
 } from './security';
 import { parseProxy, resolveProxy } from './proxy';
+import { parsePlugins, pluginInfos, runPlugin } from './plugin';
+import type { ShotVerdictPlugin } from './plugin';
 import type { ProxyInput, ProxySettings } from './proxy';
 import type {
   BrowserEngine,
@@ -51,7 +53,7 @@ import type {
   Theme,
   Viewport,
 } from './types';
-import { BROWSER_ENGINES, CHECK_LABELS, STRESS_SCRIPTS } from './types';
+import { BROWSER_ENGINES, STRESS_SCRIPTS, checkLabel } from './types';
 
 export interface RunOptions {
   /** URLs to check, or { url, name } targets (Storybook stories). */
@@ -129,6 +131,15 @@ export interface RunOptions {
    * load-time matchMedia checks see it. Ignored in security-only mode.
    */
   reducedMotion?: boolean;
+  /**
+   * Custom-check plugins: [{ name, check(ctx) }]. `name` becomes the
+   * check id; check runs once per render (except reduced-motion
+   * renders) with the loaded Playwright page. Findings flow through
+   * severityOverrides / ignore rules / baseline / SARIF / report
+   * like built-ins. A throwing plugin marks the render INCOMPLETE.
+   * See src/plugin.ts for the full contract.
+   */
+  plugins?: ShotVerdictPlugin[];
   onProgress?: (message: string) => void;
 }
 
@@ -402,7 +413,7 @@ async function annotatedScreenshot(
       },
       {
         selector: finding.selector,
-        label: CHECK_LABELS[finding.check] + ' (' + finding.severity + ')',
+        label: checkLabel(finding.check) + ' (' + finding.severity + ')',
         severity: finding.severity,
       }
     );
@@ -501,6 +512,9 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   const securityOnly = Boolean(options.securityOnly);
   const sensitiveRoutes = options.sensitiveRoutes || [];
   const ignoreRules = options.ignoreRules || [];
+  // Validate plugins before any browser work: a malformed plugin is
+  // a usage error, never a render that silently skips the check.
+  const plugins = parsePlugins(options.plugins, '"plugins" option');
   for (const rule of ignoreRules) {
     if (!rule.reason || !rule.reason.trim()) {
       throw new Error(
@@ -898,6 +912,45 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                     raw.push(...(await focusVisibleFindings(page, ignoreSelectors)));
                   }
 
+                  // Custom-check plugins run on every render except
+                  // reduced-motion renders (only that check runs
+                  // there, like the layout checks). A throwing or
+                  // malformed plugin marks the render INCOMPLETE —
+                  // the custom check did not run, so it is not clean —
+                  // while built-in findings already collected are
+                  // still reported as evidence.
+                  if (!passReducedMotion && plugins.length > 0) {
+                    for (const plugin of plugins) {
+                      if (overrides[plugin.name] === 'off') continue;
+                      try {
+                        raw.push(
+                          ...(await runPlugin(plugin, {
+                            page,
+                            route: target,
+                            url: target,
+                            routeName,
+                            viewport,
+                            theme,
+                            expansionPercent: passExpand,
+                            fontScale: passFontScale,
+                            scenario: passScenario?.name,
+                            stressScript: passStress,
+                            ignoreSelectors,
+                          }))
+                        );
+                      } catch (err) {
+                        const reason =
+                          `Custom-check plugin "${plugin.name}" failed on this render: ` +
+                          `${(err as Error).message.split('\n')[0]} ` +
+                          'That check did not run and this render is not clean. ' +
+                          'Fix the plugin (or turn it off with severityOverrides) and re-run.';
+                        render.incomplete = render.incomplete
+                          ? render.incomplete + ' ' + reason
+                          : reason;
+                      }
+                    }
+                  }
+
                   for (const rawFinding of raw) {
                     const override = overrides[rawFinding.check];
                     if (override === 'off') continue;
@@ -992,6 +1045,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
     target: options.targets
       .map((t) => (typeof t === 'string' ? t : t.name || t.url))
       .join(', '),
+    ...(plugins.length > 0 ? { plugins: pluginInfos(plugins) } : {}),
     browser: engine,
     storybook: options.storybook,
     securityProfile,

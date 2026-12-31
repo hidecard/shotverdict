@@ -318,6 +318,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     scenarios: options.scenarios,
     stressScripts: options.stressScripts,
     reducedMotion: options.reducedMotion,
+    plugins: options.plugins,
     screenshotDir: screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
 
@@ -426,8 +427,21 @@ export function mcpSuggestFix(args: Record<string, unknown>): Record<string, unk
     throw new Error('Pass "finding" (with check/selector/measured) or "check" + "selector" + "measured".');
   }
   if (!(check in CHECK_LABELS)) {
+    // Custom-check (plugin) findings carry their own suggestedFix /
+    // fixHint; there is no built-in generator for them.
+    if (finding && (isRecord(finding.suggestedFix) || typeof finding.fixHint === 'string')) {
+      return {
+        check,
+        selector: String(finding.selector ?? ''),
+        customCheck: true,
+        suggestedFix: isRecord(finding.suggestedFix) ? finding.suggestedFix : null,
+        fixHint: typeof finding.fixHint === 'string' ? finding.fixHint : null,
+        note: 'Custom-check finding: the fix comes from the plugin that reported it. Review before applying, then re-run shotverdict_check.',
+      };
+    }
     throw new Error(
-      `Unknown check "${check}". Known checks: ${Object.keys(CHECK_LABELS).join(', ')}.`
+      `Unknown check "${check}". Known built-in checks: ${Object.keys(CHECK_LABELS).join(', ')}. ` +
+        'For a custom-check (plugin) finding, pass the whole finding so its own suggestedFix/fixHint can be returned.'
     );
   }
   const selector = String(finding?.selector ?? args.selector ?? '');
