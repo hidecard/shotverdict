@@ -8,14 +8,30 @@ import { FOCUS_MAX_ELEMENTS, focusCheckActive, focusSetup, focusTeardown } from 
 import type { FocusActiveResult, FocusSetupResult } from './focus';
 import { assessPageShape } from './guard';
 import type { PageShape } from './guard';
+import { assertUrlAllowed, networkBlockReason, resolveNetworkPolicy } from './network';
+import type { ResolvedNetworkPolicy } from './network';
 import { probe } from './probe';
-import { checkCookies, checkResponseHeaders, isResponseFinding, securityProbe } from './security';
+import {
+  checkCookies,
+  checkResponseHeaders,
+  externalResourcesProbe,
+  isResponseFinding,
+  isSecurityCheck,
+  matchesSensitiveRoute,
+  profileSeverity,
+  securityProbe,
+} from './security';
 import { parseProxy, resolveProxy } from './proxy';
 import type { ProxyInput, ProxySettings } from './proxy';
 import type {
   BrowserEngine,
   CheckId,
   CheckTarget,
+  ExternalResource,
+  IgnoreRule,
+  NetworkPolicyName,
+  RouteExternalResources,
+  SecurityProfile,
   StorybookInfo,
   Finding,
   RawFinding,
@@ -67,7 +83,35 @@ export interface RunOptions {
    * always bypass it.
    */
   proxy?: ProxyInput | ProxySettings;
+  /** Passive-security severity profile. Default "balanced". */
+  securityProfile?: SecurityProfile;
+  /** Only security checks, one render per route (no layout/focus/console). */
+  securityOnly?: boolean;
+  /** Route patterns that must send Cache-Control: no-store. */
+  sensitiveRoutes?: string[];
+  /** Per-finding ignore rules (reason required; validated in config). */
+  ignoreRules?: IgnoreRule[];
+  /**
+   * SSRF network policy: a name, or a resolved policy with
+   * allowed/blocked hosts. Default allow-private (local dev), but
+   * cloud metadata hosts are always blocked unless explicitly allowed.
+   */
+  networkPolicy?: NetworkPolicyName | ResolvedNetworkPolicy;
   onProgress?: (message: string) => void;
+}
+
+/** True when an ignore rule suppresses this finding on this route. */
+export function ignoreRuleMatches(
+  rule: IgnoreRule,
+  finding: { check: string; selector: string },
+  route: string
+): boolean {
+  if (rule.check !== '*' && rule.check !== finding.check) return false;
+  if (rule.selector !== '*' && rule.selector !== finding.selector) return false;
+  if (rule.route && !matchesSensitiveRoute(route, [rule.route]) && !route.includes(rule.route)) {
+    return false;
+  }
+  return true;
 }
 
 const MAX_SCREENSHOTS_PER_RENDER = 40;
@@ -401,6 +445,27 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   const ignoreSelectors = options.ignoreSelectors || [];
   const overrides = options.severityOverrides || {};
   const timeoutMs = options.timeoutMs || 30000;
+  const securityProfile: SecurityProfile = options.securityProfile || 'balanced';
+  const securityOnly = Boolean(options.securityOnly);
+  const sensitiveRoutes = options.sensitiveRoutes || [];
+  const ignoreRules = options.ignoreRules || [];
+  for (const rule of ignoreRules) {
+    if (!rule.reason || !rule.reason.trim()) {
+      throw new Error(
+        `Ignore rule for check "${rule.check}" selector "${rule.selector}" has no reason: ` +
+          'every ignored finding needs a written reason (config "ignore").'
+      );
+    }
+  }
+  const networkPolicy: ResolvedNetworkPolicy =
+    options.networkPolicy && typeof options.networkPolicy === 'object'
+      ? options.networkPolicy
+      : resolveNetworkPolicy({}, options.networkPolicy);
+  // SSRF guard first, before any browser/network work: a blocked
+  // target is a usage error (CLI exit 2), never a load error finding.
+  for (const rawTarget of options.targets) {
+    assertUrlAllowed(typeof rawTarget === 'string' ? rawTarget : rawTarget.url, networkPolicy);
+  }
   if (options.screenshotDir) fs.mkdirSync(options.screenshotDir, { recursive: true });
 
   // Resolve once: explicit option, else HTTPS_PROXY/HTTP_PROXY.
@@ -416,11 +481,21 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   // share a document path (Storybook story iframes differ only by
   // query) would otherwise repeat identical header warnings per story.
   const seenResponseFindings = new Set<string>();
+  const externalResources: RouteExternalResources[] = [];
+  let ignoredCount = 0;
   let findingSeq = 0;
+  // Security-only: one render per route is enough (security findings
+  // do not depend on viewport/theme/text stress).
+  const viewports = securityOnly ? options.viewports.slice(0, 1) : options.viewports;
+  const themes = securityOnly ? options.themes.slice(0, 1) : options.themes;
   const expandPercent =
-    options.expandPercent && options.expandPercent > 0 ? options.expandPercent : undefined;
+    !securityOnly && options.expandPercent && options.expandPercent > 0
+      ? options.expandPercent
+      : undefined;
   const fontScale =
-    options.fontScale && options.fontScale > 100 ? Math.round(options.fontScale) : undefined;
+    !securityOnly && options.fontScale && options.fontScale > 100
+      ? Math.round(options.fontScale)
+      : undefined;
   // Normal render first, then (opt-in) the same render under each
   // stress, so findings can be compared side by side. With both
   // --expand and --font-scale, the combined stress renders too:
@@ -438,8 +513,8 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
       // they run once per route — on its first successful normal
       // render — instead of duplicating across the 4-render matrix.
       let securityEmitted = false;
-      for (const viewport of options.viewports) {
-        for (const theme of options.themes) {
+      for (const viewport of viewports) {
+        for (const theme of themes) {
           for (const pass of passes) {
             const passExpand = pass.expand;
             const passFontScale = pass.fontScale;
@@ -461,6 +536,17 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
               ...(proxySettings ? { proxy: proxySettings } : {}),
             });
             const page = await context.newPage();
+            // SSRF guard for subresources/redirects too: a page must
+            // not make the scanner fetch cloud metadata (always) or,
+            // under public-only, private/link-local addresses.
+            await context.route('**/*', async (route) => {
+              const requestUrl = route.request().url();
+              if (networkBlockReason(requestUrl, networkPolicy)) {
+                await route.abort('blockedbyclient').catch(() => undefined);
+              } else {
+                await route.continue().catch(() => undefined);
+              }
+            });
             const consoleErrors: string[] = [];
             page.on('console', (msg) => {
               if (msg.type() === 'error') consoleErrors.push(msg.text());
@@ -526,11 +612,13 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                 }
                 await autoScroll(page);
 
-                const raw: RawFinding[] = await page.evaluate(probe, { ignoreSelectors });
+                const raw: RawFinding[] = securityOnly
+                  ? []
+                  : await page.evaluate(probe, { ignoreSelectors });
                 // Console errors (plan check 12), de-duplicated. Only in
                 // the normal render: the stress renders reload the
                 // same page and would report them again.
-                if (isNormalPass) {
+                if (isNormalPass && !securityOnly) {
                   const seenConsole = new Set<string>();
                   for (const message of consoleErrors) {
                     const trimmed = message.trim().slice(0, 300);
@@ -544,6 +632,8 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                       message: 'Console error during load: ' + trimmed,
                       measured: { consoleMessage: trimmed },
                       fixHint: 'Open the browser console on this page and fix the error; it often means a broken script or missing asset.',
+                      confidence: 'high',
+                      source: 'console',
                     });
                   }
                 }
@@ -556,6 +646,12 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                     ignoreSelectors,
                   });
                   raw.push(...domSecurity);
+                  // External-resource inventory (once per route):
+                  // which third-party origins this page loads from.
+                  const inventory: ExternalResource[] = await page
+                    .evaluate(externalResourcesProbe, { ignoreSelectors })
+                    .catch(() => []);
+                  externalResources.push({ route: target, routeName, resources: inventory });
                   // Response security checks (headers + cookies) from
                   // the main document response only — subresource
                   // headers are not judged. Final URL after redirects
@@ -582,8 +678,11 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                       /* keep the raw URL as the dedupe key */
                     }
                     const responseFindings = [
-                      ...checkResponseHeaders(finalUrl, headerMap),
-                      ...checkCookies(finalUrl, setCookies),
+                      ...checkResponseHeaders(finalUrl, headerMap, {
+                        profile: securityProfile,
+                        sensitiveRoutes,
+                      }),
+                      ...checkCookies(finalUrl, setCookies, { profile: securityProfile }),
                     ];
                     for (const finding of responseFindings) {
                       const key = JSON.stringify([
@@ -603,16 +702,32 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                 // the normal render only — the indicator does not
                 // depend on text length or root font size, and the
                 // stress renders would only duplicate the warnings.
-                if (isNormalPass && overrides['focus-visible'] !== 'off') {
+                if (isNormalPass && !securityOnly && overrides['focus-visible'] !== 'off') {
                   raw.push(...(await focusVisibleFindings(page, ignoreSelectors)));
                 }
 
                 for (const rawFinding of raw) {
                   const override = overrides[rawFinding.check];
                   if (override === 'off') continue;
+                  // Profile maps security severities; explicit
+                  // severityOverrides win over the profile.
+                  const profiled = profileSeverity(rawFinding, securityProfile);
+                  if (profiled === 'off' && !override) continue;
+                  // Per-finding ignore rules (reason required in
+                  // config): suppressed, but counted and reported.
+                  if (ignoreRules.some((rule) => ignoreRuleMatches(rule, rawFinding, target))) {
+                    ignoredCount += 1;
+                    continue;
+                  }
                   const finding: Finding = {
                     ...rawFinding,
-                    severity: override || rawFinding.severity,
+                    severity: override || (profiled === 'off' ? rawFinding.severity : profiled),
+                    confidence:
+                      rawFinding.confidence ||
+                      (rawFinding.check === 'tofu-glyph' || rawFinding.check === 'line-clipping'
+                        ? 'medium'
+                        : 'high'),
+                    source: rawFinding.source || 'rendered-dom',
                     id: 'f' + ++findingSeq,
                     route: target,
                     routeName,
@@ -654,12 +769,20 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   const findings = renders.flatMap((r) => r.findings);
   const byCheck: Record<string, number> = {};
   for (const f of findings) byCheck[f.check] = (byCheck[f.check] || 0) + 1;
+  const securityFindings = findings.filter((f) => isSecurityCheck(f.check));
+  const externalOrigins = new Set(
+    externalResources.flatMap((r) => r.resources.map((resource) => resource.origin))
+  );
   return {
     target: options.targets
       .map((t) => (typeof t === 'string' ? t : t.name || t.url))
       .join(', '),
     browser: engine,
     storybook: options.storybook,
+    securityProfile,
+    securityOnly,
+    networkPolicy: networkPolicy.name,
+    externalResources,
     generatedAt: new Date().toISOString(),
     renders,
     findings,
@@ -671,6 +794,17 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
       infos: findings.filter((f) => f.severity === 'info').length,
       incomplete: renders.filter((r) => r.incomplete).length,
       byCheck,
+      ignored: ignoredCount,
+      security: {
+        errors: securityFindings.filter((f) => f.severity === 'error').length,
+        warnings: securityFindings.filter((f) => f.severity === 'warn').length,
+        infos: securityFindings.filter((f) => f.severity === 'info').length,
+        total: securityFindings.length,
+      },
+      externalResources: {
+        total: externalResources.reduce((n, r) => n + r.resources.length, 0),
+        origins: externalOrigins.size,
+      },
     },
   };
 }

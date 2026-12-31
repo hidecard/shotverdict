@@ -21,18 +21,30 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
-**New in v1.2.0:** a `focus-visible` check (tab through the page, flag
-controls with no visible focus indicator), `--font-scale 130` renders
-(root font-size scaled, for users who raised their browser font size),
-a baseline-in-CI example below, and a clean Thai/Khmer fixture
-contributed by [@itshussainsprojects](https://github.com/itshussainsprojects)
-(PR #5). See [CHANGELOG.md](CHANGELOG.md).
+**New in v1.3.0:** passive web security QA grows up — security profiles
+(`relaxed`/`balanced`/`strict`/`owasp-baseline`), five new checks
+(`permissions-policy`, `coop`, `corp`, `sri`, `cache-control` on
+sensitive routes), `--security-only` mode with a security summary +
+external resource inventory, per-finding `ignore` rules with a required
+reason, confidence/source on findings, an SSRF network policy
+(`--network-policy public-only`; cloud metadata always blocked), a
+`shotverdict init` scaffolder, and a config JSON schema. See
+[CHANGELOG.md](CHANGELOG.md).
 
-**Security checks too (v1.1.0):** every web route also gets six security
-checks — missing/weak response headers, mixed content, insecure forms,
-`target="_blank"` without `noopener`, inline handlers / `javascript:` URLs,
-and cookie flags — once per route, in the same report. See
-[Security checks](#security-checks).
+> **Security scope, up front:** ShotVerdict's security checks are
+> **passive** — main-document response headers, cookie flags and the
+> rendered DOM of pages you tell it to load. It is **not a penetration
+> test**: it does not probe other endpoints, test
+> authentication/authorization, or test for SQL injection / XSS
+> execution. A clean run means "none of these passive problems", not
+> "this app is secure".
+
+**Security checks too (v1.1.0, extended v1.3.0):** every web route also
+gets eleven passive security checks — missing/weak response headers,
+Permissions-Policy, COOP, CORP, SRI, sensitive-route Cache-Control,
+mixed content, insecure forms, `target="_blank"` without `noopener`,
+inline handlers / `javascript:` URLs, and cookie flags — once per
+route, in the same report. See [Security checks](#security-checks).
 
 **Flutter apps too:** `shotverdict flutter <dir>` checks golden-test
 screenshots plus a semantics-tree export — tap targets, tappable overlap,
@@ -82,6 +94,10 @@ shotverdict check http://localhost:3000 --browser firefox                       
 shotverdict check --storybook http://localhost:6006                                # check every Storybook story (see below)
 shotverdict check --storybook http://localhost:6006 --max-stories 20               # cap stories (default 50)
 shotverdict flutter ./shotverdict-goldens                                          # Flutter goldens + semantics (see below)
+shotverdict check https://example.com --security-only                             # passive security checks only, 1 render/route
+shotverdict check https://example.com --security-profile strict                   # relaxed|balanced|strict|owasp-baseline
+shotverdict check https://staging.example.com --network-policy public-only        # SSRF guard: refuse private targets
+shotverdict init http://localhost:3000                                            # scaffold config + workflow + .gitignore
 shotverdict doctor                                                                 # which engines are installed and launch?
 shotverdict mcp                                            # MCP server (stdio) for coding agents
 ```
@@ -148,13 +164,18 @@ A clean page prints `No findings. Clean.` and exits 0.
 | `unsafe-target-blank` | `target="_blank"` link without `rel="noopener"` (noreferrer accepted) | warn |
 | `inline-script` | Inline `on*` event handler or `javascript:` URL | warn |
 | `insecure-cookie` | Cookie set over https without `Secure` / `HttpOnly` / `SameSite` | warn |
+| `permissions-policy` | No Permissions-Policy, or `camera`/`microphone`/`geolocation`/`payment`/`usb` granted to every origin (`*`) | warn |
+| `coop` | No Cross-Origin-Opener-Policy, or `unsafe-none` | warn |
+| `corp` | No Cross-Origin-Resource-Policy, or `cross-origin` | warn |
+| `sri` | External (cross-origin) script/stylesheet without a valid `integrity` hash | warn |
+| `cache-control` | Configured sensitive route without `Cache-Control: no-store` | warn |
 | `missing-label` | Flutter: tappable semantics node with no label/text/hint/tooltip | error |
 | `blank-image` | Flutter: golden is blank (error) or near-blank (warn) | error/warn |
 
-20 checks in total. The first 12 run on every web render (`focus-visible`
+25 checks in total. The first 12 run on every web render (`focus-visible`
 tabs on the normal render only — the indicator does not depend on text
 length or root font size, so the `--expand`/`--font-scale` stress renders
-do not duplicate it); the 6 security
+do not duplicate it); the 11 passive security
 checks run **once per route** (they do not depend on viewport or theme, so
 they are not repeated across the 4 renders). `tap-target`, `overlap` and
 `text-overflow` also run in Flutter mode, joined by `missing-label` and
@@ -183,18 +204,43 @@ Your AI built it in English. ShotVerdict checks it in every script.
 ## Security checks
 
 Visual QA that ignores security ships a pretty page with no CSP. Since
-v1.1.0 every web route also gets six security checks, in the same finding
-format (route, selector, measured values, fix hint), the same
-`severityOverrides` config, baseline and SARIF output:
+v1.1.0 every web route also gets passive security checks (eleven since
+v1.3.0), in the same finding format (route, selector, measured values,
+fix hint, **confidence** and **source** — `response-header`,
+`set-cookie` or `rendered-dom`), the same `severityOverrides` config,
+baseline and SARIF output:
+
+> **Scope: passive web security QA, not a pentest.** ShotVerdict reads
+> the main document's response headers, its `Set-Cookie` flags and the
+> rendered DOM of the pages it was told to load. It does **not** probe
+> other endpoints, test authentication or authorization, fuzz inputs,
+> or test for SQL injection / XSS execution / SSRF in your app. A clean
+> security section means "none of these eleven passive problems", not
+> "this app is secure". Pair it with a real scanner/pentest for that.
 
 - **`security-header`** (warn) reads the **main document's** response
   headers: missing `Content-Security-Policy` (report-only does not count),
   `X-Content-Type-Options` other than `nosniff`, missing `Referrer-Policy`,
   no framing protection (neither `X-Frame-Options: DENY/SAMEORIGIN` nor a
   CSP `frame-ancestors`), and — on https only — missing/zero-max-age
-  `Strict-Transport-Security`. Warn by default so a local dev server
-  without headers does not fail your run; raise it to `error` in
-  `severityOverrides` to gate CI on headers, or turn it `off`.
+  `Strict-Transport-Security`.
+- **`permissions-policy`** (warn): no `Permissions-Policy` header, or a
+  powerful feature (`camera`, `microphone`, `geolocation`, `payment`,
+  `usb`) granted to every origin (`camera=*`, including embedded
+  third-party frames). A broad grant stays `warn` even in the `relaxed`
+  profile — it is a live exposure, not hygiene.
+- **`coop`** (warn): no `Cross-Origin-Opener-Policy`, or `unsafe-none`
+  (`same-origin-allow-popups` passes except under `owasp-baseline`).
+- **`corp`** (warn): no `Cross-Origin-Resource-Policy`, or
+  `cross-origin` (`same-origin`/`same-site` pass).
+- **`sri`** (warn): an external (cross-origin) `<script src>` or
+  stylesheet `<link>` without a valid `integrity="sha256/384/512-…"`
+  hash — a compromised CDN file would run unchecked. Same-origin files
+  are not flagged.
+- **`cache-control`** (warn, opt-in): a route matching
+  `security.sensitiveRoutes` (substring, or glob with `*`:
+  `"/account"`, `"/admin/*"`, `"*checkout*"`) whose response does not
+  send `Cache-Control: no-store`, so private responses may be cached.
 - **`mixed-content`** (error): an https page loading an http subresource —
   `img` (including `srcset`), `script`, stylesheet/icon/preload `link`, or
   `iframe`. Protocol-relative `//` URLs inherit https and pass;
@@ -221,12 +267,95 @@ Storybook story iframes report the same missing headers once, not 50
 times. Header/cookie findings have no element to box, so they carry no
 screenshot crop — their evidence is the measured header/cookie name.
 
-**Honest limit:** this reads the main document's headers and the rendered
-DOM only. It is not a penetration test: it does not probe other
-endpoints, test authentication or authorization, check subresource
-headers, or judge whether a present CSP is strict (only whether one is
-sent). A clean security section means "none of these six problems", not
-"this app is secure".
+### Security profiles
+
+`--security-profile <profile>` (config `security.profile`, MCP
+`securityProfile`, Action `security-profile`) maps security severities.
+Explicit `severityOverrides` always win over the profile.
+
+| Profile | Effect |
+|---------|--------|
+| `relaxed` | Header/cookie/SRI/cache findings become `info`; HSTS is off; a broad Permissions-Policy grant stays `warn`. `mixed-content`/`insecure-form` stay `error` (live defects, not hygiene). For local dev. |
+| `balanced` (default) | The severities in the checks table: headers `warn`, mixed content/insecure forms `error`. |
+| `strict` | `security-header`, `permissions-policy`, `coop`, `corp`, `cache-control`, `insecure-cookie` and `sri` become `error` — gate CI on headers. |
+| `owasp-baseline` | Strict, plus weak-value rules: CSP script sources allowing `'unsafe-inline'`/`'unsafe-eval'`/`*`, HSTS `max-age` under one year or missing `includeSubDomains`, weak `Referrer-Policy` (`unsafe-url`, `no-referrer-when-downgrade`), COOP `same-origin-allow-popups`, `SameSite=None` cookies; `inline-script`/`unsafe-target-blank` become `error`. |
+
+### `--security-only`, summary and external inventory
+
+`shotverdict check <url> --security-only` (config `"securityOnly": true`)
+runs only the eleven passive security checks — one render per route, no
+layout/focus/console checks. Every web run (security-only or not) prints
+a **security summary** (profile, network policy, security finding counts)
+and an **external resource inventory**: every cross-origin subresource
+the page loads (script/link/img/iframe/media), its origin, and whether
+it carries SRI — in the terminal, `report.html` and `evidence.json`
+(`externalResources`). It answers "which third parties does this page
+depend on?" without a network tab.
+
+### Per-finding ignore (reason required)
+
+Suppress one accepted finding without disabling a whole check:
+
+```json
+"ignore": [
+  { "check": "sri", "selector": "#cdn-script",
+    "reason": "Vendor pins this file and rotates the hash weekly (ticket 123)" }
+]
+```
+
+`check` is a check id (or `*`), `selector` must match the finding
+selector exactly (or `*`), optional `route` is a substring/glob.
+**`reason` is required** — a rule without a written reason is a config
+error (exit 2), so suppressions stay auditable. Ignored findings are
+counted and reported (`Ignored: N finding(s) suppressed…`,
+`summary.ignored` in evidence), never silently dropped.
+
+### Network policy (SSRF guard)
+
+ShotVerdict renders whatever URL it is given, so pointing it at an
+internal address would make the scanner itself the SSRF client.
+`--network-policy` (config `network` / `networkPolicy`, MCP
+`networkPolicy`, Action `network-policy`) guards that:
+
+- **`allow-private` (default)** — localhost/private/link-local targets
+  are allowed, because checking `http://localhost:3000` is the main use.
+- **`public-only`** — localhost, private (RFC 1918), link-local, CGNAT,
+  documentation/reserved, `.local`/`.internal` target URLs are refused
+  before the browser launches (clear message, exit 2), and the browser
+  is stopped from fetching such subresources/redirects too. Use it when
+  scanning public/staging URLs, especially untrusted ones.
+- **Cloud metadata is always blocked**, in both policies:
+  `169.254.169.254` and `metadata.google.internal` (targets and
+  subresource fetches), unless explicitly listed in
+  `network.allowedHosts`.
+- Config: `"network": { "allowPrivateAddresses": false,
+  "allowedHosts": ["staging.example.com", "*.internal.example.com"],
+  "blockedHosts": [] }` — exact hosts or `*.suffix` wildcards;
+  `blockedHosts` always wins, `allowedHosts` exempts a host from the
+  metadata block and from `public-only`.
+
+**Honest limit — DNS rebinding:** host checks are lexical (the hostname
+or IP written in the URL; decimal/hex IP spellings are normalized by
+the URL parser and caught). A public hostname whose DNS resolves or
+rebinds to a private address is **not** detected — the browser resolves
+DNS itself and ShotVerdict does not pin resolved addresses.
+`public-only` stops direct internal URLs, not a hostile DNS record;
+scan truly untrusted targets in a network sandbox.
+
+### `shotverdict init` and the config schema
+
+```bash
+shotverdict init http://localhost:3000   # --force to overwrite
+```
+
+scaffolds `shotverdict.config.json` (with `$schema`, security profile,
+sensitive routes, network policy and an ignore example),
+`.github/workflows/shotverdict.yml`, and a `.gitignore` entry for the
+report directory. Existing files are kept (and reported) unless
+`--force`. The config JSON schema ships as
+`shotverdict.config.schema.json` in the package/repo root; point
+`"$schema"` at it (relative path or the raw GitHub URL) for editor
+completion and validation. See `examples/shotverdict.config.example.json`.
 
 ## Text-expansion mode
 
@@ -583,7 +712,8 @@ parsing terminal output:
 
 - **`shotverdict_check`** — `{ url, routes?, viewports?, themes?, expand?,
   fontScale?, ignoreSelectors?, configPath?, baseline?, sarif?, proxy?,
-  browser?, storybook?, maxStories?, outDir?, screenshots? }`.
+  browser?, storybook?, maxStories?, securityProfile?, securityOnly?,
+  networkPolicy?, outDir?, screenshots? }`.
   Returns a verdict (`pass` / `fail` / `incomplete` / `error` — `incomplete`
   includes a render that loaded a block/error page instead of the app), the summary
   counts, findings with selector/measured values/fix hint, and evidence
@@ -674,7 +804,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.2.0
+      - uses: hidecard/shotverdict@v1.3.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -715,7 +845,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v1.2.0
+      - uses: hidecard/shotverdict@v1.3.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -744,7 +874,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.2.0
+      - uses: hidecard/shotverdict@v1.3.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -757,11 +887,15 @@ jobs:
           # storybook: http://localhost:6006      # optional: check stories instead of url
           # max-stories: '20'                     # optional: Storybook story cap (default 50)
           # flutter-dir: shotverdict-goldens      # optional: check Flutter goldens instead of url (no browser installed)
+          # security-profile: strict              # optional: relaxed|balanced|strict|owasp-baseline
+          # security-only: 'true'                 # optional: passive security checks only
+          # network-policy: public-only           # optional: SSRF guard for public URLs
 ```
 
 Inputs: `url`, `config` (path to `shotverdict.config.json` with routes),
 `expand`, `font-scale`, `fail-on`, `baseline`, `sarif`, `proxy`, `browser` (default
-`chromium`), `storybook`, `max-stories`, `flutter-dir` (Flutter goldens
+`chromium`), `storybook`, `max-stories`, `security-profile`,
+`security-only`, `network-policy`, `flutter-dir` (Flutter goldens
 directory; skips the browser install and the web-only inputs),
 `report-dir` (default
 `shotverdict-report`), `node-version` (default 22). The action installs
@@ -797,6 +931,10 @@ Optional `shotverdict.config.json` in the working directory:
   "browser": "chromium",
   "storybook": "http://localhost:6006",
   "maxStories": 50,
+  "security": { "profile": "balanced", "sensitiveRoutes": ["/account", "/admin/*", "*checkout*"] },
+  "securityOnly": false,
+  "network": { "allowPrivateAddresses": true, "allowedHosts": [], "blockedHosts": [] },
+  "ignore": [{ "check": "sri", "selector": "#cdn-script", "reason": "Vendor rotates the hash weekly (ticket 123)" }],
   "outputDir": "shotverdict-report"
 }
 ```
@@ -818,6 +956,11 @@ Optional `shotverdict.config.json` in the working directory:
 - `storybook` + `maxStories` are the config equivalents of `--storybook`
   and `--max-stories`; with `storybook` set, stories are checked instead
   of `baseUrl`/`routes`.
+- `security.profile` / `security.sensitiveRoutes`, `securityOnly`,
+  `network` (SSRF guard) and `ignore` (per-finding, reason required)
+  are documented under Security checks. `shotverdict init` scaffolds
+  this file with a `$schema` pointing at
+  `shotverdict.config.schema.json` for editor validation.
 - `shotverdict flutter` reads the mode-neutral keys from the same config
   (`severityOverrides`, `failOn`, `outputDir`, `baseline`, `sarif`) and
   ignores the web keys.
@@ -843,6 +986,11 @@ const result = await runChecks({
   expandPercent: 40, // optional text-expansion renders
   fontScale: 130, // optional font-scale renders (100-300)
   browser: 'firefox', // optional engine: 'chromium' (default) | 'firefox' | 'webkit'
+  securityProfile: 'strict', // optional: relaxed|balanced|strict|owasp-baseline
+  // securityOnly: true, // optional: passive security checks only
+  // sensitiveRoutes: ['/account'], // optional: must send Cache-Control: no-store
+  // ignoreRules: [{ check: 'sri', selector: '#cdn', reason: 'vendor-pinned' }],
+  // networkPolicy: 'public-only', // optional SSRF guard (default allow-private)
   // proxy: 'http://proxy:3128', // optional; else HTTPS_PROXY/HTTP_PROXY
 });
 
@@ -877,12 +1025,20 @@ console.log(flutterResult.flutter, flutterResult.findings);
 - **A 404 asset is reported twice by design**: once as `broken-image` (if it is an
   image) and once as `console-error`, because the browser logs it. Turn
   `console-error` off in config if that is noise for you.
-- **Security checks are not a pentest.** They read the main document's
-  response headers and the rendered DOM (see Security checks): no probing
-  other endpoints, no auth testing, no judging CSP strictness, no
-  subresource headers. Some hosts cannot set headers at all (GitHub Pages
-  is the common one) — expect `security-header` warnings there; baseline
-  them or turn the check off for that target, knowingly.
+- **Security checks are passive, not a pentest.** They read the main
+  document's response headers, cookie flags and the rendered DOM (see
+  Security checks): no probing other endpoints, no
+  authentication/authorization testing, no SQL-injection/XSS execution
+  testing, no subresource headers; CSP strictness is judged only under
+  `owasp-baseline`. Some hosts cannot set headers at all (GitHub Pages
+  is the common one) — expect header warnings there; baseline them, use
+  the `relaxed` profile, or turn the check off for that target, knowingly.
+- **Network policy host checks are lexical (DNS rebinding).**
+  `--network-policy public-only` refuses localhost/private/link-local
+  URLs and always blocks cloud metadata hosts, but a public hostname
+  resolving/rebinding to a private IP is not detected (the browser
+  resolves DNS; addresses are not pinned). Scan untrusted targets in a
+  network sandbox.
 - **State is load-time only.** Menus, modals, and hover states that appear after
   interaction are not exercised yet; the page is auto-scrolled once to trigger
   lazy loading, then checked at the top.
@@ -949,6 +1105,14 @@ console.log(flutterResult.flutter, flutterResult.findings);
 
 ## Roadmap
 
+- **V1.3** ✅ — Passive security QA: profiles
+  (relaxed/balanced/strict/owasp-baseline), `permissions-policy`,
+  `coop`, `corp`, `sri`, sensitive-route `cache-control`,
+  `--security-only` + security summary + external resource inventory,
+  per-finding `ignore` with required reason, confidence/source on
+  findings, SSRF network policy (`--network-policy public-only`, cloud
+  metadata always blocked), `shotverdict init`, config JSON schema.
+  25 checks in total.
 - **V0.2** ✅ — Complex-script checks: tofu/missing-glyph detection,
   line-height clipping of stacked marks (Myanmar, Thai, Khmer, Lao, Arabic,
   Devanagari, Ethiopic), text-expansion mode, GitHub Action with step
@@ -986,7 +1150,7 @@ npm test        # builds, serves fixtures locally, runs the full suite
 ```
 
 Fixtures live in `fixtures/` (`broken-*.html`, `clean*.html`,
-`clean-thai-khmer.html`, plus fake
+`thai-khmer-clean.html`, plus fake
 Storybooks in `fixtures/storybook/` and `fixtures/storybook-v6/`; Flutter
 goldens/semantics are generated in `test/flutter.test.mjs`, clean and
 broken, so no binary fixtures are committed); tests in
@@ -998,7 +1162,7 @@ install command is reported instead of silently skipping.
 ## Contributors
 
 - [@itshussainsprojects](https://github.com/itshussainsprojects) — clean
-  Thai/Khmer fixture (`fixtures/clean-thai-khmer.html`, PR #5, closing
+  Thai/Khmer fixture (`fixtures/thai-khmer-clean.html`, PR #5, closing
   issue #2), the first community contribution. Thank you!
 
 ## License

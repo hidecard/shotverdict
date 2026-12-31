@@ -36,9 +36,9 @@ after(async () => {
 // across the full 4-render matrix — no tofu, no line-clipping, and
 // (since v1.2.0) no focus-visible warnings either.
 // ---------------------------------------------------------------------
-test('clean-thai-khmer fixture: zero findings across phone/desktop x light/dark', async () => {
+test('thai-khmer-clean fixture: zero findings across phone/desktop x light/dark', async () => {
   const result = await runChecks({
-    targets: [`${server.baseUrl}/clean-thai-khmer.html`],
+    targets: [`${server.baseUrl}/thai-khmer-clean.html`],
     viewports: [PHONE, DESKTOP],
     themes: ['light', 'dark'],
   });
@@ -281,13 +281,13 @@ test('GitHub Action: font-scale input declared and passed as --font-scale', () =
   assert.match(actionYml, /args\+=\(--font-scale "\$SV_FONT_SCALE"\)/);
 });
 
-test('version is 1.2.0 everywhere it is stamped', async () => {
+test('version is 1.3.0 everywhere it is stamped', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.2.0');
+  assert.equal(pkg.version, '1.3.0');
   const version = await new Promise((resolve, reject) => {
     execFile(process.execPath, [path.join(root, 'dist', 'cli.js'), '--version'], (err, stdout) =>
       err ? reject(err) : resolve(stdout.trim())
     );
   });
-  assert.equal(version, 'shotverdict 1.2.0');
+  assert.equal(version, 'shotverdict 1.3.0');
 });

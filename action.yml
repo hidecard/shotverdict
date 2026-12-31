@@ -1,10 +1,11 @@
 name: ShotVerdict
 description: >-
   Visual QA for AI-built apps: phone + desktop, light + dark.
-  Deterministic layout, focus-visible, complex-script and web security
-  checks (overflow, clipping, contrast, tap targets, tofu glyphs,
-  line-height clipping,
-  security headers, mixed content, insecure forms, cookies) with an
+  Deterministic layout, focus-visible, complex-script and passive web
+  security checks (overflow, clipping, contrast, tap targets, tofu
+  glyphs, line-height clipping, security headers incl.
+  Permissions-Policy/COOP/CORP, SRI, mixed content, insecure forms,
+  cookies; passive only, not a pentest) with an
   annotated HTML report, optional baseline mode and SARIF output.
   No cloud, no API key.
 author: hidecard
@@ -87,6 +88,27 @@ inputs:
       secret for a proxy URL that contains credentials.
     required: false
     default: ''
+  security-profile:
+    description: >-
+      Passive-security severity profile: relaxed (headers info, HSTS
+      off), balanced (default), strict (headers/cookies/SRI/cache
+      error), or owasp-baseline (strict + weak-value rules).
+    required: false
+    default: ''
+  security-only:
+    description: >-
+      'true' runs only the passive security checks, one render per
+      route (no layout/focus/console checks).
+    required: false
+    default: ''
+  network-policy:
+    description: >-
+      SSRF guard: allow-private (default; localhost/private targets
+      allowed) or public-only (localhost/private/link-local targets
+      refused). Cloud metadata hosts are always blocked unless config
+      network.allowedHosts lists them.
+    required: false
+    default: ''
   report-dir:
     description: Directory the HTML report, evidence.json and screenshots are written to.
     required: false
@@ -97,6 +119,27 @@ inputs:
     default: '22'
 
 outputs:
+  security-profile:
+    description: >-
+      Passive-security severity profile: relaxed (headers info, HSTS
+      off), balanced (default), strict (headers/cookies/SRI/cache
+      error), or owasp-baseline (strict + weak-value rules).
+    required: false
+    default: ''
+  security-only:
+    description: >-
+      'true' runs only the passive security checks, one render per
+      route (no layout/focus/console checks).
+    required: false
+    default: ''
+  network-policy:
+    description: >-
+      SSRF guard: allow-private (default; localhost/private targets
+      allowed) or public-only (localhost/private/link-local targets
+      refused). Cloud metadata hosts are always blocked unless config
+      network.allowedHosts lists them.
+    required: false
+    default: ''
   report-dir:
     description: Directory containing report.html and evidence.json.
     value: ${{ inputs.report-dir }}
@@ -155,6 +198,9 @@ runs:
         SV_STORYBOOK: ${{ inputs.storybook }}
         SV_FLUTTER_DIR: ${{ inputs.flutter-dir }}
         SV_MAX_STORIES: ${{ inputs.max-stories }}
+        SV_SECURITY_PROFILE: ${{ inputs.security-profile }}
+        SV_SECURITY_ONLY: ${{ inputs.security-only }}
+        SV_NETWORK_POLICY: ${{ inputs.network-policy }}
         SV_REPORT_DIR: ${{ inputs.report-dir }}
       run: |
         if [ -n "$SV_FLUTTER_DIR" ]; then
@@ -172,6 +218,9 @@ runs:
         if [ -n "$SV_BROWSER" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--browser "$SV_BROWSER"); fi
         if [ -n "$SV_STORYBOOK" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--storybook "$SV_STORYBOOK"); fi
         if [ -n "$SV_MAX_STORIES" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--max-stories "$SV_MAX_STORIES"); fi
+        if [ -n "$SV_SECURITY_PROFILE" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--security-profile "$SV_SECURITY_PROFILE"); fi
+        if [ "$SV_SECURITY_ONLY" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--security-only); fi
+        if [ -n "$SV_NETWORK_POLICY" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--network-policy "$SV_NETWORK_POLICY"); fi
         args+=(--fail-on "$SV_FAIL_ON" --out "$SV_REPORT_DIR")
         set +e
         node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"

@@ -1,6 +1,6 @@
 ---
 name: shotverdict
-description: Visual QA gate for web and Flutter UI work (ShotVerdict v1.2.0, CLI or MCP). Run ShotVerdict before claiming any page, component, or layout change is done; fix every error-severity finding and re-run until clean. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, no visible focus indicator when tabbing (focus-visible), tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion and font-scale renders, console errors, and web security checks (response headers, mixed content, insecure forms, target=_blank without noopener, inline handlers/javascript: URLs, cookie flags). Chromium/Firefox/WebKit engines, Storybook story checks, and Flutter golden + semantics checks (tap targets, tappable overlap, missing-label, estimated text overflow, blank-image).
+description: Visual QA gate for web and Flutter UI work (ShotVerdict v1.3.0, CLI or MCP). Run ShotVerdict before claiming any page, component, or layout change is done; fix every error-severity finding and re-run until clean. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, no visible focus indicator when tabbing (focus-visible), tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion and font-scale renders, console errors, and passive web security checks (response headers incl. Permissions-Policy/COOP/CORP, SRI, sensitive-route Cache-Control, mixed content, insecure forms, target=_blank without noopener, inline handlers/javascript: URLs, cookie flags; profiles relaxed/balanced/strict/owasp-baseline, --security-only, SSRF --network-policy public-only). Passive only — not a pentest: no endpoint probing, auth testing or SQLi/XSS execution. Chromium/Firefox/WebKit engines, Storybook story checks, and Flutter golden + semantics checks (tap targets, tappable overlap, missing-label, estimated text overflow, blank-image).
 ---
 
 # ShotVerdict: prove the UI, don't eyeball it
@@ -44,6 +44,12 @@ npx shotverdict check --storybook http://localhost:6006
 
 # Which engines are installed and actually launch on this machine?
 npx shotverdict doctor
+
+# Passive security only (1 render/route), strict profile, SSRF guard:
+npx shotverdict check https://example.com --security-only --security-profile strict
+npx shotverdict check https://staging.example.com --network-policy public-only
+# Scaffold config + GitHub workflow + .gitignore entry:
+npx shotverdict init http://localhost:3000
 
 # Flutter: check golden PNGs + semantics exports in a directory
 # (no browser, no Flutter SDK needed for the check itself):
@@ -104,7 +110,7 @@ npx shotverdict flutter ./shotverdict-goldens
 
 If the `shotverdict_check` MCP tool is available, call it instead of
 shelling out: `shotverdict_check({ url, routes?, viewports?, themes?,
-expand?, fontScale?, proxy?, browser?, storybook?, maxStories? })` returns a verdict (`pass`/`fail`/`incomplete`/`error`;
+expand?, fontScale?, proxy?, browser?, storybook?, maxStories?, securityProfile?, securityOnly?, networkPolicy? })` returns a verdict (`pass`/`fail`/`incomplete`/`error`;
 `incomplete` includes a block/error page loaded instead of the app — never
 treat it as clean),
 findings with selectors/measured values/fix hints, and evidence paths.
@@ -131,7 +137,7 @@ Register it with `npx shotverdict mcp` (stdio) if it is not configured.
 
 ## What it checks
 
-20 checks in total. Per web render: `horizontal-overflow` (with the
+25 checks in total. Per web render: `horizontal-overflow` (with the
 culprit element), `text-clipped`, `text-overflow` (button/card),
 `contrast` (WCAG AA, per theme), `tap-target` (<44x44 on phone),
 `overlap` (interactive elements), `broken-image`, `stretched-image`,
@@ -140,27 +146,46 @@ warn; real Tab presses, first 50 focusable elements, normal render
 only),
 `tofu-glyph` (complex-script characters rendering as □ because no font
 in the stack has them), `line-clipping` (stacked Myanmar/Thai marks
-taller than the line box), `console-error`. Once per route, the six
-security checks: `security-header` (main-document CSP / nosniff /
+taller than the line box), `console-error`. Once per route, the eleven
+passive security checks: `security-header` (main-document CSP / nosniff /
 Referrer-Policy / framing / HSTS-on-https missing or weak, warn),
-`mixed-content` (https page loading http img/script/link/iframe,
-error), `insecure-form` (http form action from https, password to a
-non-https action, or password with method=get, error),
-`unsafe-target-blank` (no rel=noopener, warn), `inline-script`
+`permissions-policy` (missing, or camera/microphone/geolocation/payment/
+usb granted to `*`, warn), `coop` (missing/unsafe-none, warn), `corp`
+(missing/cross-origin, warn), `sri` (external script/stylesheet without
+integrity, warn), `cache-control` (configured sensitive route without
+no-store, warn), `mixed-content` (https page loading http
+img/script/link/iframe, error), `insecure-form` (http form action from
+https, password to a non-https action, or password with method=get,
+error), `unsafe-target-blank` (no rel=noopener, warn), `inline-script`
 (inline on* handlers / javascript: URLs, warn), `insecure-cookie`
 (https cookie missing Secure/HttpOnly/SameSite, warn; value never
-reported). Flutter mode adds `missing-label` and `blank-image` and
-reuses `tap-target`/`overlap`/`text-overflow` on semantics nodes.
+reported). Findings carry `confidence` and `source`
+(response-header/set-cookie/rendered-dom). Flutter mode adds
+`missing-label` and `blank-image` and reuses
+`tap-target`/`overlap`/`text-overflow` on semantics nodes.
 
 Security findings are real defects, not noise to silence: fix headers
 at the server/framework, subresources and forms to https, add
-rel="noopener noreferrer", move inline handlers into script files.
-`security-header`/`insecure-cookie` warn by default (a header-less dev
-server or GitHub Pages will warn once per route — report that, or
-baseline it knowingly); raise `security-header` to `error` in
-severityOverrides to gate on it. It is not a pentest: main-document
-headers + rendered DOM only, no endpoint probing or auth testing, and
-a present CSP is not judged for strictness.
+rel="noopener noreferrer", move inline handlers into script files, add
+SRI hashes to CDN tags. Profiles (`--security-profile`, config
+`security.profile`): `relaxed` = headers info + HSTS off (local dev),
+`balanced` = default, `strict` = headers/cookies/SRI/cache error,
+`owasp-baseline` = strict + weak-value rules (CSP 'unsafe-inline',
+short HSTS, weak Referrer, SameSite=None). `severityOverrides` win over
+the profile. `--security-only` runs just these checks (1 render/route)
+with a security summary + external resource inventory (also in every
+run's terminal/evidence). Suppress one accepted finding with config
+`ignore: [{check, selector, reason}]` — reason is required, ignored
+count is reported; never invent a reason to silence a real defect.
+SSRF guard: `--network-policy public-only` refuses
+localhost/private/link-local targets (exit 2); default `allow-private`
+is for local dev. Cloud metadata `169.254.169.254` /
+`metadata.google.internal` is always blocked unless config
+`network.allowedHosts` lists it. Host checks are lexical — DNS
+rebinding to a private IP is not detected. It is not a penetration
+test: passive main-document headers + cookie flags + rendered DOM
+only, no endpoint probing, authentication testing or SQLi/XSS
+execution, and a clean run is not "this app is secure".
 
 Complex-script fixes: a `tofu-glyph` error means ship a real webfont for
 that script (e.g. Noto Sans Myanmar / Padauk) — do not rely on system
@@ -216,9 +241,11 @@ delete a check, loosen a threshold, or add a blanket ignore to pass the gate.
 - Contrast over images/gradients is skipped, not passed. Check hero text
   over photos yourself.
 - Canvas/WebGL content has no DOM geometry; a clean report there is not proof.
-- Security checks cover the main document's headers and the rendered DOM
-  only — not a penetration test, and a clean security section is not
-  "this app is secure".
+- Security checks are passive: main document's headers, cookie flags
+  and the rendered DOM only — not a penetration test (no endpoint
+  probing, auth testing, SQLi/XSS execution), and a clean security
+  section is not "this app is secure". Network-policy host checks are
+  lexical; DNS rebinding is not detected.
 - Font-scale scales the root font-size only (rem/em grows, px text
   does not; it is not browser zoom). Focus-visible judges
   outline/box-shadow on the first 50 focusable elements per normal

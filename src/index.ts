@@ -1,4 +1,4 @@
-export { runChecks, launchBrowser, engineStatuses, engineInstalled, engineInstallCommand } from './runner';
+export { runChecks, launchBrowser, engineStatuses, engineInstalled, engineInstallCommand, ignoreRuleMatches } from './runner';
 export type { EngineStatus } from './runner';
 export { runFlutterChecks, parseSemantics, checkSemantics, checkGoldenImage, estimateTextWidthPx, isTappable, FLUTTER_MIN_TAP_TARGET, BLANK_DOMINANT_PERCENT, NEAR_BLANK_DOMINANT_PERCENT, TEXT_FIT_DEFAULT_FONT_SIZE, TEXT_FIT_WARN_RATIO, TEXT_FIT_ERROR_RATIO } from './flutter';
 export type { SemanticsNode, SemanticsFile, FlutterOptions } from './flutter';
@@ -7,7 +7,11 @@ export type { DecodedPng, PngStats } from './png';
 export { discoverStories, parseStorybookIndex, storybookBaseUrl, DEFAULT_MAX_STORIES } from './storybook';
 export type { StoryEntry, StorybookDiscovery, DiscoverOptions } from './storybook';
 export type { RunOptions } from './runner';
-export { loadConfigFile, findConfigFile, resolveOptions, resolveTargets, parseViewportFlag, parseExpandPercent, parseFontScale, parseFailOn, parseBrowserEngine, parseMaxStories } from './config';
+export { loadConfigFile, findConfigFile, resolveOptions, resolveTargets, parseViewportFlag, parseExpandPercent, parseFontScale, parseFailOn, parseBrowserEngine, parseMaxStories, parseSecurityProfile, parseIgnoreRules, parseSensitiveRoutes, parseNetworkPolicyName } from './config';
+export { resolveNetworkPolicy, assertUrlAllowed, networkBlockReason, nonPublicHostReason, isMetadataHost, urlHost, METADATA_HOSTS } from './network';
+export type { ResolvedNetworkPolicy } from './network';
+export { runInit, initConfig, initWorkflow, CONFIG_SCHEMA_URL } from './init';
+export type { InitResult } from './init';
 export type { ResolvedOptions } from './config';
 export { expandText } from './expand';
 export { parseProxy, resolveProxy } from './proxy';
@@ -23,7 +27,7 @@ export { runMcpServer, handleMcpMessage, mcpCheck, mcpDoctor, MCP_TOOLS } from '
 export { probe } from './probe';
 export { focusSetup, focusCheckActive, focusTeardown, FOCUS_MAX_ELEMENTS } from './focus';
 export type { FocusSetupResult, FocusActiveResult } from './focus';
-export { checkResponseHeaders, checkCookies, securityProbe, SECURITY_CHECKS, isResponseFinding } from './security';
-export type { SecurityProbeOptions } from './security';
+export { checkResponseHeaders, checkCookies, securityProbe, externalResourcesProbe, SECURITY_CHECKS, isResponseFinding, isSecurityCheck, profileSeverity, applySecurityProfile, matchesSensitiveRoute } from './security';
+export type { SecurityProbeOptions, SecurityCheckOptions } from './security';
 export * from './types';
 export { PRODUCT_NAME, CLI_NAME, CONFIG_FILE, VERSION } from './branding';

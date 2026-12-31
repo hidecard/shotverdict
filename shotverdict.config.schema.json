@@ -1,0 +1,273 @@
+{
+    "$id": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.config.schema.json",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": true,
+    "description": "shotverdict.config.json \u2014 visual QA + passive web security QA. Passive only: not a penetration test.",
+    "properties": {
+        "$schema": {
+            "type": "string"
+        },
+        "baseUrl": {
+            "description": "Base URL relative routes resolve against.",
+            "format": "uri",
+            "type": "string"
+        },
+        "baseline": {
+            "type": "string"
+        },
+        "browser": {
+            "enum": [
+                "chromium",
+                "firefox",
+                "webkit"
+            ]
+        },
+        "expandPercent": {
+            "maximum": 200,
+            "minimum": 0,
+            "type": "number"
+        },
+        "failOn": {
+            "enum": [
+                "error",
+                "warn",
+                "never"
+            ]
+        },
+        "fontScale": {
+            "maximum": 300,
+            "minimum": 100,
+            "type": "number"
+        },
+        "ignore": {
+            "description": "Per-finding ignore rules. reason is required \u2014 a rule without one is a config error.",
+            "items": {
+                "additionalProperties": false,
+                "properties": {
+                    "check": {
+                        "description": "Check id or *.",
+                        "type": "string"
+                    },
+                    "reason": {
+                        "description": "Why this finding is accepted. Required.",
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "route": {
+                        "description": "Optional route substring/glob.",
+                        "type": "string"
+                    },
+                    "selector": {
+                        "description": "Exact finding selector or *.",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "check",
+                    "selector",
+                    "reason"
+                ],
+                "type": "object"
+            },
+            "type": "array"
+        },
+        "ignoreSelectors": {
+            "description": "CSS selector subtrees excluded from DOM checks.",
+            "items": {
+                "type": "string"
+            },
+            "type": "array"
+        },
+        "maxStories": {
+            "maximum": 10000,
+            "minimum": 1,
+            "type": "integer"
+        },
+        "network": {
+            "additionalProperties": false,
+            "description": "SSRF guard. Cloud metadata hosts (169.254.169.254, metadata.google.internal) are always blocked unless in allowedHosts. Host checks are lexical: DNS rebinding to a private IP is not detected.",
+            "properties": {
+                "allowPrivateAddresses": {
+                    "default": true,
+                    "description": "true (default) allows localhost/private targets for local dev. false = public-only: localhost/private/link-local targets are refused.",
+                    "type": "boolean"
+                },
+                "allowedHosts": {
+                    "description": "Exact hosts or *.suffix wildcards exempt from the metadata block and public-only.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "blockedHosts": {
+                    "description": "Exact hosts or *.suffix wildcards always blocked. Wins over allowedHosts.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "networkPolicy": {
+            "description": "Named form of network.allowPrivateAddresses.",
+            "enum": [
+                "public-only",
+                "allow-private"
+            ]
+        },
+        "outputDir": {
+            "type": "string"
+        },
+        "proxy": {
+            "anyOf": [
+                {
+                    "type": "string"
+                },
+                {
+                    "properties": {
+                        "bypass": {
+                            "type": "string"
+                        },
+                        "password": {
+                            "type": "string"
+                        },
+                        "server": {
+                            "type": "string"
+                        },
+                        "username": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "server"
+                    ],
+                    "type": "object"
+                }
+            ],
+            "description": "Browser proxy URL or { server, username, password, bypass }."
+        },
+        "routes": {
+            "description": "Paths like /pricing or absolute URLs.",
+            "items": {
+                "type": "string"
+            },
+            "type": "array"
+        },
+        "sarif": {
+            "type": "string"
+        },
+        "security": {
+            "additionalProperties": false,
+            "description": "Passive web-security settings.",
+            "properties": {
+                "profile": {
+                    "default": "balanced",
+                    "description": "relaxed: headers info, HSTS off. balanced: defaults. strict: headers/cookies/SRI/cache error. owasp-baseline: strict + weak-value rules.",
+                    "enum": [
+                        "relaxed",
+                        "balanced",
+                        "strict",
+                        "owasp-baseline"
+                    ]
+                },
+                "sensitiveRoutes": {
+                    "description": "Route patterns (substring, or glob with *) whose responses must send Cache-Control: no-store. E.g. /account, /admin/*, *checkout*.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "securityOnly": {
+            "default": false,
+            "description": "Only passive security checks, one render per route.",
+            "type": "boolean"
+        },
+        "severityOverrides": {
+            "additionalProperties": {
+                "enum": [
+                    "error",
+                    "warn",
+                    "info",
+                    "off"
+                ]
+            },
+            "description": "Per-check severity override or off. Wins over security.profile.",
+            "propertyNames": {
+                "enum": [
+                    "horizontal-overflow",
+                    "text-clipped",
+                    "text-overflow",
+                    "contrast",
+                    "tap-target",
+                    "overlap",
+                    "broken-image",
+                    "stretched-image",
+                    "tofu-glyph",
+                    "line-clipping",
+                    "console-error",
+                    "security-header",
+                    "mixed-content",
+                    "insecure-form",
+                    "unsafe-target-blank",
+                    "inline-script",
+                    "insecure-cookie",
+                    "permissions-policy",
+                    "coop",
+                    "corp",
+                    "sri",
+                    "cache-control",
+                    "missing-label",
+                    "blank-image",
+                    "focus-visible"
+                ]
+            },
+            "type": "object"
+        },
+        "storybook": {
+            "format": "uri",
+            "type": "string"
+        },
+        "themes": {
+            "items": {
+                "enum": [
+                    "light",
+                    "dark"
+                ]
+            },
+            "type": "array"
+        },
+        "viewports": {
+            "items": {
+                "properties": {
+                    "height": {
+                        "exclusiveMinimum": 0,
+                        "type": "number"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "width": {
+                        "exclusiveMinimum": 0,
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "name",
+                    "width",
+                    "height"
+                ],
+                "type": "object"
+            },
+            "type": "array"
+        },
+        "writeBaseline": {
+            "type": "string"
+        }
+    },
+    "title": "ShotVerdict config",
+    "type": "object"
+}

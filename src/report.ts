@@ -64,6 +64,38 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
           : '.')
     );
   }
+  if (!result.flutter) {
+    const security = summary.security || { errors: 0, warnings: 0, infos: 0, total: 0 };
+    lines.push(
+      `  Security (passive, profile ${result.securityProfile || 'balanced'}${result.securityOnly ? ', security-only' : ''}, ` +
+        `network ${result.networkPolicy || 'allow-private'}): ${security.total} finding(s) — ` +
+        `${security.errors} error(s), ${security.warnings} warning(s), ${security.infos} info. ` +
+        'Passive headers/DOM only; not a pentest.'
+    );
+    const external = result.externalResources || [];
+    const externalTotal = external.reduce((n, r) => n + r.resources.length, 0);
+    const origins = [...new Set(external.flatMap((r) => r.resources.map((x) => x.origin)))].sort();
+    lines.push(
+      externalTotal === 0
+        ? '  External resources: none (no cross-origin subresources).'
+        : `  External resources: ${externalTotal} cross-origin subresource(s) from ${origins.length} origin(s): ${origins.slice(0, 10).join(', ')}${origins.length > 10 ? `, +${origins.length - 10} more (see evidence.json)` : ''}.`
+    );
+    for (const routeResources of external) {
+      for (const resource of routeResources.resources.slice(0, 20)) {
+        lines.push(
+          `    external ${resource.element} ${resource.url}${resource.integrity ? ' (integrity)' : ''}`
+        );
+      }
+      if (routeResources.resources.length > 20) {
+        lines.push(`    ... and ${routeResources.resources.length - 20} more external resource(s) on ${routeResources.route} (see evidence.json).`);
+      }
+    }
+    if (summary.ignored) {
+      lines.push(
+        `  Ignored: ${summary.ignored} finding(s) suppressed by config "ignore" rules (each with a written reason).`
+      );
+    }
+  }
   for (const render of result.renders) {
     if (render.loadError) {
       lines.push(`  LOAD ERROR ${render.routeName || render.route} (${render.viewport.name}, ${render.theme}): ${render.loadError}`);
@@ -164,6 +196,7 @@ function findingCard(f: Finding): string {
     <p class="where">${escapeHtml(f.routeName ? `${f.routeName} — ${f.route}` : f.route)} &middot; ${escapeHtml(f.viewport.name)}
       ${f.viewport.width}x${f.viewport.height} &middot; ${escapeHtml(f.theme)} theme${f.expansionPercent ? ` &middot; +${f.expansionPercent}% text expansion` : ''}${f.fontScale ? ` &middot; font scale ${f.fontScale}%` : ''}</p>
     <p><code class="selector">${escapeHtml(f.selector)}</code></p>
+    ${f.confidence || f.source ? `<p class="where">Confidence: ${escapeHtml(f.confidence || '—')} &middot; Source: ${escapeHtml(f.source || '—')}</p>` : ''}
     <p>${escapeHtml(f.message)}</p>
     ${shot}
     <table>${measuredRows}</table>
@@ -174,6 +207,32 @@ function findingCard(f: Finding): string {
 export function htmlReport(result: RunResult): string {
   const { summary } = result;
   const sections: string[] = [];
+  if (!result.flutter) {
+    const security = summary.security || { errors: 0, warnings: 0, infos: 0, total: 0 };
+    const external = result.externalResources || [];
+    const externalRows = external
+      .flatMap((routeResources) =>
+        routeResources.resources.map(
+          (resource) =>
+            `<tr><td>${escapeHtml(resource.element)}</td><td>${escapeHtml(resource.url)}</td><td>${resource.integrity ? 'yes' : 'no'}</td><td>${escapeHtml(routeResources.routeName || routeResources.route)}</td></tr>`
+        )
+      )
+      .join('');
+    sections.push(
+      `<section><h2>Security (passive)</h2>` +
+        `<p>Profile: <code>${escapeHtml(result.securityProfile || 'balanced')}</code>` +
+        `${result.securityOnly ? ' &middot; security-only mode' : ''} &middot; Network policy: <code>${escapeHtml(result.networkPolicy || 'allow-private')}</code>. ` +
+        `${security.total} security finding(s): ${security.errors} error(s), ${security.warnings} warning(s), ${security.infos} info.` +
+        `${summary.ignored ? ` ${summary.ignored} finding(s) ignored by config rules (with written reasons).` : ''}</p>` +
+        `<p class="sub">Passive checks only: main-document headers, cookie flags and the rendered DOM. ` +
+        `Not a penetration test — no endpoint probing, authentication testing, or SQL-injection/XSS execution testing.</p>` +
+        `<h3>External resource inventory</h3>` +
+        (externalRows
+          ? `<table><tr><td><strong>Element</strong></td><td><strong>URL</strong></td><td><strong>SRI</strong></td><td><strong>Route</strong></td></tr>${externalRows}</table>`
+          : '<p class="clean">No cross-origin subresources.</p>') +
+        `</section>`
+    );
+  }
   for (const render of result.renders) {
     const title =
       `${render.routeName ? `${render.routeName} (${render.route})` : render.route} — ${render.viewport.name} ${render.viewport.width}x${render.viewport.height}, ${render.theme}` +
@@ -272,6 +331,10 @@ export function writeReport(
     generatedAt: result.generatedAt,
     target: result.target,
     browser: result.browser || 'chromium',
+    ...(result.securityProfile ? { securityProfile: result.securityProfile } : {}),
+    ...(result.securityOnly !== undefined ? { securityOnly: result.securityOnly } : {}),
+    ...(result.networkPolicy ? { networkPolicy: result.networkPolicy } : {}),
+    ...(result.externalResources ? { externalResources: result.externalResources } : {}),
     ...(result.storybook ? { storybook: result.storybook } : {}),
     ...(result.flutter ? { flutter: result.flutter } : {}),
     summary: result.summary,

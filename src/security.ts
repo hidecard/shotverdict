@@ -1,22 +1,47 @@
-import type { RawFinding } from './types';
+import type {
+  CheckId,
+  ExternalResource,
+  RawFinding,
+  SecurityProfile,
+  Severity,
+} from './types';
 
 /**
- * Web security checks (v1.1.0) — a small, deterministic category next to
- * the layout checks, in the same finding format and config
- * (`severityOverrides` can raise/demote/turn off each check).
+ * Passive web security QA (v1.1.0, extended v1.3.0) — deterministic
+ * checks next to the layout checks, in the same finding format.
  *
- * Six checks:
+ * Eleven checks:
  *  - `security-header`      main-document response headers (warn)
+ *  - `permissions-policy`   missing, or camera/mic/geo/payment/usb = * (warn)
+ *  - `coop`                 Cross-Origin-Opener-Policy missing/unsafe-none (warn)
+ *  - `corp`                 Cross-Origin-Resource-Policy missing/cross-origin (warn)
+ *  - `cache-control`        sensitive route without no-store (warn, opt-in routes)
  *  - `insecure-cookie`      Set-Cookie flags on https (warn)
  *  - `mixed-content`        https page loading http subresources (error)
  *  - `insecure-form`        form posting over http / password over GET (error)
  *  - `unsafe-target-blank`  target=_blank without rel=noopener (warn)
  *  - `inline-script`        inline on* handlers / javascript: URLs (warn)
+ *  - `sri`                  external script/stylesheet without integrity (warn)
  *
- * Honest limit: this reads the main document's response headers and the
- * rendered DOM only. It is not a penetration test — it does not probe
- * other endpoints, test authentication, or judge whether a present CSP
- * is actually strict (only whether one is sent at all).
+ * Scope, prominently: this is PASSIVE. It reads the main document's
+ * response headers, Set-Cookie flags and the rendered DOM of pages it
+ * was told to load. It is NOT a penetration test: it does not probe
+ * other endpoints, test authentication/authorization, fuzz inputs,
+ * or test for SQL injection / XSS execution / SSRF in the target app.
+ * A clean run means "none of these passive problems", not "secure".
+ *
+ * Profiles (`security.profile` / `--security-profile`) map severities:
+ * relaxed = headers info + HSTS off; balanced = the defaults above;
+ * strict = header/cookie/SRI/cache findings error; owasp-baseline =
+ * strict + weak-value rules (CSP 'unsafe-inline'/'unsafe-eval',
+ * HSTS max-age < 1 year or no includeSubDomains, weak Referrer-Policy,
+ * COOP same-origin-allow-popups, SameSite=None cookies) and
+ * inline-script/unsafe-target-blank error. `severityOverrides` win
+ * over the profile. Mixed-content/insecure-form stay error in every
+ * profile — they are live defects, not header hygiene.
+ *
+ * Every security finding carries `confidence` and `source`
+ * (response-header / set-cookie / rendered-dom).
  *
  * Dedupe design (runner): none of these depend on viewport, theme or
  * text expansion, so the runner emits them once per route, on the first
@@ -33,11 +58,108 @@ export const SECURITY_CHECKS = [
   'unsafe-target-blank',
   'inline-script',
   'insecure-cookie',
+  'permissions-policy',
+  'coop',
+  'corp',
+  'sri',
+  'cache-control',
 ] as const;
+
+export function isSecurityCheck(check: string): boolean {
+  return (SECURITY_CHECKS as readonly string[]).includes(check);
+}
 
 /** Header/cookie findings have no element to box in a screenshot. */
 export function isResponseFinding(check: string): boolean {
-  return check === 'security-header' || check === 'insecure-cookie';
+  return (
+    check === 'security-header' ||
+    check === 'insecure-cookie' ||
+    check === 'permissions-policy' ||
+    check === 'coop' ||
+    check === 'corp' ||
+    check === 'cache-control'
+  );
+}
+
+export interface SecurityCheckOptions {
+  profile?: SecurityProfile;
+  /** Route patterns whose responses must send Cache-Control: no-store. */
+  sensitiveRoutes?: string[];
+}
+
+/**
+ * Map a security finding's severity through a profile. Returns 'off'
+ * when the profile suppresses it (relaxed + HSTS). Non-security
+ * findings pass through unchanged.
+ */
+export function profileSeverity(
+  finding: RawFinding,
+  profile: SecurityProfile
+): Severity | 'off' {
+  if (!isSecurityCheck(finding.check) || profile === 'balanced') return finding.severity;
+  const header = String(finding.measured.header || '');
+  if (profile === 'relaxed') {
+    if (finding.check === 'security-header' && header === 'strict-transport-security') {
+      return 'off';
+    }
+    if (finding.check === 'mixed-content' || finding.check === 'insecure-form') {
+      return 'error';
+    }
+    // A broad Permissions-Policy grant is a live exposure, not hygiene.
+    if (finding.check === 'permissions-policy' && finding.measured.kind === 'broad') {
+      return 'warn';
+    }
+    return 'info';
+  }
+  // strict + owasp-baseline
+  if (
+    finding.check === 'security-header' ||
+    finding.check === 'permissions-policy' ||
+    finding.check === 'coop' ||
+    finding.check === 'corp' ||
+    finding.check === 'cache-control' ||
+    finding.check === 'insecure-cookie' ||
+    finding.check === 'sri' ||
+    finding.check === 'mixed-content' ||
+    finding.check === 'insecure-form'
+  ) {
+    return 'error';
+  }
+  return profile === 'owasp-baseline' ? 'error' : 'warn';
+}
+
+/** Apply a profile to a list of findings (drops 'off', re-severities). */
+export function applySecurityProfile(
+  findings: RawFinding[],
+  profile: SecurityProfile
+): RawFinding[] {
+  const out: RawFinding[] = [];
+  for (const finding of findings) {
+    const severity = profileSeverity(finding, profile);
+    if (severity === 'off') continue;
+    out.push({ ...finding, severity });
+  }
+  return out;
+}
+
+/**
+ * Sensitive-route pattern match against a URL path: a pattern with
+ * `*` is a glob (`/admin/*`, `*checkout*`); without `*` it is a
+ * substring (`/account` matches `/account/settings`).
+ */
+export function matchesSensitiveRoute(pathname: string, patterns: string[]): string | undefined {
+  for (const pattern of patterns) {
+    if (!pattern) continue;
+    if (pattern.includes('*')) {
+      const regex = new RegExp(
+        '^' + pattern.split('*').map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$'
+      );
+      if (regex.test(pathname)) return pattern;
+    } else if (pathname.includes(pattern)) {
+      return pattern;
+    }
+  }
+  return undefined;
 }
 
 function schemeOf(url: string): string {
@@ -64,8 +186,11 @@ function truncate(value: string, max = 120): string {
  */
 export function checkResponseHeaders(
   url: string,
-  headers: Record<string, string | string[] | undefined>
+  headers: Record<string, string | string[] | undefined>,
+  options: SecurityCheckOptions = {}
 ): RawFinding[] {
+  const profile = options.profile || 'balanced';
+  const owasp = profile === 'owasp-baseline';
   const scheme = schemeOf(url);
   if (scheme !== 'http' && scheme !== 'https') return [];
   const get = (name: string): string | undefined => {
@@ -82,18 +207,23 @@ export function checkResponseHeaders(
     header: string,
     message: string,
     present: string,
-    fixHint: string
+    fixHint: string,
+    check: CheckId = 'security-header',
+    kind = 'missing-or-weak',
+    extraMeasured: Record<string, string> = {}
   ): void => {
     findings.push({
-      check: 'security-header',
+      check,
       severity: 'warn',
       // Distinct selector per header: the baseline fingerprint includes
       // the selector, so fixing one header and losing another is a new
       // finding, not a silently still-baselined count.
       selector: 'response header: ' + header,
       message,
-      measured: { header, present: truncate(present), scheme },
+      measured: { header, present: truncate(present), scheme, kind, ...extraMeasured },
       fixHint,
+      confidence: 'high',
+      source: 'response-header',
     });
   };
 
@@ -108,6 +238,32 @@ export function checkResponseHeaders(
       cspReportOnly ? 'report-only only' : 'missing',
       "Send a Content-Security-Policy header, starting from e.g. \"default-src 'self'; object-src 'none'; base-uri 'self'\" and loosening only what the page needs. Test in report-only mode first, then enforce."
     );
+  }
+
+  if (owasp && csp) {
+    // OWASP baseline judges CSP strength, not just presence: script
+    // sources (script-src, else default-src) must not allow inline /
+    // eval / any origin.
+    const directives = new Map<string, string>();
+    for (const part of csp.split(';')) {
+      const tokens = part.trim().split(/\s+/).filter(Boolean);
+      if (tokens.length) directives.set(tokens[0].toLowerCase(), tokens.slice(1).join(' '));
+    }
+    const scriptSrc = directives.get('script-src') ?? directives.get('default-src') ?? '';
+    const weak = ["'unsafe-inline'", "'unsafe-eval'", '*'].filter((token) =>
+      scriptSrc.split(/\s+/).includes(token)
+    );
+    if (weak.length) {
+      push(
+        'content-security-policy',
+        `Content-Security-Policy script sources allow ${weak.join(', ')}, so injected inline script can still run (OWASP baseline).`,
+        truncate(csp, 80),
+        "Remove 'unsafe-inline'/'unsafe-eval'/* from script-src (use nonces or hashes for the scripts you ship) so the CSP actually limits injected script.",
+        'security-header',
+        'weak-csp',
+        { weak: weak.join(', ') }
+      );
+    }
   }
 
   const xcto = get('x-content-type-options');
@@ -129,6 +285,17 @@ export function checkResponseHeaders(
       'Main document has no Referrer-Policy header, so full URLs (which can carry tokens or private paths) may leak to other sites in the Referer header.',
       'missing',
       'Send "Referrer-Policy: strict-origin-when-cross-origin" (or "no-referrer" if the app never needs referrers).'
+    );
+  }
+
+  if (owasp && referrer && /^(unsafe-url|no-referrer-when-downgrade)$/i.test(referrer.trim())) {
+    push(
+      'referrer-policy',
+      `Referrer-Policy is "${truncate(referrer, 60)}", which leaks full URLs cross-origin (OWASP baseline).`,
+      referrer,
+      'Send "Referrer-Policy: strict-origin-when-cross-origin" (or "no-referrer" / "same-origin").',
+      'security-header',
+      'weak-referrer-policy'
     );
   }
 
@@ -158,6 +325,114 @@ export function checkResponseHeaders(
         hsts || 'missing',
         'Send "Strict-Transport-Security: max-age=31536000; includeSubDomains" once every subdomain is https-ready (start with a small max-age while testing).'
       );
+    } else if (
+      owasp &&
+      (Number(maxAge[1]) < 31536000 || !/includesubdomains/i.test(hsts))
+    ) {
+      push(
+        'strict-transport-security',
+        `Strict-Transport-Security is "${truncate(hsts, 60)}": OWASP baseline wants max-age of at least 31536000 (one year) and includeSubDomains.`,
+        hsts,
+        'Send "Strict-Transport-Security: max-age=31536000; includeSubDomains" once every subdomain is https-ready.',
+        'security-header',
+        'weak-hsts'
+      );
+    }
+  }
+
+  // ---- permissions-policy -------------------------------------------
+  const permissionsPolicy = get('permissions-policy');
+  if (!permissionsPolicy) {
+    push(
+      'permissions-policy',
+      'Main document has no Permissions-Policy header, so powerful browser features (camera, microphone, geolocation, payment, usb) are governed only by browser defaults and any embedded frame can request them.',
+      'missing',
+      'Send a Permissions-Policy that turns off what the app does not use, e.g. "camera=(), microphone=(), geolocation=(), payment=(), usb=()" and allow a feature only for the origins that need it.',
+      'permissions-policy',
+      'missing'
+    );
+  } else {
+    const broad: string[] = [];
+    for (const directive of permissionsPolicy.split(',')) {
+      const match = /^\s*([a-z-]+)\s*=\s*(.+?)\s*$/i.exec(directive);
+      if (!match) continue;
+      const feature = match[1].toLowerCase();
+      if (!['camera', 'microphone', 'geolocation', 'payment', 'usb'].includes(feature)) continue;
+      const allowlist = match[2].replace(/[()"]/g, ' ').split(/\s+/).filter(Boolean);
+      if (allowlist.includes('*')) broad.push(feature);
+    }
+    if (broad.length) {
+      push(
+        'permissions-policy',
+        `Permissions-Policy grants ${broad.join(', ')} to every origin (*), including embedded third-party frames.`,
+        permissionsPolicy,
+        'Restrict each powerful feature to the origins that need it, e.g. "camera=(self), microphone=(), geolocation=(self), payment=(), usb=()". Never use * for camera/microphone/geolocation/payment/usb.',
+        'permissions-policy',
+        'broad',
+        { features: broad.join(', ') }
+      );
+    }
+  }
+
+  // ---- coop ----------------------------------------------------------
+  const coop = get('cross-origin-opener-policy');
+  const coopValue = (coop || '').trim().toLowerCase();
+  const coopOk = owasp
+    ? coopValue === 'same-origin'
+    : coopValue === 'same-origin' || coopValue === 'same-origin-allow-popups';
+  if (!coopOk) {
+    push(
+      'cross-origin-opener-policy',
+      coop
+        ? `Cross-Origin-Opener-Policy is "${truncate(coop, 60)}"${owasp && coopValue === 'same-origin-allow-popups' ? ' (OWASP baseline wants same-origin)' : ', which does not isolate this page from cross-origin openers (window.opener attacks / Spectre-class leaks)'}.`
+        : 'Main document has no Cross-Origin-Opener-Policy (COOP) header, so a cross-origin page that opens this one keeps a window reference to it.',
+      coop || 'missing',
+      'Send "Cross-Origin-Opener-Policy: same-origin" (use same-origin-allow-popups only if OAuth/payment popups must keep working, and know the trade-off).',
+      'coop',
+      coop ? 'weak' : 'missing'
+    );
+  }
+
+  // ---- corp ----------------------------------------------------------
+  const corp = get('cross-origin-resource-policy');
+  const corpValue = (corp || '').trim().toLowerCase();
+  if (corpValue !== 'same-origin' && corpValue !== 'same-site') {
+    push(
+      'cross-origin-resource-policy',
+      corp
+        ? `Cross-Origin-Resource-Policy is "${truncate(corp, 60)}", so other origins may embed this response as a subresource.`
+        : 'Main document has no Cross-Origin-Resource-Policy (CORP) header, so other origins may embed this response as a subresource (Spectre-class / data-leak surface).',
+      corp || 'missing',
+      'Send "Cross-Origin-Resource-Policy: same-origin" (or same-site if sibling subdomains must embed it).',
+      'corp',
+      corp ? 'weak' : 'missing'
+    );
+  }
+
+  // ---- cache-control on sensitive routes (opt-in) --------------------
+  const sensitiveRoutes = options.sensitiveRoutes || [];
+  if (sensitiveRoutes.length) {
+    let pathname = '';
+    try {
+      pathname = new URL(url).pathname;
+    } catch {
+      pathname = '';
+    }
+    const pattern = pathname ? matchesSensitiveRoute(pathname, sensitiveRoutes) : undefined;
+    if (pattern) {
+      const cacheControl = get('cache-control');
+      const directives = (cacheControl || '').toLowerCase().split(',').map((d) => d.trim());
+      if (!directives.includes('no-store')) {
+        push(
+          'cache-control',
+          `Sensitive route ${pathname} (matched "${pattern}") ${cacheControl ? `sends Cache-Control: ${truncate(cacheControl, 60)} without no-store` : 'sends no Cache-Control header'}, so browsers/shared caches may store this private response.`,
+          cacheControl || 'missing',
+          'Send "Cache-Control: no-store" on sensitive routes (account, admin, checkout, anything personal) so the response is never written to a cache.',
+          'cache-control',
+          cacheControl ? 'weak' : 'missing',
+          { route: pathname, pattern }
+        );
+      }
     }
   }
 
@@ -171,7 +446,11 @@ export function checkResponseHeaders(
  * cross-site requests. One finding per cookie, naming the missing
  * flags; the cookie VALUE is never read into a finding.
  */
-export function checkCookies(url: string, setCookieHeaders: string[]): RawFinding[] {
+export function checkCookies(
+  url: string,
+  setCookieHeaders: string[],
+  options: SecurityCheckOptions = {}
+): RawFinding[] {
   if (schemeOf(url) !== 'https') return [];
   const findings: RawFinding[] = [];
   for (const raw of setCookieHeaders) {
@@ -185,7 +464,13 @@ export function checkCookies(url: string, setCookieHeaders: string[]): RawFindin
     if (!attrs.has('secure')) missing.push('Secure');
     if (!attrs.has('httponly')) missing.push('HttpOnly');
     if (!attrs.has('samesite')) missing.push('SameSite');
-    if (missing.length === 0) continue;
+    const sameSiteNone = parts
+      .slice(1)
+      .some((p) => /^samesite\s*=\s*none$/i.test(p));
+    if (missing.length === 0 && !(options.profile === 'owasp-baseline' && sameSiteNone)) {
+      continue;
+    }
+    if (missing.length === 0 && sameSiteNone) missing.push('SameSite=Lax/Strict (found None)');
     findings.push({
       check: 'insecure-cookie',
       severity: 'warn',
@@ -199,6 +484,8 @@ export function checkCookies(url: string, setCookieHeaders: string[]): RawFindin
       measured: { cookie: name, missing: missing.join(', '), scheme: 'https' },
       fixHint:
         'Set the cookie with "Secure; HttpOnly; SameSite=Lax" (SameSite=Strict for sensitive session cookies). If this cookie must be readable by page script or sent cross-site on purpose, baseline this finding or turn insecure-cookie off in severityOverrides — and say why.',
+      confidence: 'high',
+      source: 'set-cookie',
     });
   }
   return findings;
@@ -354,6 +641,8 @@ export function securityProbe(options: SecurityProbeOptions): RawFinding[] {
           measured: { element: el.tagName.toLowerCase(), url: shortUrl(resolved.href), pageScheme },
           fixHint:
             'Serve the subresource over https (or same-origin relative URL) and update the reference. Protocol-relative // URLs inherit https and are fine.',
+          confidence: 'high',
+          source: 'rendered-dom',
           bbox: bboxOf(el),
         });
       }
@@ -403,6 +692,8 @@ export function securityProbe(options: SecurityProbeOptions): RawFinding[] {
       },
       fixHint:
         'Post the form to an https URL with method="post". Never put a password in a GET form. On a local http dev server this still errors for password forms — that is the point: the same markup ships to production.',
+      confidence: 'high',
+      source: 'rendered-dom',
       bbox: bboxOf(form),
     });
   }
@@ -425,6 +716,8 @@ export function securityProbe(options: SecurityProbeOptions): RawFinding[] {
         rel: el.getAttribute('rel') || 'missing',
       },
       fixHint: 'Add rel="noopener noreferrer" to target="_blank" links.',
+      confidence: 'high',
+      source: 'rendered-dom',
       bbox: bboxOf(el),
     });
   }
@@ -455,9 +748,127 @@ export function securityProbe(options: SecurityProbeOptions): RawFinding[] {
       measured: { element: el.tagName.toLowerCase(), problems: problems.join(', ') },
       fixHint:
         'Move the handler into a script file with addEventListener, and use a real URL (or a <button>) instead of a javascript: URL. Then the CSP can drop \'unsafe-inline\'.',
+      confidence: 'high',
+      source: 'rendered-dom',
+      bbox: bboxOf(el),
+    });
+  }
+
+  // ---- sri (warn): external script/stylesheet without integrity -----
+  let pageOrigin = '';
+  try {
+    pageOrigin = new URL(baseURI).origin;
+  } catch {
+    pageOrigin = location.origin;
+  }
+  for (const el of all) {
+    let raw: string | null = null;
+    if (el.tagName === 'SCRIPT') raw = el.getAttribute('src');
+    else if (el.tagName === 'LINK') {
+      const rel = (el.getAttribute('rel') || '').toLowerCase();
+      if (!/(^|\s)stylesheet(\s|$)/.test(rel)) continue;
+      raw = el.getAttribute('href');
+    } else continue;
+    if (!raw || !raw.trim()) continue;
+    const resolved = resolve(raw.trim());
+    if (!resolved || (resolved.protocol !== 'http:' && resolved.protocol !== 'https:')) continue;
+    if (resolved.origin === pageOrigin) continue;
+    const integrity = (el.getAttribute('integrity') || '').trim();
+    const validIntegrity = /^(sha256|sha384|sha512)-[A-Za-z0-9+/=]+(\s+(sha256|sha384|sha512)-[A-Za-z0-9+/=]+)*$/.test(
+      integrity
+    );
+    if (validIntegrity) continue;
+    push({
+      check: 'sri',
+      severity: 'warn',
+      selector: selectorFor(el),
+      message: integrity
+        ? `External <${el.tagName.toLowerCase()}> ${shortUrl(resolved.href)} has a malformed integrity attribute ("${integrity.slice(0, 60)}"), so the browser cannot verify it (Subresource Integrity).`
+        : `External <${el.tagName.toLowerCase()}> ${shortUrl(resolved.href)} loads without an integrity attribute, so a compromised or changed CDN file runs unchecked in this page (Subresource Integrity).`,
+      measured: {
+        element: el.tagName.toLowerCase(),
+        url: shortUrl(resolved.href),
+        origin: resolved.origin,
+        integrity: integrity ? 'malformed' : 'missing',
+      },
+      fixHint:
+        'Add integrity="sha384-…" (the hash of the exact file) and crossorigin="anonymous" to external script/stylesheet tags, or self-host the file. Update the hash whenever the file version changes.',
+      confidence: 'high',
+      source: 'rendered-dom',
       bbox: bboxOf(el),
     });
   }
 
   return findings;
+}
+
+/**
+ * External-resource inventory probe: every cross-origin subresource
+ * the rendered page loads (script, link, img, iframe, media, embed),
+ * with whether it carries SRI. Self-contained for page.evaluate.
+ * This is an inventory, not a finding — it answers "what third
+ * parties does this page depend on?" in the summary/evidence.
+ */
+export function externalResourcesProbe(options: {
+  ignoreSelectors: string[];
+}): ExternalResource[] {
+  const ignoreSelectors = (options.ignoreSelectors || []).filter((s) => {
+    try {
+      document.querySelector(s);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  const ignoreJoined = ignoreSelectors.join(',');
+  const resources: ExternalResource[] = [];
+  const seen = new Set<string>();
+  const ATTRS: Record<string, string> = {
+    SCRIPT: 'src',
+    LINK: 'href',
+    IMG: 'src',
+    IFRAME: 'src',
+    VIDEO: 'src',
+    AUDIO: 'src',
+    SOURCE: 'src',
+    EMBED: 'src',
+    OBJECT: 'data',
+    TRACK: 'src',
+  };
+  for (const el of Array.from(document.querySelectorAll('*'))) {
+    const attr = ATTRS[el.tagName];
+    if (!attr) continue;
+    if (el.tagName === 'LINK') {
+      const rel = (el.getAttribute('rel') || '').toLowerCase();
+      if (!/(stylesheet|icon|preload|modulepreload|manifest)/.test(rel)) continue;
+    }
+    if (ignoreJoined) {
+      try {
+        if (el.closest(ignoreJoined)) continue;
+      } catch {
+        /* ignore */
+      }
+    }
+    const raw = el.getAttribute(attr);
+    if (!raw || !raw.trim()) continue;
+    let resolved: URL;
+    try {
+      resolved = new URL(raw.trim(), document.baseURI);
+    } catch {
+      continue;
+    }
+    if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') continue;
+    if (resolved.origin === location.origin) continue;
+    const key = el.tagName + ' ' + resolved.href;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    resources.push({
+      element: el.tagName.toLowerCase(),
+      url: resolved.href.length > 300 ? resolved.href.slice(0, 300) + '…' : resolved.href,
+      origin: resolved.origin,
+      integrity: Boolean((el.getAttribute('integrity') || '').trim()),
+    });
+    if (resources.length >= 200) break;
+  }
+  return resources;
 }

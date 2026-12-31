@@ -91,7 +91,7 @@ test('engineInstallCommand names the exact install command per engine', () => {
 
 test('doctor reports all three engines with installed/ok/installCommand', async () => {
   const doctor = await mcpDoctor({});
-  assert.equal(doctor.version, '1.2.0');
+  assert.equal(doctor.version, '1.3.0');
   for (const engine of ['chromium', 'firefox', 'webkit']) {
     const info = doctor.engines[engine];
     assert.ok(info, `engines.${engine} present`);
@@ -346,14 +346,14 @@ test('action.yml exposes browser + storybook + max-stories inputs and installs t
   assert.match(actionYml, /playwright install --with-deps "\$SV_BROWSER"/);
 });
 
-test('version 1.2.0 and the new options are documented on README, docs and skill surfaces', async () => {
+test('version 1.3.0 and the new options are documented on README, docs and skill surfaces', async () => {
   const { stdout } = await runCli(['--help']);
   for (const flag of ['--browser', '--storybook', '--max-stories', 'doctor']) {
     assert.ok(stdout.includes(flag), `help mentions ${flag}`);
   }
   for (const file of ['README.md', 'docs/index.html', 'skills/shotverdict/SKILL.md']) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
-    assert.ok(text.includes('1.2.0'), `${file} mentions 1.2.0`);
+    assert.ok(text.includes('1.3.0'), `${file} mentions 1.3.0`);
     assert.ok(text.includes('--browser'), `${file} documents --browser`);
     assert.ok(text.includes('--storybook'), `${file} documents --storybook`);
     assert.ok(!/Chromium only/.test(text), `${file} has no stale Chromium-only claim`);

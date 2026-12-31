@@ -5,6 +5,28 @@ export type { ProxyInput, ProxySettings } from './proxy';
 export type Severity = 'error' | 'warn' | 'info';
 export type Theme = 'light' | 'dark';
 
+/** How sure ShotVerdict is that a finding is a real defect (not noise). */
+export type Confidence = 'high' | 'medium' | 'low';
+
+/**
+ * Passive-security severity profile (config `security.profile`, CLI
+ * `--security-profile`). Maps the security checks' severities:
+ * relaxed = headers info (HSTS off), balanced = defaults,
+ * strict = headers/cookies/SRI error, owasp-baseline = strict plus
+ * weak-value rules (CSP 'unsafe-inline', short HSTS, weak Referrer).
+ * Explicit `severityOverrides` always win over the profile.
+ */
+export type SecurityProfile = 'relaxed' | 'balanced' | 'strict' | 'owasp-baseline';
+export const SECURITY_PROFILES: SecurityProfile[] = [
+  'relaxed',
+  'balanced',
+  'strict',
+  'owasp-baseline',
+];
+
+/** SSRF guard for target URLs (CLI `--network-policy`). */
+export type NetworkPolicyName = 'public-only' | 'allow-private';
+
 /** Browser engine used to render pages (Playwright). Default "chromium". */
 export type BrowserEngine = 'chromium' | 'firefox' | 'webkit';
 export const BROWSER_ENGINES: BrowserEngine[] = ['chromium', 'firefox', 'webkit'];
@@ -64,6 +86,11 @@ export type CheckId =
   | 'unsafe-target-blank'
   | 'inline-script'
   | 'insecure-cookie'
+  | 'permissions-policy'
+  | 'coop'
+  | 'corp'
+  | 'sri'
+  | 'cache-control'
   | 'missing-label'
   | 'blank-image'
   | 'focus-visible';
@@ -90,6 +117,48 @@ export interface RawFinding {
   measured: Record<string, number | string>;
   fixHint: string;
   bbox?: BBox;
+  /**
+   * Confidence this is a real defect. Security findings always set it
+   * (header/DOM facts are `high`); the runner fills a default for the
+   * layout checks (`medium` for font-dependent tofu/line-clipping).
+   */
+  confidence?: Confidence;
+  /**
+   * Where the evidence came from: `response-header`, `set-cookie`,
+   * `rendered-dom`, `console`, `flutter-semantics`, `golden-image`…
+   */
+  source?: string;
+}
+
+/** One cross-origin subresource a route loads (external inventory). */
+export interface ExternalResource {
+  /** Element that loads it: script, link, img, iframe, video… */
+  element: string;
+  url: string;
+  origin: string;
+  /** True when the element carries an SRI `integrity` attribute. */
+  integrity: boolean;
+}
+
+/** External resources found on one route (once per route). */
+export interface RouteExternalResources {
+  route: string;
+  routeName?: string;
+  resources: ExternalResource[];
+}
+
+/**
+ * Per-finding ignore rule (config `ignore`). `check` is a check id or
+ * `*`; `selector` must match the finding selector exactly (or `*`);
+ * optional `route` is a substring/glob matched against the route URL.
+ * `reason` is required — an ignore without a written reason is a
+ * config error, so suppressions stay auditable.
+ */
+export interface IgnoreRule {
+  check: string;
+  selector: string;
+  reason: string;
+  route?: string;
 }
 
 /** A finding enriched by the runner with render context and evidence. */
@@ -133,6 +202,14 @@ export interface RenderResult {
 
 export interface RunResult {
   target: string;
+  /** Security profile the security severities were mapped with. */
+  securityProfile?: SecurityProfile;
+  /** True when only the security checks ran (--security-only). */
+  securityOnly?: boolean;
+  /** Effective SSRF network policy for target/subresource URLs. */
+  networkPolicy?: NetworkPolicyName;
+  /** Cross-origin subresources per route (external inventory). */
+  externalResources?: RouteExternalResources[];
   /**
    * Browser engine the renders ran in, or "flutter" when the renders
    * are Flutter golden screenshots + semantics (no browser involved).
@@ -154,6 +231,12 @@ export interface RunResult {
     /** Renders marked INCOMPLETE by the false-clean guard (not checked). */
     incomplete: number;
     byCheck: Record<string, number>;
+    /** Findings suppressed by config `ignore` rules (with reasons). */
+    ignored?: number;
+    /** Security-check findings only (subset of the totals above). */
+    security?: { errors: number; warnings: number; infos: number; total: number };
+    /** External (cross-origin) subresources inventoried across routes. */
+    externalResources?: { total: number; origins: number };
   };
 }
 
@@ -211,6 +294,35 @@ export interface ShotVerdictConfig {
   storybook?: string;
   /** Cap on stories checked in Storybook mode. Default 50. */
   maxStories?: number;
+  /**
+   * Passive web-security settings. `profile` maps security severities
+   * (default "balanced"); `sensitiveRoutes` lists route patterns
+   * (substring, or glob with `*`, matched against the URL path) whose
+   * responses must send `Cache-Control: no-store`.
+   */
+  security?: {
+    profile?: SecurityProfile;
+    sensitiveRoutes?: string[];
+  };
+  /** Run only the security checks, one render per route. */
+  securityOnly?: boolean;
+  /**
+   * SSRF guard. `allowPrivateAddresses: false` = public-only (block
+   * localhost/private/link-local targets); default true so local dev
+   * servers work. `allowedHosts`/`blockedHosts` take exact hosts or
+   * `*.suffix` wildcards. Cloud metadata hosts (169.254.169.254,
+   * metadata.google.internal) are always blocked unless listed in
+   * `allowedHosts`.
+   */
+  network?: {
+    allowPrivateAddresses?: boolean;
+    allowedHosts?: string[];
+    blockedHosts?: string[];
+  };
+  /** Same as network.allowPrivateAddresses, as a named policy. */
+  networkPolicy?: NetworkPolicyName;
+  /** Per-finding ignore rules; each needs a written `reason`. */
+  ignore?: IgnoreRule[];
 }
 
 export const DEFAULT_VIEWPORTS: Viewport[] = [
@@ -238,6 +350,11 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   'unsafe-target-blank': 'target=_blank without rel=noopener',
   'inline-script': 'Inline event handler or javascript: URL',
   'insecure-cookie': 'Cookie missing Secure/HttpOnly/SameSite',
+  'permissions-policy': 'Permissions-Policy missing or grants a powerful feature to every origin',
+  coop: 'Cross-Origin-Opener-Policy (COOP) missing or unsafe-none',
+  corp: 'Cross-Origin-Resource-Policy (CORP) missing or cross-origin',
+  sri: 'External script/stylesheet without Subresource Integrity (SRI)',
+  'cache-control': 'Sensitive route without Cache-Control: no-store',
   'missing-label': 'Tappable element has no label',
   'blank-image': 'Golden image is blank or near-blank',
   'focus-visible': 'No visible focus indicator',
