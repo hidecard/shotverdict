@@ -49,7 +49,7 @@ async function runCli(args, cwd) {
   try {
     const { stdout, stderr } = await execFileAsync(process.execPath, [cli, ...args], {
       cwd,
-      timeout: 120000,
+      timeout: 300000,
     });
     return { code: 0, stdout, stderr };
   } catch (err) {
@@ -447,7 +447,15 @@ test('CLI check --framework laravel without --start never auto-starts; plan prin
 
 test('CLI check --start starts, waits, checks, stops (generic start command)', async () => {
   const dir = tmpDir('shotverdict-start-');
-  const port = 18741;
+  // Ephemeral port: a fixed port collides with a leftover server
+  // from an earlier (timed-out) run, especially on Windows CI.
+  const port = await new Promise((resolve) => {
+    const probe = http.createServer();
+    probe.listen(0, '127.0.0.1', () => {
+      const chosen = probe.address().port;
+      probe.close(() => resolve(chosen));
+    });
+  });
   fs.writeFileSync(
     path.join(dir, 'server.js'),
     `const http=require('http');http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'SAMEORIGIN','Permissions-Policy':'camera=()','Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Resource-Policy':'same-origin'});res.end('<!DOCTYPE html><html><head><title>Started app</title><style>body{background:#fff;color:#111}@media (prefers-color-scheme:dark){body{background:#111;color:#f5f5f5}}</style></head><body><main><h1>Started by ShotVerdict</h1><p>'+'Real content here for checks. '.repeat(6)+'</p></main></body></html>')}).listen(${port},'127.0.0.1');`
@@ -471,8 +479,18 @@ test('CLI check --start starts, waits, checks, stops (generic start command)', a
   assert.equal(evidence.schemaVersion, '1.0');
   assert.equal(evidence.framework.startedByShotVerdict, true);
   assert.ok(!fs.existsSync(path.join(dir, 'shotverdict-report', 'screenshots')));
-  // App was stopped: the port no longer answers.
-  await assert.rejects(fetch(`http://127.0.0.1:${port}/`));
+  // App was stopped: the port no longer answers (retry briefly —
+  // Windows can lag closing the listening socket after taskkill).
+  let stillUp = true;
+  for (let i = 0; i < 50 && stillUp; i++) {
+    try {
+      await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(1000) });
+      await new Promise((r) => setTimeout(r, 200));
+    } catch {
+      stillUp = false;
+    }
+  }
+  assert.equal(stillUp, false, 'started app must be stopped (port closed)');
 });
 
 test('CLI --route adds routes; --workers validated; secret URL redacted in output', async () => {

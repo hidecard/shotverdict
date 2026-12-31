@@ -20,7 +20,7 @@ after(async () => {
 
 function runCli(args, cwd) {
   return new Promise((resolve) => {
-    execFile(process.execPath, [cli, ...args], { cwd: cwd || root, timeout: 120000 }, (err, stdout, stderr) => {
+    execFile(process.execPath, [cli, ...args], { cwd: cwd || root, timeout: 300000 }, (err, stdout, stderr) => {
       resolve({ code: err ? err.code : 0, stdout, stderr });
     });
   });

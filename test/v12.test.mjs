@@ -236,7 +236,7 @@ test('baseline fingerprints distinguish font-scale findings; old baselines still
 test('CLI: --font-scale in help, invalid value exits 2', async () => {
   const run = (args) =>
     new Promise((resolve) => {
-      execFile(process.execPath, [path.join(root, 'dist', 'cli.js'), ...args], (err, stdout, stderr) =>
+      execFile(process.execPath, [path.join(root, 'dist', 'cli.js'), ...args], { timeout: 300000 }, (err, stdout, stderr) =>
         resolve({ code: err ? err.code : 0, stdout, stderr })
       );
     });
@@ -283,11 +283,11 @@ test('GitHub Action: font-scale input declared and passed as --font-scale', () =
 
 test('version is 1.5.0 everywhere it is stamped', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.7.0');
+  assert.equal(pkg.version, '1.7.1');
   const version = await new Promise((resolve, reject) => {
-    execFile(process.execPath, [path.join(root, 'dist', 'cli.js'), '--version'], (err, stdout) =>
+    execFile(process.execPath, [path.join(root, 'dist', 'cli.js'), '--version'], { timeout: 300000 }, (err, stdout) =>
       err ? reject(err) : resolve(stdout.trim())
     );
   });
-  assert.equal(version, 'shotverdict 1.7.0');
+  assert.equal(version, 'shotverdict 1.7.1');
 });

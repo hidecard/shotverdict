@@ -33,7 +33,7 @@ after(async () => {
 
 function runCli(args, cwd) {
   return new Promise((resolve) => {
-    execFile(process.execPath, [cli, ...args], { cwd: cwd || root, timeout: 180000 }, (err, stdout, stderr) => {
+    execFile(process.execPath, [cli, ...args], { cwd: cwd || root, timeout: 300000 }, (err, stdout, stderr) => {
       resolve({ code: err ? err.code : 0, stdout, stderr });
     });
   });
@@ -91,7 +91,7 @@ test('engineInstallCommand names the exact install command per engine', () => {
 
 test('doctor reports all three engines with installed/ok/installCommand', async () => {
   const doctor = await mcpDoctor({});
-  assert.equal(doctor.version, '1.7.0');
+  assert.equal(doctor.version, '1.7.1');
   for (const engine of ['chromium', 'firefox', 'webkit']) {
     const info = doctor.engines[engine];
     assert.ok(info, `engines.${engine} present`);

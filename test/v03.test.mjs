@@ -33,7 +33,7 @@ function tempDir() {
 
 function runCli(args, cwd) {
   return new Promise((resolve) => {
-    execFile(process.execPath, [cli, ...args], { cwd: cwd || root, timeout: 120000 }, (err, stdout, stderr) => {
+    execFile(process.execPath, [cli, ...args], { cwd: cwd || root, timeout: 300000 }, (err, stdout, stderr) => {
       resolve({ code: err ? err.code : 0, stdout, stderr });
     });
   });
@@ -192,7 +192,7 @@ function assertValidSarif(sarif, findings) {
   assert.ok(Array.isArray(sarif.runs) && sarif.runs.length === 1);
   const run = sarif.runs[0];
   assert.equal(run.tool.driver.name, 'ShotVerdict');
-  assert.equal(run.tool.driver.version, '1.7.0');
+  assert.equal(run.tool.driver.version, '1.7.1');
   const rules = run.tool.driver.rules;
   assert.ok(Array.isArray(rules));
   const ruleIds = new Set(rules.map((r) => r.id));
@@ -275,7 +275,7 @@ function runMcp(messages, cwd) {
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
       reject(new Error(`MCP timed out. stdout=${out} stderr=${err}`));
-    }, 120000);
+    }, 300000);
     child.on('close', (code) => {
       clearTimeout(timer);
       const responses = out.split('\n').filter(Boolean).map((line) => JSON.parse(line));
@@ -317,7 +317,7 @@ test('MCP: initialize, tools/list, doctor, check against fixture, errors', async
   const init = byId.get(1).result;
   assert.equal(init.protocolVersion, '2024-11-05');
   assert.equal(init.serverInfo.name, 'shotverdict');
-  assert.equal(init.serverInfo.version, '1.7.0');
+  assert.equal(init.serverInfo.version, '1.7.1');
   assert.ok(init.capabilities.tools);
 
   const tools = byId.get(2).result.tools;
@@ -331,7 +331,7 @@ test('MCP: initialize, tools/list, doctor, check against fixture, errors', async
   assert.ok(tools[0].inputSchema.properties.expand);
 
   const doctor = byId.get(3).result.structuredContent;
-  assert.equal(doctor.version, '1.7.0');
+  assert.equal(doctor.version, '1.7.1');
   assert.match(doctor.node, /^v\d+/);
   assert.ok(doctor.playwright, 'playwright version reported');
   assert.equal(doctor.chromium.ok, true, JSON.stringify(doctor.chromium));
@@ -386,10 +386,10 @@ test('action.yml exposes baseline + sarif inputs and passes the CLI flags', () =
 
 test('version is 1.5.0 on every surface', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.7.0');
+  assert.equal(pkg.version, '1.7.1');
   const { code, stdout } = await runCli(['--version']);
   assert.equal(code, 0);
-  assert.match(stdout, /shotverdict 1\.7\.0/);
+  assert.match(stdout, /shotverdict 1\.7\.1/);
   const help = await runCli(['--help']);
   for (const flag of ['--baseline', '--write-baseline', '--sarif', '--proxy']) {
     assert.ok(help.stdout.includes(flag), `help mentions ${flag}`);

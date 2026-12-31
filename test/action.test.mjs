@@ -28,7 +28,7 @@ test('action.yml is a composite action with the documented inputs/outputs', () =
 
 test('every CLI flag the action passes exists in the CLI', async () => {
   const help = await new Promise((resolve, reject) => {
-    execFile(process.execPath, [path.join(root, 'dist', 'cli.js'), '--help'], (err, stdout) =>
+    execFile(process.execPath, [path.join(root, 'dist', 'cli.js'), '--help'], { timeout: 300000 }, (err, stdout) =>
       err ? reject(err) : resolve(stdout)
     );
   });
