@@ -31,10 +31,11 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v1.5.0</span>
+    <span class="ver">v1.6.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code</a>
       <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
     </nav>
     <div class="lang-toggle" role="group" aria-label="Language / ဘာသာစကား">
@@ -58,10 +59,13 @@
     <a href="#sarif">SARIF</a>
     <a href="#mcp">MCP server</a>
     <a href="#github-action">GitHub Action</a>
+    <a href="#plugins-vite">Plugins, Vite &amp; VS Code</a>
+    <a href="#mm-plugins-vite">Plugin များ၊ Vite နှင့် VS Code</a>
     <a href="#agent-skill">Agent workflow</a>
     <a href="#faq">FAQ &amp; limits</a>
     <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
     <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
   </nav>
   <nav class="mobile-nav" id="mobile-nav-mm" data-lang-panel="mm" lang="my" aria-label="စာတမ်းများ" hidden>
     <a href="#home">ပင်မစာမျက်နှာ</a>
@@ -82,6 +86,7 @@
     <a href="#faq">မေးလေ့ရှိသော မေးခွန်းများနှင့် ကန့်သတ်ချက်များ</a>
     <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
     <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
   </nav>
 </header>
 
@@ -103,6 +108,8 @@
       <a href="#sarif">SARIF</a>
       <a href="#mcp">MCP server</a>
       <a href="#github-action">GitHub Action</a>
+      <a href="#plugins-vite">Plugins, Vite &amp; VS Code</a>
+      <a href="#mm-plugins-vite">Plugin များ၊ Vite နှင့် VS Code</a>
       <a href="#agent-skill">Agent workflow</a>
       <a href="#faq">FAQ &amp; limits</a>
     </nav>
@@ -142,6 +149,7 @@ npx shotverdict check http://localhost:3000</code></pre>
       <a class="btn btn-primary" href="#getting-started">Get started</a>
       <a class="btn btn-ghost" href="#checks">See the 27 checks</a>
       <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a class="btn btn-ghost" href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code extension</a>
     </div>
     <div class="tiles">
       <div class="tile"><div class="num">27</div><div class="lbl">checks: overflow, clipping, contrast, tap targets, focus indicator, reduced motion, images, tofu glyphs, bidi-overflow, security headers, mixed content, insecure forms, Flutter labels and blank goldens — each finding with a suggestedFix</div></div>
@@ -153,8 +161,8 @@ npx shotverdict check http://localhost:3000</code></pre>
 
   <section id="problem">
     <div class="callout callout-tip">
-      <p class="callout-label">New in v1.5.0</p>
-      <p>A <a href="#check-reduced-motion"><code>reduced-motion</code> check</a> (<code>--reduced-motion</code> renders with <code>prefers-reduced-motion: reduce</code> emulated — 27 checks in total), a <strong>network inventory summary</strong> on every web run (request counts by type and domain, first- vs third-party, status classes, failed requests), and a <a href="https://github.com/hidecard/shotverdict/tree/main/examples/nextjs"><strong>Next.js example</strong></a> (<code>examples/nextjs/</code>: config, CI workflow, security-header snippet).</p>
+      <p class="callout-label">New in v1.6.0</p>
+      <p>A <a href="#plugins-vite"><strong>custom-check plugin API</strong></a> (<code>plugins: [{ name, check }]</code> in a JavaScript config, the JS API, or the Vite plugin — findings flow through severity overrides, ignore rules, baseline, SARIF and the report; a throwing plugin marks the render INCOMPLETE, never clean), a <a href="#plugins-vite"><strong>Vite plugin</strong></a> (<code>shotverdict/vite</code>: checks the production build via Vite preview after <code>vite build</code> and fails the build on findings), and a <strong>VS Code extension</strong> on the Marketplace (<a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">ArkarYan.shotverdict</a>: Run on URL, findings tree from <code>evidence.json</code>, Open Report). 27 built-in checks in total, plus your own.</p>
     </div>
     <h2>The problem</h2>
     <p>AI coding tools are fast, but they usually check their work with <strong>one screenshot</strong> — desktop size, light mode. The page looks fine in that screenshot. Then a real user opens it on a phone, in dark mode, in another language — and it breaks.</p>
@@ -933,7 +941,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.5.0
+      - uses: hidecard/shotverdict@v1.6.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -948,7 +956,7 @@ jobs:
     <p><strong>The idea:</strong> send ShotVerdict findings to GitHub code scanning, so they appear in the Security tab next to your other scanning results.</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>This writes <strong>SARIF 2.1.0</strong>: one rule per check type, one result per finding, with viewport/theme/selector/measured values in <code>properties</code> and a stable fingerprint for deduplication. Baselined findings are included as suppressed, not dropped. In GitHub Actions, upload it like this:</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.5.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.6.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1029,7 +1037,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.5.0
+      - uses: hidecard/shotverdict@v1.6.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1079,6 +1087,65 @@ jobs:
         <tr><td><code>third-party-requests</code></td><td>Third-party (cross-origin) requests in the network inventory</td></tr>
       </tbody>
     </table></div>
+  </section>
+
+  <section id="plugins-vite">
+    <h2>Custom checks (plugins), Vite &amp; VS Code</h2>
+    <p><strong>New in v1.6.0.</strong> Your own checks, next to the 27 built-ins. A plugin is <code>{ name, check }</code>: <code>name</code> becomes the check id everywhere (findings, <code>severityOverrides</code>, <code>ignore</code> rules, baseline, SARIF, report), and <code>check(ctx)</code> runs once per render with the loaded Playwright page. Plugins are functions, so they live in a <strong>JavaScript config</strong> (<code>shotverdict.config.cjs</code> — picked up by the CLI and MCP server when no <code>shotverdict.config.json</code> exists; the JSON config wins when both are present), in the JS API (<code>runChecks({ plugins })</code>), or in the Vite plugin options. Putting <code>plugins</code> in the JSON config is a config error that says exactly that.</p>
+    <pre data-lang="js"><code>// shotverdict.config.cjs
+module.exports = {
+  baseUrl: 'http://localhost:3000',
+  routes: ['/', '/pricing'],
+  plugins: [
+    {
+      name: 'no-lorem-ipsum',        // check id; must not collide with a built-in
+      label: 'Placeholder copy',     // optional, shown in report/SARIF
+      description: 'Placeholder lorem ipsum copy must not ship.',
+      severity: 'error',             // optional default severity (else "warn")
+      async check(ctx) {
+        // ctx: { page (Playwright), route, url, routeName?, viewport,
+        //        theme, expansionPercent?, fontScale?, scenario?,
+        //        stressScript?, ignoreSelectors }
+        const hits = await ctx.page.evaluate(() =&gt;
+          [...document.querySelectorAll('p, h1, h2')]
+            .filter((el) =&gt; /lorem ipsum/i.test(el.textContent || ''))
+            .map((el) =&gt; el.tagName.toLowerCase())
+        );
+        return hits.map((selector) =&gt; ({
+          selector,
+          message: 'Placeholder lorem ipsum copy is still on the page.',
+          measured: { viewport: ctx.viewport.name },
+          fixHint: 'Replace it with real copy before shipping.',
+          // severity?, confidence?, suggestedFix?, bbox? also accepted
+        }));
+      },
+    },
+  ],
+};</code></pre>
+    <ul>
+      <li>Return nothing, one finding, or an array. <code>message</code> is required; <code>selector</code> defaults to <code>document</code>, severity to the plugin default. At most 100 findings per plugin per render (the excess is reported as one truncation finding, never silently dropped).</li>
+      <li>Plugins run on every render (route × viewport × theme, plus scenario / expansion / font-scale / script-stress renders; reduced-motion renders are the exception). Gate on <code>ctx.viewport</code>, <code>ctx.theme</code>, <code>ctx.scenario</code>… when a check should run less often.</li>
+      <li>Plugin findings are first-class: <code>severityOverrides: { "no-lorem-ipsum": "off" }</code>, per-finding <code>ignore</code> rules with a reason, baseline fingerprints, SARIF rules (tagged <code>custom-check</code>), annotated screenshot crops when the selector matches, and <code>plugin: "no-lorem-ipsum"</code> + <code>source: "plugin:no-lorem-ipsum"</code> in <code>evidence.json</code> (the run's <code>plugins</code> list carries name/label too). MCP <code>shotverdict_suggest_fix</code> returns a custom finding's own fix.</li>
+      <li>A plugin that throws, or returns a malformed finding, marks that render <strong>INCOMPLETE</strong> (exit 2): the check did not run, so the page is not reported clean. Built-in findings from that render are still reported.</li>
+      <li>A JavaScript config is executed, like <code>vite.config.js</code> — only load configs you trust. <code>shotverdict flutter</code> ignores <code>plugins</code> (web checks only).</li>
+    </ul>
+    <h3>Vite plugin: <code>shotverdict/vite</code></h3>
+    <p>Run ShotVerdict after every production build:</p>
+    <pre data-lang="ts"><code>// vite.config.ts
+import { defineConfig } from 'vite';
+import shotverdict from 'shotverdict/vite';
+
+export default defineConfig({
+  plugins: [
+    shotverdict({
+      routes: ['/', '/pricing'],
+      failOn: 'error', // default; 'warn', or 'never' = report only
+    }),
+  ],
+});</code></pre>
+    <p>After the bundle is written (<code>closeBundle</code>, build only — never in <code>vite dev</code>), the plugin serves the build output with Vite's own preview server, checks it (phone + desktop, light + dark by default), writes <code>shotverdict-report/</code> (report.html, evidence.json, screenshots), prints the summary, and <strong>fails the build</strong> on findings at/above <code>failOn</code> — or on any INCOMPLETE / failed-to-load render, even with <code>failOn: 'never'</code>, because a check that did not run must not pass. Options mirror <code>runChecks</code>: <code>viewports</code>, <code>themes</code>, <code>expandPercent</code>, <code>fontScale</code>, <code>scenarios</code>, <code>stressScripts</code>, <code>reducedMotion</code>, <code>securityProfile</code>, <code>plugins</code> (custom checks), <code>outputDir</code>, <code>screenshots</code>, <code>enabled</code> (e.g. gate by env), <code>onResult</code>. Pass <code>url</code> to check an already-running server instead of starting preview; <code>port</code>/<code>host</code> override the preview server (defaults from your Vite <code>preview</code> config). Vite is an optional peer dependency — the main entry point never loads it. Copy-ready example: <code>examples/vite.config.example.ts</code>.</p>
+    <h3>VS Code extension</h3>
+    <p>Install it from the VS Code Marketplace: <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict</a> (publisher <code>ArkarYan</code>, extension <code>ArkarYan.shotverdict</code>). It adds <strong>ShotVerdict: Run on URL</strong>, a Findings tree grouped by route from <code>evidence.json</code> (auto-refreshing when the file changes, INCOMPLETE renders first), finding details with measured values and suggested fixes, and <strong>Open Report</strong> for the annotated <code>report.html</code>. It shells out to the CLI (<code>npx shotverdict</code> by default; command/args/output dir are settings), so config files, scenarios and custom-check plugins in your workspace apply exactly as on the command line.</p>
   </section>
 
   <section id="agent-skill">
@@ -1181,7 +1248,7 @@ jobs:
     </details>
     <details>
       <summary>What is on the roadmap?</summary>
-      <p>V0.2 (complex-script checks, text expansion, GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy support, false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit renders, Storybook mode), V1.0 (Flutter goldens + semantics), V1.1 (web security checks), V1.2 (focus-visible check, font-scale renders, baseline-in-CI example, clean Thai/Khmer fixture contributed by @itshussainsprojects in PR #5) and V1.3 (passive security QA: profiles relaxed/balanced/strict/owasp-baseline, permissions-policy/coop/corp/sri/cache-control, --security-only + external inventory, per-finding ignore with required reason, confidence/source, SSRF network policy, init command, config JSON schema) and V1.4 (auto-fix <code>suggestedFix</code>, interactive scenarios, <code>--stress-scripts</code> + <code>bidi-overflow</code>, MCP suggest-fix/security-summary/diff-baseline, third-party risk score, Action job-summary tables; 26 checks) and V1.5 (reduced-motion check <code>--reduced-motion</code>, network inventory summary by type/domain/third-party, Next.js example in <code>examples/nextjs/</code>; 27 checks) are done.</p>
+      <p>V0.2 (complex-script checks, text expansion, GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy support, false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit renders, Storybook mode), V1.0 (Flutter goldens + semantics), V1.1 (web security checks), V1.2 (focus-visible check, font-scale renders, baseline-in-CI example, clean Thai/Khmer fixture contributed by @itshussainsprojects in PR #5) and V1.3 (passive security QA: profiles relaxed/balanced/strict/owasp-baseline, permissions-policy/coop/corp/sri/cache-control, --security-only + external inventory, per-finding ignore with required reason, confidence/source, SSRF network policy, init command, config JSON schema) and V1.4 (auto-fix <code>suggestedFix</code>, interactive scenarios, <code>--stress-scripts</code> + <code>bidi-overflow</code>, MCP suggest-fix/security-summary/diff-baseline, third-party risk score, Action job-summary tables; 26 checks) V1.5 (reduced-motion check <code>--reduced-motion</code>, network inventory summary by type/domain/third-party, Next.js example in <code>examples/nextjs/</code>; 27 checks) and V1.6 (custom-check plugin API, Vite plugin <code>shotverdict/vite</code>, VS Code extension on the <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">Marketplace</a>) are done.</p>
     </details>
 
     <h3>Development</h3>
@@ -1206,6 +1273,7 @@ npx shotverdict check http://localhost:3000</code></pre>
       <a class="btn btn-primary" href="#getting-started">စတင်အသုံးပြုရန်</a>
       <a class="btn btn-ghost" href="#checks">စစ်ဆေးမှု ၂၇ မျိုးကို ကြည့်ရန်</a>
       <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a class="btn btn-ghost" href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code extension</a>
     </div>
     <div class="tiles">
       <div class="tile"><div class="num">27</div><div class="lbl">စစ်ဆေးမှု — overflow, clipping, contrast, tap target, focus အမှတ်အသား, reduced motion, ပုံများ, tofu အကွက်, bidi-overflow, လုံခြုံရေး header များ, mixed content, မလုံခြုံသော form များ, Flutter label နှင့် blank golden စသည်တို့ — တွေ့ရှိချက်တိုင်းတွင် suggestedFix ပါဝင်သည်</div></div>
@@ -1217,8 +1285,8 @@ npx shotverdict check http://localhost:3000</code></pre>
 
   <section id="mm-problem">
     <div class="callout callout-tip">
-      <p class="callout-label">v1.5.0 အသစ်များ</p>
-      <p><a href="#check-reduced-motion"><code>reduced-motion</code> စစ်ဆေးမှု</a> (<code>--reduced-motion</code> render များတွင် <code>prefers-reduced-motion: reduce</code> ကို အတုယူစမ်းခြင်း — စုစုပေါင်း စစ်ဆေးမှု ၂၇ မျိုး)၊ web run တိုင်းတွင် <strong>network inventory အကျဉ်းချုပ်</strong> (အမျိုးအစားနှင့် domain အလိုက် request အရေအတွက်၊ first-party နှင့် third-party ခွဲခြားမှု၊ status အတန်းများ၊ မအောင်မြင်သော request များ) နှင့် <a href="https://github.com/hidecard/shotverdict/tree/main/examples/nextjs"><strong>Next.js ဥပမာ</strong></a> (<code>examples/nextjs/</code> — config, CI workflow, security-header နမူနာ) ပါဝင်လာပါတယ်။</p>
+      <p class="callout-label">v1.6.0 အသစ်များ</p>
+      <p><a href="#mm-plugins-vite"><strong>Custom-check plugin API</strong></a> (JavaScript config၊ JS API ဒါမှမဟုတ် Vite plugin ထဲမှာ <code>plugins: [{ name, check }]</code> — တွေ့ရှိချက်တွေက severity override၊ ignore rule၊ baseline၊ SARIF နဲ့ report ထဲကို စီးဝင်ပါတယ်၊ plugin က error တက်ရင် render ကို INCOMPLETE လို့ အမှတ်အသားပြုပြီး သန့်ရှင်းတယ်လို့ ဘယ်တော့မှ မပြောပါ)၊ <a href="#mm-plugins-vite"><strong>Vite plugin</strong></a> (<code>shotverdict/vite</code> — <code>vite build</code> ပြီးရင် production build ကို Vite preview နဲ့ စစ်ဆေးပြီး တွေ့ရှိချက်ရှိရင် build ကို fail လုပ်ပါတယ်) နှင့် Marketplace ပေါ်က <strong>VS Code extension</strong> (<a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">ArkarYan.shotverdict</a> — Run on URL၊ <code>evidence.json</code> ကနေ findings tree၊ Open Report) ပါဝင်လာပါတယ်။ Built-in စစ်ဆေးမှု စုစုပေါင်း ၂၇ မျိုး၊ အဲဒါအပြင် ကိုယ်ပိုင် စစ်ဆေးမှုတွေပါ ထည့်နိုင်ပါတယ်။</p>
     </div>
     <h2>ပြဿနာ</h2>
     <p>AI coding tool တွေက မြန်ပါတယ်။ ဒါပေမဲ့ သူတို့အလုပ်ကို စစ်ဆေးတဲ့အခါ ပုံမှန်အားဖြင့် <strong>screenshot တစ်ပုံတည်း</strong> — desktop အရွယ်အစား၊ light mode — နဲ့ပဲ စစ်ပါတယ်။ အဲဒီ screenshot ထဲမှာ စာမျက်နှာက အဆင်ပြေနေပါတယ်။ ပြီးတော့ တကယ့် user က ဖုန်းနဲ့၊ dark mode နဲ့၊ တခြားဘာသာစကားနဲ့ ဖွင့်လိုက်တဲ့အခါ ပျက်နေပါတော့တယ်။</p>
@@ -1951,7 +2019,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.5.0
+      - uses: hidecard/shotverdict@v1.6.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # တွေ့ရှိချက်အသစ်တွေပဲ fail
@@ -1967,7 +2035,7 @@ jobs:
     <p><strong>အယူအဆ —</strong> ShotVerdict တွေ့ရှိချက်တွေကို GitHub code scanning ဆီ ပို့ပါ။ ဒါဆို သင့် တခြား scanning ရလဒ်တွေနဲ့အတူ Security tab မှာ ပေါ်လာပါမယ်။</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>ဒါက <strong>SARIF 2.1.0</strong> ကို ရေးပါတယ် — စစ်ဆေးမှုအမျိုးအစားတိုင်းအတွက် rule တစ်ခု၊ တွေ့ရှိချက်တိုင်းအတွက် ရလဒ်တစ်ခု၊ viewport/theme/selector/တိုင်းတာထားသော တန်ဖိုးများ <code>properties</code> ထဲမှာ၊ ထပ်နေတာတွေ ဖယ်ဖို့ တည်ငြိမ်တဲ့ fingerprint နဲ့အတူပါ။ Baseline ထဲက တွေ့ရှိချက်တွေကို ချန်မထားဘဲ suppressed အဖြစ် ထည့်ထားပါတယ်။ GitHub Actions မှာ ဒီလို upload လုပ်ပါ —</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.5.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.6.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -2043,7 +2111,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.5.0
+      - uses: hidecard/shotverdict@v1.6.0
         with:
           url: http://localhost:3000
           expand: '40'        # ရွေးချယ်နိုင် — စာ 40% ပိုရှည်တာကိုပါ စစ်ပါ
@@ -2088,8 +2156,68 @@ jobs:
     </table></div>
   </section>
 
+  <section id="mm-plugins-vite">
+    <h2>Custom check (plugin) များ၊ Vite နှင့် VS Code</h2>
+    <p><strong>v1.6.0 အသစ်များ။</strong> Built-in စစ်ဆေးမှု ၂၇ မျိုးဘေးမှာ ကိုယ်ပိုင် စစ်ဆေးမှုတွေ ထည့်နိုင်ပါပြီ။ Plugin တစ်ခုက <code>{ name, check }</code> ပုံစံပါ — <code>name</code> က နေရာတိုင်းမှာ check id ဖြစ်သွားပြီး (တွေ့ရှိချက်များ၊ <code>severityOverrides</code>၊ <code>ignore</code> rule များ၊ baseline၊ SARIF၊ report)၊ <code>check(ctx)</code> က load ပြီးသား Playwright စာမျက်နှာနဲ့အတူ render တစ်ခုချင်းစီမှာ တစ်ကြိမ် run ပါတယ်။ Plugin တွေက function တွေ ဖြစ်လို့ <strong>JavaScript config</strong> (<code>shotverdict.config.cjs</code> — <code>shotverdict.config.json</code> မရှိရင် CLI နဲ့ MCP server က ကောက်ယူပါတယ်၊ နှစ်ခုစလုံး ရှိရင် JSON config က အနိုင်ရပါတယ်)၊ JS API (<code>runChecks({ plugins })</code>) ဒါမှမဟုတ် Vite plugin option တွေထဲမှာ နေရပါတယ်။ <code>plugins</code> ကို JSON config ထဲ ထည့်ရင် အဲဒါကိုပဲ ရှင်းပြတဲ့ config error တက်ပါတယ်။</p>
+    <pre data-lang="js"><code>// shotverdict.config.cjs
+module.exports = {
+  baseUrl: 'http://localhost:3000',
+  routes: ['/', '/pricing'],
+  plugins: [
+    {
+      name: 'no-lorem-ipsum',        // check id; built-in နဲ့ မတိုက်ရပါ
+      label: 'Placeholder copy',     // ရွေးချယ်နိုင်၊ report/SARIF မှာ ပြပါတယ်
+      description: 'Placeholder lorem ipsum copy must not ship.',
+      severity: 'error',             // ရွေးချယ်နိုင်၊ ပုံမှန် ပြင်းထန်မှုအဆင့် (မထည့်ရင် "warn")
+      async check(ctx) {
+        // ctx: { page (Playwright), route, url, routeName?, viewport,
+        //        theme, expansionPercent?, fontScale?, scenario?,
+        //        stressScript?, ignoreSelectors }
+        const hits = await ctx.page.evaluate(() =&gt;
+          [...document.querySelectorAll('p, h1, h2')]
+            .filter((el) =&gt; /lorem ipsum/i.test(el.textContent || ''))
+            .map((el) =&gt; el.tagName.toLowerCase())
+        );
+        return hits.map((selector) =&gt; ({
+          selector,
+          message: 'Placeholder lorem ipsum copy is still on the page.',
+          measured: { viewport: ctx.viewport.name },
+          fixHint: 'Replace it with real copy before shipping.',
+          // severity?, confidence?, suggestedFix?, bbox? လည်း လက်ခံပါတယ်
+        }));
+      },
+    },
+  ],
+};</code></pre>
+    <ul>
+      <li>ဘာမှ မပြန်တာ၊ တွေ့ရှိချက် တစ်ခု၊ ဒါမှမဟုတ် array တစ်ခု ပြန်နိုင်ပါတယ်။ <code>message</code> က လိုအပ်ပါတယ်၊ <code>selector</code> က ပုံမှန်အားဖြင့် <code>document</code>၊ ပြင်းထန်မှုအဆင့်က plugin ရဲ့ ပုံမှန်အဆင့်ပါ။ Render တစ်ခုမှာ plugin တစ်ခုက တွေ့ရှိချက် အများဆုံး ၁၀၀ အထိပဲ ပြန်နိုင်ပါတယ် (ပိုနေတာကို truncation တွေ့ရှိချက် တစ်ခုအဖြစ် အစီရင်ခံပြီး တိတ်တဆိတ် ဘယ်တော့မှ မချပါ)။</li>
+      <li>Plugin တွေက render တိုင်းမှာ run ပါတယ် (route × viewport × theme၊ အဲဒါအပြင် scenario / expansion / font-scale / script-stress render များ၊ reduced-motion render တွေကတော့ ခြွင်းချက်ပါ)။ စစ်ဆေးမှုတစ်ခုကို ပိုနည်းနည်း run စေချင်ရင် <code>ctx.viewport</code>၊ <code>ctx.theme</code>၊ <code>ctx.scenario</code> စတာတွေနဲ့ ကန့်သတ်ပါ။</li>
+      <li>Plugin တွေ့ရှိချက်တွေက first-class ပါ — <code>severityOverrides: { "no-lorem-ipsum": "off" }</code>၊ အကြောင်းပြချက်ပါတဲ့ တွေ့ရှိချက်တစ်ခုချင်း <code>ignore</code> rule များ၊ baseline fingerprint များ၊ SARIF rule များ (<code>custom-check</code> tag တပ်ထားပါတယ်)၊ selector ကိုက်ရင် အမှတ်အသားပြထားတဲ့ screenshot crop များ၊ ပြီးတော့ <code>evidence.json</code> ထဲမှာ <code>plugin: "no-lorem-ipsum"</code> + <code>source: "plugin:no-lorem-ipsum"</code> (run ရဲ့ <code>plugins</code> စာရင်းမှာ name/label လည်း ပါပါတယ်)။ MCP <code>shotverdict_suggest_fix</code> က custom တွေ့ရှိချက်ရဲ့ ကိုယ်ပိုင် ပြင်ဆင်ချက်ကို ပြန်ပေးပါတယ်။</li>
+      <li>Plugin က error တက်ရင် ဒါမှမဟုတ် ပုံစံမမှန်တဲ့ တွေ့ရှိချက် ပြန်ရင် အဲဒီ render ကို <strong>INCOMPLETE</strong> (exit 2) လို့ အမှတ်အသားပြုပါတယ် — စစ်ဆေးမှု မ run လိုက်ရလို့ စာမျက်နှာကို သန့်ရှင်းတယ်လို့ အစီရင်မခံပါ။ အဲဒီ render က built-in တွေ့ရှိချက်တွေကိုတော့ ဆက်ပြီး အစီရင်ခံပါတယ်။</li>
+      <li>JavaScript config ကို <code>vite.config.js</code> လိုပဲ execute လုပ်ပါတယ် — ယုံကြည်ရတဲ့ config တွေကိုပဲ load လုပ်ပါ။ <code>shotverdict flutter</code> က <code>plugins</code> ကို လျစ်လျူရှုပါတယ် (web စစ်ဆေးမှုအတွက်ပဲပါ)။</li>
+    </ul>
+    <h3>Vite plugin — <code>shotverdict/vite</code></h3>
+    <p>Production build တိုင်းပြီးရင် ShotVerdict ကို run ပါ —</p>
+    <pre data-lang="ts"><code>// vite.config.ts
+import { defineConfig } from 'vite';
+import shotverdict from 'shotverdict/vite';
+
+export default defineConfig({
+  plugins: [
+    shotverdict({
+      routes: ['/', '/pricing'],
+      failOn: 'error', // ပုံမှန်၊ 'warn' ဒါမှမဟုတ် 'never' = အစီရင်ခံရုံပဲ
+    }),
+  ],
+});</code></pre>
+    <p>Bundle ရေးပြီးရင် (<code>closeBundle</code>၊ build မှာပဲ — <code>vite dev</code> မှာ ဘယ်တော့မှ မဟုတ်ပါ) plugin က build output ကို Vite ရဲ့ ကိုယ်ပိုင် preview server နဲ့ serve လုပ်ပြီး စစ်ဆေးကာ (ပုံမှန်အားဖြင့် ဖုန်း + desktop၊ light + dark) <code>shotverdict-report/</code> (report.html၊ evidence.json၊ screenshot များ) ရေးပြီး အကျဉ်းချုပ် print ထုတ်ကာ <code>failOn</code> အဆင့်နှင့် အထက် တွေ့ရှိချက်ရှိရင် <strong>build ကို fail လုပ်ပါတယ်</strong> — INCOMPLETE / load မရတဲ့ render ရှိရင်လည်း <code>failOn: 'never'</code> နဲ့တောင် fail ပါတယ်၊ မ run လိုက်ရတဲ့ စစ်ဆေးမှုက အောင်သွားလို့ မရလို့ပါ။ Option တွေက <code>runChecks</code> နဲ့ အတူတူပါပဲ — <code>viewports</code>၊ <code>themes</code>၊ <code>expandPercent</code>၊ <code>fontScale</code>၊ <code>scenarios</code>၊ <code>stressScripts</code>၊ <code>reducedMotion</code>၊ <code>securityProfile</code>၊ <code>plugins</code> (custom check များ)၊ <code>outputDir</code>၊ <code>screenshots</code>၊ <code>enabled</code> (ဥပမာ env နဲ့ ကန့်သတ်ရန်)၊ <code>onResult</code>။ Preview မစဘဲ run နေပြီးသား server ကို စစ်ဖို့ <code>url</code> ပေးပါ၊ <code>port</code>/<code>host</code> က preview server ကို override လုပ်ပါတယ် (ပုံမှန်တန်ဖိုးတွေက သင့် Vite <code>preview</code> config က လာပါတယ်)။ Vite က optional peer dependency ပါ — main entry point က သူ့ကို ဘယ်တော့မှ load မလုပ်ပါ။ Copy လုပ်ဖို့ အသင့်ဥပမာ — <code>examples/vite.config.example.ts</code>။</p>
+    <h3>VS Code extension</h3>
+    <p>VS Code Marketplace ကနေ install လုပ်ပါ — <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict</a> (publisher <code>ArkarYan</code>၊ extension <code>ArkarYan.shotverdict</code>)။ <strong>ShotVerdict: Run on URL</strong>၊ <code>evidence.json</code> ကနေ route အလိုက် အုပ်စုခွဲထားတဲ့ Findings tree (ဖိုင် ပြောင်းရင် အလိုအလျောက် refresh ဖြစ်ပြီး INCOMPLETE render တွေ အရင်ဆုံးပါ)၊ တိုင်းတာထားတဲ့ တန်ဖိုးတွေနဲ့ အကြံပြုပြင်ဆင်ချက်တွေ ပါတဲ့ တွေ့ရှိချက် အသေးစိတ်များ၊ အမှတ်အသားပြထားတဲ့ <code>report.html</code> အတွက် <strong>Open Report</strong> တို့ ပါဝင်ပါတယ်။ CLI ကို shell out လုပ်တာပါ (ပုံမှန်အားဖြင့် <code>npx shotverdict</code>၊ command/args/output dir က setting တွေပါ)၊ ဒါကြောင့် သင့် workspace ထဲက config ဖိုင်တွေ၊ scenario တွေနဲ့ custom-check plugin တွေက command line မှာလိုပဲ အတိအကျ အလုပ်လုပ်ပါတယ်။</p>
+  </section>
+
   <section id="mm-agent-skill">
     <h2>Agent workflow (မြန်မာ)</h2>
+    <p><strong>v1.6.0 အသစ်များ —</strong> custom-check plugin API (<code>plugins: [{ name, check }]</code> — JavaScript config၊ JS API၊ Vite plugin; plugin error တက်ရင် INCOMPLETE)၊ Vite plugin (<code>shotverdict/vite</code> — build ပြီးရင် စစ်ဆေးပြီး တွေ့ရှိချက်ရှိရင် build fail) နှင့် VS Code extension (<a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">Marketplace: ArkarYan.shotverdict</a>) ပါဝင်လာပါတယ်။</p>
     <p><strong>v1.5.0 အသစ်များ —</strong> <code>reduced-motion</code> စစ်ဆေးမှု (<code>--reduced-motion</code> render များတွင် <code>prefers-reduced-motion: reduce</code> ကို အတုယူစမ်းပြီး ဆက်ဖြစ်နေတဲ့ animation/transition/smooth scrolling တွေကို ဖော်ပြခြင်း — စုစုပေါင်း စစ်ဆေးမှု ၂၇ မျိုး)၊ network inventory အကျဉ်းချုပ် (အမျိုးအစားနှင့် domain အလိုက် request အရေအတွက်၊ first-party နှင့် third-party၊ status အတန်းများ၊ မအောင်မြင်သော request များ — terminal/report/evidence/Action summary မှာ) နှင့် Next.js ဥပမာ (<code>examples/nextjs/</code> — config, workflow, README) ပါဝင်လာပါတယ်။</p>
     <p><strong>v1.4.0 အသစ်များ —</strong> တွေ့ရှိချက်တိုင်းတွင် <code>suggestedFix {css?, diff?, note?}</code> (တိုင်းတာထားတဲ့ တန်ဖိုးများမှ စတင်ပြင်ဆင်ချက်)၊ config <code>scenarios</code> (click/hover/fill action များကို route/story တိုင်းတွင် အမည်တပ် render အပိုများဖြင့် စမ်းသပ်ခြင်း)၊ <code>--stress-scripts</code> (Arabic-RTL + Devanagari နမူနာစာ render များ) နှင့် <code>bidi-overflow</code> စစ်ဆေးမှုအသစ် (စုစုပေါင်း ၂၆ မျိုး)၊ MCP tool အသစ်များ <code>shotverdict_suggest_fix</code> / <code>shotverdict_security_summary</code> / <code>shotverdict_diff_baseline</code>၊ security summary ထဲက third-party risk score (0–100၊ formula မှတ်တမ်းတင်ထားပြီး security အဆင့်သတ်မှတ်ချက် မဟုတ်ပါ) နှင့် GitHub Action job summary ဇယားများ ပါဝင်လာပါတယ်။</p>
     <p><strong>အယူအဆ —</strong> သင့် coding agent ကို “ShotVerdict မအောင်မချင်း UI အလုပ် ပြီးပြီလို့ ဘယ်တော့မှ မပြောနဲ့” ဆိုတဲ့ စည်းကမ်း သင်ပေးပါ။ Repo မှာ Claude Code / Codex / Cursor ပုံစံ agent များအတွက် <code>skills/shotverdict/SKILL.md</code> ပါဝင်ပါတယ်။ npm package ထဲမှာလည်း <code>skills/</code> အောက်မှာ ပါဝင်ပါတယ်။ MCP ထောက်ပံ့တဲ့ agent တွေက <code>shotverdict_check</code> tool ကို အစား ခေါ်နိုင်ပါတယ် (<a href="#mcp">MCP server</a> ကို ကြည့်ပါ)။</p>
@@ -2205,19 +2333,21 @@ npm test        # build လုပ်၊ fixture များကို local serv
 
 <footer>
   <div class="footer-inner" data-lang-panel="en">
-    <p><strong>ShotVerdict v1.5.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v1.6.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
       <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
       <a href="#home">Back to top</a>
     </nav>
   </div>
   <div class="footer-inner" data-lang-panel="mm" lang="my" hidden>
-    <p><strong>ShotVerdict v1.5.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <p><strong>ShotVerdict v1.6.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
     <nav class="footer-links" aria-label="အောက်ခြေ">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
       <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
       <a href="#home">ထိပ်ဆုံးသို့ ပြန်သွားရန်</a>
     </nav>

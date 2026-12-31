@@ -4,8 +4,8 @@ import * as path from 'path';
 import { fingerprintFinding, routePath } from './baseline';
 import { PRODUCT_NAME, VERSION } from './branding';
 import { isSecurityCheck } from './security';
-import type { CheckId, Finding, RunResult, Severity } from './types';
-import { CHECK_LABELS } from './types';
+import type { BuiltInCheckId, Finding, RunResult, Severity } from './types';
+import { checkLabel } from './types';
 
 /**
  * SARIF 2.1.0 output for GitHub code scanning and other SARIF consumers.
@@ -22,7 +22,7 @@ import { CHECK_LABELS } from './types';
  * suppression instead of being dropped.
  */
 
-const CHECK_DESCRIPTIONS: Record<CheckId, string> = {
+const CHECK_DESCRIPTIONS: Record<BuiltInCheckId, string> = {
   'horizontal-overflow': 'An element extends beyond the viewport width, causing horizontal page scroll.',
   'text-clipped': 'Text is cut off by a fixed-height container with overflow hidden.',
   'text-overflow': 'Text does not fit inside its button, link or card.',
@@ -52,7 +52,7 @@ const CHECK_DESCRIPTIONS: Record<CheckId, string> = {
   'reduced-motion': 'An animation, transition or smooth scrolling still runs when prefers-reduced-motion: reduce is emulated, so users who asked for reduced motion still get motion.',
 };
 
-const DEFAULT_LEVEL: Record<CheckId, 'error' | 'warning'> = {
+const DEFAULT_LEVEL: Record<BuiltInCheckId, 'error' | 'warning'> = {
   'horizontal-overflow': 'error',
   'text-clipped': 'error',
   'text-overflow': 'error',
@@ -86,8 +86,11 @@ function sarifLevel(severity: Severity): 'error' | 'warning' | 'note' {
   return severity === 'error' ? 'error' : severity === 'warn' ? 'warning' : 'note';
 }
 
-function ruleName(check: CheckId): string {
-  return CHECK_LABELS[check].replace(/[^A-Za-z0-9]+(.)/g, (_m, c: string) => c.toUpperCase()).replace(/[^A-Za-z0-9]/g, '');
+function ruleName(check: string, label: string): string {
+  const name = label
+    .replace(/[^A-Za-z0-9]+(.)/g, (_m, c: string) => c.toUpperCase())
+    .replace(/[^A-Za-z0-9]/g, '');
+  return name || check.replace(/[^A-Za-z0-9]/g, '');
 }
 
 /** Route path as a SARIF artifact URI: no leading slash, root becomes "index". */
@@ -98,15 +101,36 @@ export function sarifUri(route: string): string {
 
 export function buildSarif(result: RunResult): Record<string, unknown> {
   const checksPresent = [...new Set(result.findings.map((f) => f.check))].sort();
-  const rules = checksPresent.map((check) => ({
-    id: check,
-    name: ruleName(check),
-    shortDescription: { text: CHECK_LABELS[check] },
-    fullDescription: { text: CHECK_DESCRIPTIONS[check] },
-    help: { text: CHECK_DESCRIPTIONS[check] },
-    defaultConfiguration: { level: DEFAULT_LEVEL[check] },
-    properties: { tags: ['visual-qa', 'shotverdict', check, ...(isSecurityCheck(check) ? ['security', 'passive-security'] : [])] },
-  }));
+  const rules = checksPresent.map((check) => {
+    const label = checkLabel(check, result.plugins);
+    const plugin = result.plugins?.find((p) => p.name === check);
+    const description =
+      (CHECK_DESCRIPTIONS as Record<string, string>)[check] ||
+      plugin?.description ||
+      `Custom check "${check}" provided by a ShotVerdict plugin.`;
+    const firstSeverity = result.findings.find((f) => f.check === check)?.severity;
+    return {
+      id: check,
+      name: ruleName(check, label),
+      shortDescription: { text: label },
+      fullDescription: { text: description },
+      help: { text: description },
+      defaultConfiguration: {
+        level:
+          (DEFAULT_LEVEL as Record<string, 'error' | 'warning'>)[check] ||
+          (firstSeverity === 'error' ? 'error' : 'warning'),
+      },
+      properties: {
+        tags: [
+          'visual-qa',
+          'shotverdict',
+          check,
+          ...(plugin ? ['plugin', 'custom-check'] : []),
+          ...(isSecurityCheck(check) ? ['security', 'passive-security'] : []),
+        ],
+      },
+    };
+  });
 
   const results = result.findings.map((finding: Finding) => {
     const fingerprintHash = crypto

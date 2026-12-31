@@ -147,6 +147,38 @@
             ],
             "description": "Browser proxy URL or { server, username, password, bypass }."
         },
+        "plugins": {
+            "description": "Custom-check plugins [{ name, label?, description?, severity?, check(ctx) }]. Plugins are functions: this key only works in a JavaScript config (shotverdict.config.cjs/.js) or the JS API, never in JSON \u2014 a JSON config carrying it is a config error explaining that. The plugin name becomes the check id.",
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "required": [
+                    "name"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "description": "Check id; must not collide with a built-in check."
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "severity": {
+                        "enum": [
+                            "error",
+                            "warn",
+                            "info"
+                        ]
+                    }
+                }
+            }
+        },
         "reducedMotion": {
             "default": false,
             "description": "Also render with prefers-reduced-motion: reduce emulated before navigation and flag animations, transitions and smooth scrolling that still run (reduced-motion check, warn).",

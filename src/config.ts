@@ -20,6 +20,11 @@ import { BROWSER_ENGINES, SECURITY_PROFILES } from './types';
 
 export { parseNetworkPolicyName };
 import { DEFAULT_MAX_STORIES, storybookBaseUrl } from './storybook';
+import { parsePlugins } from './plugin';
+import type { ShotVerdictPlugin } from './plugin';
+
+export { parsePlugins };
+export type { ShotVerdictPlugin };
 import { DEFAULT_THEMES, DEFAULT_VIEWPORTS } from './types';
 
 export interface ResolvedOptions {
@@ -71,6 +76,8 @@ export interface ResolvedOptions {
   stressScripts: boolean;
   /** Add prefers-reduced-motion: reduce renders (reduced-motion check). */
   reducedMotion: boolean;
+  /** Custom-check plugins (config `plugins`, JS config / JS API only). */
+  plugins: ShotVerdictPlugin[];
 }
 
 export function parseExpandPercent(value: unknown, source: string): number {
@@ -274,11 +281,52 @@ export function parseReducedMotion(value: unknown, source: string): boolean {
   throw new Error(`Invalid ${source} "${String(value)}": expected true or false.`);
 }
 
+/**
+ * Config files looked for in the working directory, in order. The
+ * JSON config wins when both exist (back-compat); a JavaScript
+ * config (`.cjs`, or `.js`) is how custom-check `plugins` — which
+ * are functions — are supplied to the CLI/MCP server. A JS config
+ * is executed like vite.config.js: only load configs you trust.
+ */
+export const CONFIG_FILE_CANDIDATES = [CONFIG_FILE, 'shotverdict.config.cjs', 'shotverdict.config.js'];
+
+function configPathFor(explicitPath: string | undefined, cwd: string): string | undefined {
+  if (explicitPath) return path.resolve(cwd, explicitPath);
+  for (const candidate of CONFIG_FILE_CANDIDATES) {
+    const candidatePath = path.join(cwd, candidate);
+    if (fs.existsSync(candidatePath)) return candidatePath;
+  }
+  return undefined;
+}
+
 export function loadConfigFile(explicitPath?: string, cwd: string = process.cwd()): ShotVerdictConfig {
-  const configPath = explicitPath ? path.resolve(cwd, explicitPath) : path.join(cwd, CONFIG_FILE);
-  if (!fs.existsSync(configPath)) {
+  const configPath = configPathFor(explicitPath, cwd);
+  if (!configPath || !fs.existsSync(configPath)) {
     if (explicitPath) throw new Error(`Config file not found: ${configPath}`);
     return {};
+  }
+  if (/\.(cjs|js)$/.test(configPath)) {
+    let loaded: unknown;
+    try {
+      // Fresh read every load: the MCP server is long-lived and a
+      // config edit (or a new plugin) must not need a restart.
+      delete require.cache[require.resolve(configPath)];
+      loaded = require(configPath);
+    } catch (err) {
+      throw new Error(`Could not load ${configPath}: ${(err as Error).message}`);
+    }
+    // module.exports = {...} | exports.default = {...} | () => ({...})
+    let config = loaded as Record<string, unknown>;
+    if (config && typeof config === 'object' && 'default' in config && config.default) {
+      config = config.default as Record<string, unknown>;
+    }
+    if (typeof config === 'function') {
+      config = (config as () => Record<string, unknown>)();
+    }
+    if (typeof config !== 'object' || config === null || Array.isArray(config)) {
+      throw new Error(`${configPath} must export a config object (module.exports = { ... }).`);
+    }
+    return config as ShotVerdictConfig;
   }
   let parsed: unknown;
   try {
@@ -293,8 +341,8 @@ export function loadConfigFile(explicitPath?: string, cwd: string = process.cwd(
 }
 
 export function findConfigFile(explicitPath?: string, cwd: string = process.cwd()): string | undefined {
-  const configPath = explicitPath ? path.resolve(cwd, explicitPath) : path.join(cwd, CONFIG_FILE);
-  return fs.existsSync(configPath) ? configPath : undefined;
+  const configPath = configPathFor(explicitPath, cwd);
+  return configPath && fs.existsSync(configPath) ? configPath : undefined;
 }
 
 function isAbsoluteUrl(value: string): boolean {
@@ -435,6 +483,9 @@ export function resolveOptions(
         : config.reducedMotion !== undefined
           ? parseReducedMotion(config.reducedMotion, '"reducedMotion" in config')
           : false,
+    plugins: parsePlugins(
+      cliOverrides.plugins !== undefined ? cliOverrides.plugins : config.plugins
+    ),
   };
 }
 

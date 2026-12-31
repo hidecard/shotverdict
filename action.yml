@@ -1,18 +1,5 @@
 name: ShotVerdict
-description: >-
-  Visual QA for AI-built apps: phone + desktop, light + dark.
-  Deterministic layout, focus-visible, reduced-motion (opt-in
-  prefers-reduced-motion renders), complex-script and passive web
-  security checks (overflow, clipping, contrast, tap targets, tofu
-  glyphs, line-height clipping, bidi-overflow, security headers incl.
-  Permissions-Policy/COOP/CORP, SRI, mixed content, insecure forms,
-  cookies; passive only, not a pentest) with auto-fix suggestions,
-  interactive scenarios and script-stress renders from config, a
-  job-summary table with security + third-party risk summary, an
-  a network inventory summary (requests by type/domain,
-  first- vs third-party), an annotated HTML report, optional
-  baseline mode and SARIF output.
-  No cloud, no API key.
+description: Visual QA for AI-built apps: deterministic layout, accessibility and security checks. No cloud, no API key.
 author: hidecard
 branding:
   icon: check-square

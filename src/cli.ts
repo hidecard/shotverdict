@@ -42,7 +42,8 @@ Usage:
                                        shotverdict_diff_baseline)
 
 Options:
-  --config <path>     Config file (default: ./${CONFIG_FILE} if present)
+  --config <path>     Config file (default: ./${CONFIG_FILE}, else
+                      ./shotverdict.config.cjs / .js, if present)
   --out <dir>         Report directory (default: from config, else ./shotverdict-report)
   --viewport <spec>   Viewport WxH or name:WxH, repeatable (replaces defaults)
   --theme <theme>     light or dark, repeatable (replaces defaults)
@@ -235,6 +236,20 @@ Config (${CONFIG_FILE}):
     "reducedMotion": false,
     "outputDir": "shotverdict-report"
   }
+
+Custom checks (plugins): a JavaScript config
+(shotverdict.config.cjs, module.exports = { ... }) may also carry
+"plugins": [{ "name": "no-lorem-ipsum", "label": "Placeholder copy",
+"severity": "error", "check": async (ctx) => [...] }]. The plugin
+name becomes the check id; check(ctx) runs per render with
+ctx.page (Playwright), ctx.route/viewport/theme/scenario and returns
+findings [{ selector, message, severity?, measured?, fixHint? }].
+Plugin findings honour severityOverrides/ignore/baseline/SARIF; a
+throwing plugin marks the render INCOMPLETE (exit 2). Plugins are
+functions, so they cannot live in the JSON config; the JS API
+(runChecks({ plugins })) and the Vite plugin (shotverdict/vite)
+accept them too. A JS config is executed — only load configs you
+trust, same as vite.config.js.
 `;
 }
 
@@ -679,6 +694,7 @@ async function main(argv: string[]): Promise<number> {
     scenarios: options.scenarios,
     stressScripts: options.stressScripts,
     reducedMotion: options.reducedMotion,
+    plugins: options.plugins,
     screenshotDir: args.screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
 
