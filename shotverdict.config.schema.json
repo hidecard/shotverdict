@@ -2,7 +2,7 @@
     "$id": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.config.schema.json",
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "additionalProperties": true,
-    "description": "shotverdict.config.json \u2014 visual QA + passive web security QA. Passive only: not a penetration test.",
+    "description": "shotverdict.config.json — visual QA + passive web security QA. Passive only: not a penetration test.",
     "properties": {
         "$schema": {
             "type": "string"
@@ -40,7 +40,7 @@
             "type": "number"
         },
         "ignore": {
-            "description": "Per-finding ignore rules. reason is required \u2014 a rule without one is a config error.",
+            "description": "Per-finding ignore rules. reason is required — a rule without one is a config error.",
             "items": {
                 "additionalProperties": false,
                 "properties": {
@@ -157,6 +157,62 @@
         "sarif": {
             "type": "string"
         },
+        "scenarios": {
+            "description": "Interactive-state scenarios: extra labelled renders per route/story with click/hover/fill actions applied before checks. A failed action marks that render INCOMPLETE. routes limits a scenario (substring/glob vs route URL or story name).",
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "name",
+                    "actions"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "routes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "minItems": 1
+                    },
+                    "actions": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 20,
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "type",
+                                "selector"
+                            ],
+                            "properties": {
+                                "type": {
+                                    "enum": [
+                                        "click",
+                                        "hover",
+                                        "fill"
+                                    ]
+                                },
+                                "selector": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "value": {
+                                    "type": "string",
+                                    "description": "Text to type; required for fill."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "security": {
             "additionalProperties": false,
             "description": "Passive web-security settings.",
@@ -222,7 +278,8 @@
                     "cache-control",
                     "missing-label",
                     "blank-image",
-                    "focus-visible"
+                    "focus-visible",
+                    "bidi-overflow"
                 ]
             },
             "type": "object"
@@ -230,6 +287,11 @@
         "storybook": {
             "format": "uri",
             "type": "string"
+        },
+        "stressScripts": {
+            "description": "Also render with visible text replaced by Arabic (dir=rtl) and Devanagari sample text at similar length (script-stress renders). Sample is a stress fixture, not a translation.",
+            "type": "boolean",
+            "default": false
         },
         "themes": {
             "items": {

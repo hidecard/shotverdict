@@ -1,5 +1,48 @@
 # Changelog
 
+## v1.4.0
+
+Agent workflow release. 26 checks in total (was 25).
+
+- **Auto-fix suggestions:** every finding (web + Flutter) carries
+  `suggestedFix { css?, diff?, note? }` in evidence/MCP/SARIF/report —
+  tap-target min-height/padding from measured size, text-overflow
+  `overflow-wrap: anywhere`, line-clipping `line-height: 1.70`+,
+  horizontal/bidi-overflow `max-width: 100%` + `min-width: 0`,
+  contrast colour computed to reach WCAG AA, security response-header
+  snippet, SRI/rel/form/cookie diffs. Deterministic starting points,
+  reviewed before applying; never auto-applied.
+- **Interactive scenarios:** config `scenarios: [{ name, actions:
+  [{ type: click|hover|fill, selector, value? }], routes? }]` (MCP
+  `scenarios` too) adds labelled renders per route/story with actions
+  applied before checks. `routes` limits by route URL or story name;
+  a failed action marks the render INCOMPLETE (exit 2), never a silent
+  base-state pass. Baseline fingerprint includes the scenario.
+- **i18n stress:** `--stress-scripts` (config `stressScripts`, MCP,
+  Action input) adds Arabic-RTL + Devanagari sample-text renders at
+  near-original length, labelled `stressScript`. New `bidi-overflow`
+  check (error): RTL text overflowing its container. Fixtures
+  `clean-arabic-hindi.html`, `broken-bidi.html`,
+  `interactive-scenario.html`.
+- **MCP tools:** `shotverdict_suggest_fix` (one finding → css/diff),
+  `shotverdict_security_summary` (evidence.json → security counts,
+  external inventory, third-party risk), `shotverdict_diff_baseline`
+  (new/baselined/stale vs a baseline file) — none loads a page.
+- **Third-party risk score** in the security summary (terminal,
+  report, evidence `securitySummary`, Action job summary +
+  `third-party-risk` output): 15/script without SRI (cap 45) +
+  8/stylesheet without SRI (cap 24) + 10/iframe (cap 20) + 10/http
+  resource (cap 20) + 2/origin (cap 10), capped at 100, with factors
+  and formula shown. A triage signal, not a security rating.
+- **GitHub Action job summary:** result table + security summary
+  table (profile, counts, inventory, risk factors) alongside the
+  by-check and top-findings tables; `stress-scripts` input.
+- **Agent rule (SKILL.md + README Agent workflow + docs EN/MM):**
+  run ShotVerdict before claiming UI done, error count must be 0,
+  report routes/renders and error/warning counts.
+- Pre-1.4 baselines still match base renders (scenario/stress fields
+  default to base).
+
 ## v1.3.0
 
 Passive web security QA (not a pentest — no endpoint probing, auth

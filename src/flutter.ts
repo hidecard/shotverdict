@@ -1,6 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { annotatePng, decodePng, pngStats } from './png';
+import { attachSuggestedFix } from './fixes';
+import { computeSecuritySummary } from './security';
 import type { DecodedPng, PngStats } from './png';
 import type {
   BBox,
@@ -609,6 +611,7 @@ export async function runFlutterChecks(dir: string, options: FlutterOptions = {}
         viewport: render.viewport,
         theme: render.theme,
       };
+      attachSuggestedFix(finding);
       render.findings.push(finding);
     }
     if (options.screenshotDir && png) {
@@ -744,6 +747,7 @@ export async function runFlutterChecks(dir: string, options: FlutterOptions = {}
       ignored: 0,
       security: { errors: 0, warnings: 0, infos: 0, total: 0 },
       externalResources: { total: 0, origins: 0 },
+      securitySummary: computeSecuritySummary([], []),
     },
   };
 }

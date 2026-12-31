@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broken fixture: RTL bidi overflow + Hindi line clipping</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Noto Sans Arabic", "Noto Sans Devanagari", system-ui, sans-serif;
+    margin: 0; background: #ffffff; color: #111827; line-height: 1.8; font-size: 17px;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 48px; }
+  /* Deliberately broken: fixed narrow box, nowrap, RTL text spills left. */
+  .rtl-box {
+    width: 140px; white-space: nowrap; overflow: hidden;
+    border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px;
+  }
+  .rtl-btn {
+    width: 120px; height: 48px; white-space: nowrap; overflow: hidden;
+    border: 2px solid #1d4ed8; background: #1d4ed8; color: #ffffff;
+    font-size: 17px; font-family: inherit; cursor: pointer; border-radius: 10px;
+  }
+  /* Deliberately broken: Devanagari stacked marks, line-height 1.0. */
+  .hindi-tight { line-height: 1.0; font-size: 20px; overflow: hidden; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f172a; color: #f1f5f9; }
+    .rtl-box { border-color: #334155; }
+  }
+</style></head>
+<body>
+<main>
+  <h1>صفحة مكسورة للاختبار</h1>
+  <p>هذا النص العربي الطويل لا يتسع في الصندوق الضيق أدناه ويفيض إلى اليسار.</p>
+  <div class="rtl-box" id="rtl-overflow">مرحبا بالعالم التعليم للجميع دروس مجانية ابدأ التعلم الآن</div>
+  <p><button class="rtl-btn" id="rtl-button" type="button">ابدأ التعلم الآن مجانا للجميع</button></p>
+  <p class="hindi-tight" lang="hi" dir="ltr" id="hindi-tight">कृपया विद्यार्थी मुफ़्त पाठ शुरू करें धन्यवाद</p>
+</main>
+</body>
+</html>

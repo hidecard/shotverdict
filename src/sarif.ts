@@ -48,6 +48,7 @@ const CHECK_DESCRIPTIONS: Record<CheckId, string> = {
   'missing-label': 'A tappable Flutter semantics node has no label, text, hint or tooltip for assistive technology.',
   'blank-image': 'A Flutter golden image is blank or near-blank (one dominant colour), so the screen rendered nothing.',
   'focus-visible': 'A focusable element shows no visible outline or box-shadow change when tabbed to, so a keyboard user cannot see where focus is.',
+  'bidi-overflow': 'RTL (bidi) text overflows its container, spilling on the left where LTR testing misses it.',
 };
 
 const DEFAULT_LEVEL: Record<CheckId, 'error' | 'warning'> = {
@@ -76,6 +77,7 @@ const DEFAULT_LEVEL: Record<CheckId, 'error' | 'warning'> = {
   'missing-label': 'error',
   'blank-image': 'error',
   'focus-visible': 'warning',
+  'bidi-overflow': 'error',
 };
 
 function sarifLevel(severity: Severity): 'error' | 'warning' | 'note' {
@@ -139,6 +141,9 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
         fixHint: finding.fixHint,
         ...(finding.expansionPercent ? { expansionPercent: finding.expansionPercent } : {}),
         ...(finding.fontScale ? { fontScale: finding.fontScale } : {}),
+        ...(finding.scenario ? { scenario: finding.scenario } : {}),
+        ...(finding.stressScript ? { stressScript: finding.stressScript } : {}),
+        ...(finding.suggestedFix ? { suggestedFix: finding.suggestedFix } : {}),
         ...(finding.baselined !== undefined ? { baselined: finding.baselined } : {}),
         ...(finding.screenshot ? { screenshot: finding.screenshot } : {}),
       },
@@ -177,6 +182,9 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
               ...(result.networkPolicy ? { networkPolicy: result.networkPolicy } : {}),
               ...(result.summary.ignored !== undefined ? { ignored: result.summary.ignored } : {}),
               ...(result.summary.security ? { security: result.summary.security } : {}),
+              ...(result.summary.securitySummary
+                ? { securitySummary: result.summary.securitySummary }
+                : {}),
               ...(result.externalResources ? { externalResources: result.externalResources } : {}),
               ...(result.storybook ? { storybook: result.storybook } : {}),
               ...(result.flutter ? { flutter: result.flutter } : {}),

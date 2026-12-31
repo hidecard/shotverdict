@@ -9,6 +9,8 @@ import type {
   BrowserEngine,
   IgnoreRule,
   NetworkPolicyName,
+  Scenario,
+  ScenarioAction,
   SecurityProfile,
   ShotVerdictConfig,
   Theme,
@@ -63,6 +65,10 @@ export interface ResolvedOptions {
   ignoreRules: IgnoreRule[];
   /** Effective SSRF network policy (default allow-private). */
   networkPolicy: ResolvedNetworkPolicy;
+  /** Interactive-state scenarios (extra labelled renders). */
+  scenarios: Scenario[];
+  /** Add Arabic-RTL + Devanagari script-stress renders. */
+  stressScripts: boolean;
 }
 
 export function parseExpandPercent(value: unknown, source: string): number {
@@ -176,6 +182,89 @@ export function parseSensitiveRoutes(value: unknown): string[] {
     );
   }
   return value.map((v) => (v as string).trim());
+}
+
+/**
+ * Validate config `scenarios` (v1.4.0): [{ name, actions:
+ * [{ type: click|hover|fill, selector, value? }], routes? }].
+ * Names must be unique (they label renders/findings/baseline entries);
+ * `fill` requires a string `value`. Caps keep a typo from turning
+ * into thousands of renders.
+ */
+export function parseScenarios(value: unknown): Scenario[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    throw new Error(
+      'Invalid "scenarios" in config: expected an array of { "name", "actions": [{ "type": "click"|"hover"|"fill", "selector", "value"? }] }.'
+    );
+  }
+  if (value.length > 20) {
+    throw new Error(`Invalid "scenarios" in config: at most 20 scenarios (got ${value.length}).`);
+  }
+  const names = new Set<string>();
+  return value.map((raw, index) => {
+    const where = `"scenarios"[${index}] in config`;
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+      throw new Error(`Invalid ${where}: expected an object { "name", "actions" }.`);
+    }
+    const record = raw as Record<string, unknown>;
+    const name = record.name;
+    if (typeof name !== 'string' || !name.trim()) {
+      throw new Error(`Invalid ${where}: "name" must be a non-empty string (it labels the scenario renders).`);
+    }
+    if (names.has(name.trim())) {
+      throw new Error(`Invalid ${where}: duplicate scenario name "${name.trim()}".`);
+    }
+    names.add(name.trim());
+    if (!Array.isArray(record.actions) || record.actions.length === 0) {
+      throw new Error(`Invalid ${where}: "actions" must be a non-empty array of { "type", "selector" }.`);
+    }
+    if (record.actions.length > 20) {
+      throw new Error(`Invalid ${where}: at most 20 actions per scenario (got ${record.actions.length}).`);
+    }
+    const actions: ScenarioAction[] = record.actions.map((rawAction, actionIndex) => {
+      const awhere = `${where} actions[${actionIndex}]`;
+      if (typeof rawAction !== 'object' || rawAction === null || Array.isArray(rawAction)) {
+        throw new Error(`Invalid ${awhere}: expected { "type": "click"|"hover"|"fill", "selector" }.`);
+      }
+      const action = rawAction as Record<string, unknown>;
+      const type = action.type;
+      if (type !== 'click' && type !== 'hover' && type !== 'fill') {
+        throw new Error(`Invalid ${awhere}: "type" must be "click", "hover" or "fill" (got ${JSON.stringify(type)}).`);
+      }
+      const selector = action.selector;
+      if (typeof selector !== 'string' || !selector.trim()) {
+        throw new Error(`Invalid ${awhere}: "selector" must be a non-empty CSS selector.`);
+      }
+      if (type === 'fill' && typeof action.value !== 'string') {
+        throw new Error(`Invalid ${awhere}: "fill" actions need a string "value" to type.`);
+      }
+      return {
+        type,
+        selector: selector.trim(),
+        ...(type === 'fill' ? { value: action.value as string } : {}),
+      };
+    });
+    let routes: string[] | undefined;
+    if (record.routes !== undefined) {
+      if (
+        !Array.isArray(record.routes) ||
+        record.routes.length === 0 ||
+        record.routes.some((r) => typeof r !== 'string' || !(r as string).trim())
+      ) {
+        throw new Error(
+          `Invalid ${where}: "routes" must be a non-empty array of route/story-name substrings or globs when present.`
+        );
+      }
+      routes = (record.routes as string[]).map((r) => r.trim());
+    }
+    return { name: name.trim(), actions, ...(routes ? { routes } : {}) };
+  });
+}
+
+export function parseStressScripts(value: unknown, source: string): boolean {
+  if (typeof value === 'boolean') return value;
+  throw new Error(`Invalid ${source} "${String(value)}": expected true or false.`);
 }
 
 export function loadConfigFile(explicitPath?: string, cwd: string = process.cwd()): ShotVerdictConfig {
@@ -323,6 +412,16 @@ export function resolveOptions(
     sensitiveRoutes: parseSensitiveRoutes(config.security?.sensitiveRoutes),
     ignoreRules: parseIgnoreRules(config.ignore),
     networkPolicy: resolveNetworkPolicy(config, cliOverrides.networkPolicy),
+    scenarios:
+      cliOverrides.scenarios !== undefined
+        ? parseScenarios(cliOverrides.scenarios)
+        : parseScenarios(config.scenarios),
+    stressScripts:
+      cliOverrides.stressScripts !== undefined
+        ? parseStressScripts(cliOverrides.stressScripts, '--stress-scripts')
+        : config.stressScripts !== undefined
+          ? parseStressScripts(config.stressScripts, '"stressScripts" in config')
+          : false,
   };
 }
 

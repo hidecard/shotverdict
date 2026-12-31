@@ -31,7 +31,7 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v1.3.0</span>
+    <span class="ver">v1.4.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -48,7 +48,7 @@
     <a href="#problem">The problem</a>
     <a href="#getting-started">Getting started</a>
     <a href="#how-it-works">How it works</a>
-    <a href="#checks">The 25 checks</a>
+    <a href="#checks">The 26 checks</a>
     <a href="#usage">Usage / CLI</a>
     <a href="#config">Configuration</a>
     <a href="#complex-scripts">Complex scripts</a>
@@ -58,7 +58,7 @@
     <a href="#sarif">SARIF</a>
     <a href="#mcp">MCP server</a>
     <a href="#github-action">GitHub Action</a>
-    <a href="#agent-skill">Agent skill</a>
+    <a href="#agent-skill">Agent workflow</a>
     <a href="#faq">FAQ &amp; limits</a>
     <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
     <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
@@ -68,7 +68,7 @@
     <a href="#problem">ပြဿနာ</a>
     <a href="#getting-started">စတင်အသုံးပြုနည်း</a>
     <a href="#how-it-works">ဘယ်လိုအလုပ်လုပ်သလဲ</a>
-    <a href="#checks">စစ်ဆေးမှု ၂၅ မျိုး</a>
+    <a href="#checks">စစ်ဆေးမှု ၂၆ မျိုး</a>
     <a href="#usage">အသုံးပြုနည်း / CLI</a>
     <a href="#config">Configuration</a>
     <a href="#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
@@ -78,7 +78,7 @@
     <a href="#sarif">SARIF</a>
     <a href="#mcp">MCP server</a>
     <a href="#github-action">GitHub Action</a>
-    <a href="#agent-skill">Agent skill</a>
+    <a href="#agent-skill">Agent workflow</a>
     <a href="#faq">မေးလေ့ရှိသော မေးခွန်းများနှင့် ကန့်သတ်ချက်များ</a>
     <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
     <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
@@ -93,7 +93,7 @@
       <a href="#problem">The problem</a>
       <a href="#getting-started">Getting started</a>
       <a href="#how-it-works">How it works</a>
-      <a href="#checks">The 25 checks</a>
+      <a href="#checks">The 26 checks</a>
       <a href="#usage">Usage / CLI</a>
       <a href="#config">Configuration</a>
       <a href="#complex-scripts">Complex scripts</a>
@@ -103,7 +103,7 @@
       <a href="#sarif">SARIF</a>
       <a href="#mcp">MCP server</a>
       <a href="#github-action">GitHub Action</a>
-      <a href="#agent-skill">Agent skill</a>
+      <a href="#agent-skill">Agent workflow</a>
       <a href="#faq">FAQ &amp; limits</a>
     </nav>
   </aside>
@@ -114,7 +114,7 @@
       <a href="#problem">ပြဿနာ</a>
       <a href="#getting-started">စတင်အသုံးပြုနည်း</a>
       <a href="#how-it-works">ဘယ်လိုအလုပ်လုပ်သလဲ</a>
-      <a href="#checks">စစ်ဆေးမှု ၂၅ မျိုး</a>
+      <a href="#checks">စစ်ဆေးမှု ၂၆ မျိုး</a>
       <a href="#usage">အသုံးပြုနည်း / CLI</a>
       <a href="#config">Configuration</a>
       <a href="#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
@@ -124,7 +124,7 @@
       <a href="#sarif">SARIF</a>
       <a href="#mcp">MCP server</a>
       <a href="#github-action">GitHub Action</a>
-      <a href="#agent-skill">Agent skill</a>
+      <a href="#agent-skill">Agent workflow</a>
       <a href="#faq">မေးလေ့ရှိသော မေးခွန်းများနှင့် ကန့်သတ်ချက်များ</a>
     </nav>
   </aside>
@@ -140,11 +140,11 @@ npx playwright install chromium   # one-time browser download
 npx shotverdict check http://localhost:3000</code></pre>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#getting-started">Get started</a>
-      <a class="btn btn-ghost" href="#checks">See the 25 checks</a>
+      <a class="btn btn-ghost" href="#checks">See the 26 checks</a>
       <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
     </div>
     <div class="tiles">
-      <div class="tile"><div class="num">25</div><div class="lbl">checks: overflow, clipping, contrast, tap targets, focus indicator, images, tofu glyphs, security headers, mixed content, insecure forms, Flutter labels and blank goldens</div></div>
+      <div class="tile"><div class="num">26</div><div class="lbl">checks: overflow, clipping, contrast, tap targets, focus indicator, images, tofu glyphs, bidi-overflow, security headers, mixed content, insecure forms, Flutter labels and blank goldens — each finding with a suggestedFix</div></div>
       <div class="tile"><div class="num">4</div><div class="lbl">renders of every route: phone + desktop, light + dark</div></div>
       <div class="tile"><div class="num">7</div><div class="lbl">complex scripts checked for missing glyphs and clipped marks</div></div>
       <div class="tile"><div class="num">0</div><div class="lbl">cloud, API keys or accounts — screenshots never leave your machine</div></div>
@@ -260,8 +260,8 @@ Result: FAIL (error-severity findings present)</code></pre>
   </section>
 
   <section id="checks">
-    <h2>The 25 checks</h2>
-    <p>Twelve layout/script checks run on every web render (<code>focus-visible</code> tabs on the normal render only — the indicator does not depend on text length or root font size); eleven passive security checks run <strong>once per route</strong> (they do not depend on viewport or theme, so they are not repeated across the 4 renders, and identical header warnings are deduplicated across Storybook story iframes). Flutter mode reuses <code>tap-target</code>, <code>overlap</code> and <code>text-overflow</code> on semantics nodes and adds <code>missing-label</code> and <code>blank-image</code> — 25 in total. The table is the short version; below it, each check is explained in plain words: what it catches, when it triggers, and how to fix it.</p>
+    <h2>The 26 checks</h2>
+    <p>Thirteen layout/script checks run on every web render (<code>focus-visible</code> tabs on the normal render only — the indicator does not depend on text length or root font size); eleven passive security checks run <strong>once per route</strong> (they do not depend on viewport or theme, so they are not repeated across the 4 renders, and identical header warnings are deduplicated across Storybook story iframes). Flutter mode reuses <code>tap-target</code>, <code>overlap</code> and <code>text-overflow</code> on semantics nodes and adds <code>missing-label</code> and <code>blank-image</code> — 26 in total. <strong>Every finding carries <code>suggestedFix {css?, diff?, note?}</code></strong> (v1.4.0): a deterministic starting fix from the measured values — tap-target padding, <code>overflow-wrap: anywhere</code>, <code>line-height: 1.70</code>, <code>max-width: 100%</code>, a contrast colour computed to reach WCAG AA, the exact security-header line. Review and adapt it to your source rule; ShotVerdict never applies it itself. The table is the short version; below it, each check is explained in plain words: what it catches, when it triggers, and how to fix it.</p>
     <div class="table-wrap"><table>
       <thead><tr><th>Check</th><th>What it catches</th><th>Default severity</th></tr></thead>
       <tbody>
@@ -275,6 +275,7 @@ Result: FAIL (error-severity findings present)</code></pre>
         <tr><td><a class="cell-link" href="#check-stretched-image"><code>stretched-image</code></a></td><td>An image squashed or stretched out of shape</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-tofu-glyph"><code>tofu-glyph</code></a></td><td>Characters shown as □ boxes because no font has them</td><td><span class="sev sev-error">error</span></td></tr>
         <tr><td><a class="cell-link" href="#check-line-clipping"><code>line-clipping</code></a></td><td>Stacked marks (Myanmar, Thai…) clipped by tight line-height</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-bidi-overflow"><code>bidi-overflow</code></a></td><td>RTL text overflowing its container (spills on the left)</td><td><span class="sev sev-error">error</span></td></tr>
         <tr><td><a class="cell-link" href="#check-console-error"><code>console-error</code></a></td><td>JavaScript errors while the page loads</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-focus-visible"><code>focus-visible</code></a></td><td>No visible outline/box-shadow when tabbing to a control — keyboard users cannot see where focus is</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-security-header"><code>security-header</code></a></td><td>Security: main document missing CSP / nosniff / Referrer-Policy / framing protection (HSTS on https)</td><td><span class="sev sev-warn">warn</span></td></tr>
@@ -363,6 +364,13 @@ Result: FAIL (error-severity findings present)</code></pre>
       <p><strong>In plain words:</strong> in scripts like Myanmar and Thai, marks stack above and below the letters. If line-height is too tight, those marks get clipped or crash into the line above.</p>
       <p><strong>When it triggers:</strong> the real ink height of stacked-mark text is taller than the line box — by at least 3px and more than 8%. Myanmar at <code>line-height: 1.0</code> needs about 1.35× the font size just for the marks. <code>line-height: normal</code> is trusted, because the browser derived it from the font.</p>
       <p><strong>How to fix:</strong> raise line-height for complex-script text — 1.6 to 1.8 is a safe range for Myanmar and Thai — and avoid <code>overflow: hidden</code> on the text container.</p>
+    </article>
+
+    <article class="check" id="check-bidi-overflow">
+      <h3><code>bidi-overflow</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> right-to-left text (Arabic, Hebrew) is wider than its box. In RTL layout the overflow spills on the <strong>left</strong> — exactly where LTR-only testing never looks.</p>
+      <p><strong>When it triggers:</strong> an element with computed <code>direction: rtl</code> or RTL-script text whose content is wider than its box, and which is not intentionally scrollable or ellipsized. An RTL button/card is reported once, as <code>bidi-overflow</code>, not also as generic <code>text-overflow</code>.</p>
+      <p><strong>How to fix:</strong> let the text wrap (<code>white-space: normal; overflow-wrap: anywhere</code>), give the box <code>max-width: 100%</code> / <code>min-width: 0</code>, and use logical CSS properties (<code>margin-inline-start</code>, <code>text-align: start</code>) instead of left/right. The finding's <code>suggestedFix</code> already encodes this. Try <code>--stress-scripts</code> to surface it before a translation exists.</p>
     </article>
 
     <article class="check" id="check-console-error">
@@ -460,7 +468,8 @@ Result: FAIL (error-severity findings present)</code></pre>
     <article class="check" id="security-profiles">
       <h3>Security profiles, <code>--security-only</code>, ignore, network policy, init</h3>
       <p><strong>Profiles</strong> (<code>--security-profile</code>, config <code>security.profile</code>): <code>relaxed</code> = headers info + HSTS off (local dev); <code>balanced</code> = default; <code>strict</code> = headers/cookies/SRI/cache error (gate CI); <code>owasp-baseline</code> = strict + weak-value rules (CSP <code>'unsafe-inline'</code>/<code>'unsafe-eval'</code>, HSTS under one year or no <code>includeSubDomains</code>, weak Referrer-Policy, COOP allow-popups, <code>SameSite=None</code>). <code>severityOverrides</code> win over the profile. Findings carry <code>confidence</code> and <code>source</code> in evidence, report and SARIF.</p>
-      <p><strong><code>--security-only</code></strong> runs only the eleven passive security checks, one render per route. Every web run prints a security summary and an <strong>external resource inventory</strong> (cross-origin subresources, origins, SRI present?) in terminal, report and <code>evidence.json</code>.</p>
+      <p><strong><code>--security-only</code></strong> runs only the eleven passive security checks, one render per route. Every web run prints a security summary and an <strong>external resource inventory</strong> (cross-origin subresources, origins, SRI present?) in terminal, report and <code>evidence.json</code> (<code>securitySummary</code>).</p>
+      <p><strong>Third-party risk score (v1.4.0):</strong> a simple, documented 0–100 triage signal in the security summary — 15 per external script without SRI (cap 45) + 8 per external stylesheet without SRI (cap 24) + 10 per external iframe (cap 20) + 10 per http external resource (cap 20) + 2 per distinct external origin (cap 10), capped at 100. Levels: 0 none, 1–19 low, 20–49 medium, 50–79 high, 80+ critical. The factors are listed wherever the score is shown. It measures unpinned third-party surface — it is <strong>not</strong> a security rating, and a low score does not mean the page is secure.</p>
       <p><strong>Per-finding ignore:</strong> config <code>ignore: [{ "check": "sri", "selector": "#cdn-script", "reason": "…" }]</code> suppresses one accepted finding. The <code>reason</code> is required — a rule without one is a config error (exit 2) — and the ignored count is reported, never silently dropped.</p>
       <p><strong>Network policy (SSRF guard):</strong> <code>--network-policy allow-private</code> is the default (localhost/private targets allowed for local dev). <code>public-only</code> refuses localhost/private/link-local targets before the browser launches (exit 2) and blocks such subresource fetches too. Cloud metadata <code>169.254.169.254</code> and <code>metadata.google.internal</code> are always blocked unless listed in config <code>network.allowedHosts</code> (<code>blockedHosts</code> always wins; exact hosts or <code>*.suffix</code>). Honest limit: host checks are lexical — <strong>DNS rebinding</strong> (a public hostname resolving to a private IP) is not detected; scan untrusted targets in a network sandbox.</p>
       <p><strong><code>shotverdict init [url] [--force]</code></strong> scaffolds <code>shotverdict.config.json</code> (with <code>$schema</code>), <code>.github/workflows/shotverdict.yml</code> and a <code>.gitignore</code> entry; existing files are kept unless <code>--force</code>. The config JSON schema ships as <code>shotverdict.config.schema.json</code>.</p>
@@ -496,6 +505,7 @@ shotverdict check http://localhost:3000 --viewport phone:390x844 --theme dark
 shotverdict check http://localhost:3000 --ignore ".marquee" --ignore "#cookie-banner"
 shotverdict check http://localhost:3000 --expand 40        # +40% text length
 shotverdict check http://localhost:3000 --font-scale 130   # also render at 130% root font size
+shotverdict check http://localhost:3000 --stress-scripts   # + Arabic-RTL &amp; Devanagari renders
 shotverdict check http://localhost:3000 --fail-on warn     # warnings fail too
 shotverdict check http://localhost:3000 --no-screenshots   # faster, no crops
 shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json
@@ -521,7 +531,7 @@ shotverdict mcp                                            # MCP server (stdio)<
         <tr><td><code>shotverdict check [options]</code></td><td>Check the URL/routes from <code>shotverdict.config.json</code></td></tr>
         <tr><td><code>shotverdict flutter &lt;dir&gt; [options]</code></td><td>Check Flutter golden PNGs + semantics exports in a directory (no browser). See <a href="#flutter">Flutter</a></td></tr>
         <tr><td><code>shotverdict doctor [--config &lt;path&gt;]</code></td><td>Report Node/Playwright versions and which browser engines (chromium, firefox, webkit) are installed and actually launch, with the exact install command for any that cannot</td></tr>
-        <tr><td><code>shotverdict mcp [--config &lt;path&gt;]</code></td><td><a href="#mcp">MCP server</a> for coding agents (tools: <code>shotverdict_check</code>, <code>shotverdict_doctor</code>)</td></tr>
+        <tr><td><code>shotverdict mcp [--config &lt;path&gt;]</code></td><td><a href="#mcp">MCP server</a> for coding agents (tools: <code>shotverdict_check</code>, <code>shotverdict_doctor</code>, <code>shotverdict_suggest_fix</code>, <code>shotverdict_security_summary</code>, <code>shotverdict_diff_baseline</code>)</td></tr>
         <tr><td><code>shotverdict --help</code></td><td>Show help (also <code>-h</code>, <code>help</code>, <code>check --help</code>)</td></tr>
         <tr><td><code>shotverdict --version</code></td><td>Show version (also <code>-v</code>, <code>version</code>)</td></tr>
       </tbody>
@@ -546,6 +556,7 @@ shotverdict mcp                                            # MCP server (stdio)<
         <tr><td><code>--browser &lt;engine&gt;</code></td><td>Browser engine: <code>chromium</code> (default), <code>firefox</code> or <code>webkit</code>. Must be installed (<code>npx playwright install &lt;engine&gt;</code>; Linux: <code>--with-deps</code>). See <a href="#engines-storybook">Engines &amp; Storybook</a>.</td></tr>
         <tr><td><code>--storybook &lt;url&gt;</code></td><td>Storybook mode: discover stories from a running Storybook and check each story iframe. Do not combine with a positional URL.</td></tr>
         <tr><td><code>--max-stories &lt;n&gt;</code></td><td>Cap stories checked in Storybook mode (default 50); truncation is reported, never silent</td></tr>
+        <tr><td><code>--stress-scripts</code></td><td>Also render with visible text replaced by Arabic (dir=rtl) and Devanagari sample text at similar length. See <a href="#complex-scripts">script-stress renders</a>.</td></tr>
         <tr><td><code>--no-screenshots</code></td><td>Skip annotated screenshot crops (faster)</td></tr>
         <tr><td><code>--help</code></td><td>Show help</td></tr>
         <tr><td><code>--version</code></td><td>Show version</td></tr>
@@ -559,7 +570,7 @@ shotverdict mcp                                            # MCP server (stdio)<
       <tbody>
         <tr><td><code>0</code></td><td>Pass. No findings at or above the <code>--fail-on</code> level. (Also returned after <code>--write-baseline</code>, and always for findings with <code>--fail-on never</code>.)</td></tr>
         <tr><td><code>1</code></td><td>Fail. Findings at or above the <code>--fail-on</code> level — gate your merge on this. With a baseline, only <em>new</em> findings count.</td></tr>
-        <tr><td><code>2</code></td><td>Something is wrong with the run itself: an unknown flag, a missing config file, every render failing to load (is the server running?), or a render marked <strong>INCOMPLETE</strong> — the loaded page looked like a block/error/intercept page, not the app (no title, ≤6 elements, ≤60 characters of text), so it was not checked and is not clean. In Flutter mode: a golden that could not be decoded, a malformed semantics file, or a semantics file with no PNG.</td></tr>
+        <tr><td><code>2</code></td><td>Something is wrong with the run itself: an unknown flag, a missing config file, every render failing to load (is the server running?), or a render marked <strong>INCOMPLETE</strong> — the loaded page looked like a block/error/intercept page, not the app (no title, ≤6 elements, ≤60 characters of text), or a scenario action could not be applied — so it was not checked and is not clean. In Flutter mode: a golden that could not be decoded, a malformed semantics file, or a semantics file with no PNG.</td></tr>
       </tbody>
     </table></div>
     <p>By default (<code>--fail-on error</code>) warnings are reported but pass. <code>--fail-on warn</code> makes warnings fail too. <code>--fail-on never</code> always passes — useful while adopting, though <a href="#baseline">baseline mode</a> is usually better because new breakage still fails.</p>
@@ -605,6 +616,9 @@ console.log(flutterResult.flutter, flutterResult.findings);</code></pre>
   "browser": "chromium",
   "storybook": "http://localhost:6006",
   "maxStories": 50,
+  "scenarios": [{ "name": "menu open", "routes": ["/"],
+    "actions": [{ "type": "click", "selector": "#menu-button" }] }],
+  "stressScripts": false,
   "outputDir": "shotverdict-report"
 }</code></pre>
     <div class="table-wrap"><table>
@@ -627,6 +641,8 @@ console.log(flutterResult.flutter, flutterResult.findings);</code></pre>
         <tr><td><code>browser</code></td><td>string</td><td><code>"chromium"</code> (default), <code>"firefox"</code> or <code>"webkit"</code>. Same as <code>--browser</code>.</td></tr>
         <tr><td><code>storybook</code></td><td>string</td><td>Storybook base URL. When set, stories are checked instead of <code>baseUrl</code>/<code>routes</code>. Same as <code>--storybook</code>.</td></tr>
         <tr><td><code>maxStories</code></td><td>number</td><td>Cap stories checked in Storybook mode. Default 50. Same as <code>--max-stories</code>.</td></tr>
+        <tr><td><code>scenarios</code></td><td>object[]</td><td>Interactive states: <code>{name, actions: [{type: click|hover|fill, selector, value?}], routes?}</code> — extra labelled renders per route/story with actions applied before checks. A failed action is INCOMPLETE. See <a href="#engines-storybook">scenarios</a>.</td></tr>
+        <tr><td><code>stressScripts</code></td><td>boolean</td><td>Arabic-RTL + Devanagari sample-text renders. Same as <code>--stress-scripts</code>.</td></tr>
       </tbody>
     </table></div>
     <div class="callout callout-tip">
@@ -665,6 +681,11 @@ console.log(flutterResult.flutter, flutterResult.findings);</code></pre>
       <p>Expansion is a simulation, not a translation: it proves your layout has <em>room</em> for longer text, not that real translated strings fit. If expansion findings appear, make nav bars and buttons wrap, shrink, or truncate on purpose instead of overflowing.</p>
     </div>
 
+    <h3 id="stress-scripts">Script-stress renders: <code>--stress-scripts</code></h3>
+    <p><strong>What it does:</strong> renders every route again with visible text replaced by Arabic sample words (<code>dir=rtl</code>, <code>lang=ar</code>) and Devanagari/Hindi sample words (<code>lang=hi</code>) at roughly the original length — pseudo-localization with real complex scripts, labelled <code>stressScript</code> in report and <code>evidence.json</code>. It catches tofu, line-clipping, <code>bidi-overflow</code> and fixed-box overflow in those scripts before a translation exists.</p>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --stress-scripts</code></pre>
+    <p>Also available as <code>"stressScripts": true</code> in config, <code>stressScripts</code> in MCP, and the <code>stress-scripts</code> Action input. Honest limits: the sample is a stress fixture, not a translation; length is held near the original (run <code>--expand</code> separately for longer text); stress renders do not combine with expand/font-scale/scenario passes. Fixtures: <code>fixtures/clean-arabic-hindi.html</code>, <code>fixtures/broken-bidi.html</code>.</p>
+
     <h3 id="font-scale">Bigger user font: font-scale mode</h3>
     <p><strong>What it does:</strong> simulates a user who raised their browser font size. Every route is rendered again with the root font-size scaled — an injected <code>html { font-size: 130% !important }</code> before any check runs — so <code>rem</code>/<code>em</code> layout grows while fixed-px boxes and px-sized text do not. That mismatch is exactly where labels spill out of buttons and nav bars wrap into each other.</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --font-scale 130</code></pre>
@@ -691,7 +712,18 @@ shotverdict doctor   # which engines are installed AND actually launch here?</co
     <pre data-lang="bash"><code>shotverdict check --storybook http://localhost:6006
 shotverdict check --storybook http://localhost:6006 --max-stories 20 --browser firefox</code></pre>
     <p>Stories are discovered from the index Storybook itself serves: <code>index.json</code> on Storybook 7+ (only <code>type: "story"</code> entries — docs pages are skipped), falling back to <code>stories.json</code> on Storybook 6. Each story is rendered at its preview iframe (<code>iframe.html?id=&lt;story-id&gt;&amp;viewMode=story</code>, without the manager chrome) at phone + desktop, light + dark, with the same checks (identical security-header warnings deduplicated across stories) — <code>--expand</code>, baselines and SARIF work too. Findings carry the story route name (<code>Components/Button / Primary</code>) next to the iframe URL, in the terminal, report and <code>evidence.json</code> (<code>routeName</code>, plus a <code>storybook</code> block with the discovery source and counts).</p>
-    <p><code>--max-stories</code> caps how many stories are checked (default 50). When the cap cuts the list, the output says so and names how many stories were <strong>not</strong> checked — truncation is never silent. Storybook mode cannot be combined with a positional URL; it discovers its own URLs. Small stories are checked, not blocked: a story iframe is legitimately near-empty (one button, no title), so story renders skip the false-clean INCOMPLETE guard — discovery already proved the index is reachable. If neither index file yields stories, the run fails loudly (exit 2) naming both failures instead of checking nothing and calling it clean. ShotVerdict does not start Storybook for you; serve it first. Story args, play functions and interactions are not exercised — stories are checked as they load.</p>
+    <p><code>--max-stories</code> caps how many stories are checked (default 50). When the cap cuts the list, the output says so and names how many stories were <strong>not</strong> checked — truncation is never silent. Storybook mode cannot be combined with a positional URL; it discovers its own URLs. Small stories are checked, not blocked: a story iframe is legitimately near-empty (one button, no title), so story renders skip the false-clean INCOMPLETE guard — discovery already proved the index is reachable. If neither index file yields stories, the run fails loudly (exit 2) naming both failures instead of checking nothing and calling it clean. ShotVerdict does not start Storybook for you; serve it first. Story args and play functions are not exercised — stories are checked as they load, plus any config <code>scenarios</code> you point at them (below).</p>
+
+    <h3 id="scenarios">Interactive scenarios: click / hover / fill</h3>
+    <p><strong>The idea:</strong> load-time checks cannot see an open menu, a hover card, or a filled form. Config <code>scenarios</code> (or MCP <code>scenarios</code>) adds extra labelled renders per route/story — viewport × theme, normal text — with actions applied after load, before checks:</p>
+    <pre data-lang="json"><code>"scenarios": [
+  { "name": "menu open", "routes": ["/"],
+    "actions": [{ "type": "click", "selector": "#menu-button" }] },
+  { "name": "search filled",
+    "actions": [{ "type": "fill", "selector": "#search", "value": "shoes" },
+                { "type": "hover", "selector": ".card" }] }
+]</code></pre>
+    <p>Action types are <code>click</code>, <code>hover</code> and <code>fill</code> (fill requires a string <code>value</code>); selectors are Playwright locators, first match used; caps are 20 scenarios × 20 actions, names unique. <code>routes</code> limits a scenario by route URL <strong>or Storybook story name</strong> (e.g. <code>"Button / Primary"</code>); without it, the scenario applies everywhere. Renders/findings carry <code>scenario</code> in terminal, report, <code>evidence.json</code>, SARIF and MCP, and the baseline fingerprint includes it. <strong>A failed action marks that render INCOMPLETE (exit 2)</strong> — the un-interacted base state is never silently reported as the scenario state. Scenario renders do not combine with expand/font-scale/stress passes; security/console/focus run on the base render only. Fixture: <code>fixtures/interactive-scenario.html</code>.</p>
   </section>
 
   <section id="flutter">
@@ -879,7 +911,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.3.0
+      - uses: hidecard/shotverdict@v1.4.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -894,7 +926,7 @@ jobs:
     <p><strong>The idea:</strong> send ShotVerdict findings to GitHub code scanning, so they appear in the Security tab next to your other scanning results.</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>This writes <strong>SARIF 2.1.0</strong>: one rule per check type, one result per finding, with viewport/theme/selector/measured values in <code>properties</code> and a stable fingerprint for deduplication. Baselined findings are included as suppressed, not dropped. In GitHub Actions, upload it like this:</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.3.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.4.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -925,7 +957,7 @@ jobs:
     <p>The server reads <code>./shotverdict.config.json</code> from its working directory when present; pass <code>--config &lt;path&gt;</code> to <code>shotverdict mcp</code> to point it elsewhere.</p>
 
     <h3>Tool: <code>shotverdict_check</code></h3>
-    <p>Runs the checks and returns a verdict (<code>pass</code> / <code>fail</code> / <code>incomplete</code> if some renders failed to load or loaded a block/error page instead of the app — never clean / <code>error</code> if all failed to load), summary counts, findings with selector, measured values and fix hint, and evidence paths. At most 100 findings come back inline; the full list is in <code>evidence.json</code>.</p>
+    <p>Runs the checks and returns a verdict (<code>pass</code> / <code>fail</code> / <code>incomplete</code> if some renders failed to load, loaded a block/error page instead of the app, or a scenario action failed — never clean / <code>error</code> if all failed to load), summary counts, a <code>securitySummary</code> with third-party risk score, findings with selector, measured values, fix hint and <code>suggestedFix</code>, and evidence paths. At most 100 findings come back inline; the full list is in <code>evidence.json</code>.</p>
     <div class="table-wrap"><table>
       <thead><tr><th>Argument</th><th>Meaning</th></tr></thead>
       <tbody>
@@ -935,6 +967,8 @@ jobs:
         <tr><td><code>themes</code></td><td>Array of <code>"light"</code> / <code>"dark"</code>. Default both.</td></tr>
         <tr><td><code>expand</code></td><td>Also render with text lengthened by this percent (e.g. 40).</td></tr>
         <tr><td><code>fontScale</code></td><td>Also render with the root font-size scaled to this percent (100–300, e.g. 130).</td></tr>
+        <tr><td><code>scenarios</code></td><td>Interactive scenarios <code>[{name, actions, routes?}]</code> — extra labelled renders. Overrides config.</td></tr>
+        <tr><td><code>stressScripts</code></td><td>Arabic-RTL + Devanagari sample-text renders.</td></tr>
         <tr><td><code>ignoreSelectors</code></td><td>CSS selectors whose subtrees are excluded (deliberate design).</td></tr>
         <tr><td><code>configPath</code></td><td>Path to <code>shotverdict.config.json</code>.</td></tr>
         <tr><td><code>baseline</code></td><td>Baseline file path; only new findings fail the verdict.</td></tr>
@@ -947,6 +981,9 @@ jobs:
         <tr><td><code>screenshots</code></td><td>Write annotated screenshot crops (default true).</td></tr>
       </tbody>
     </table></div>
+
+    <h3>Tools: <code>shotverdict_suggest_fix</code>, <code>shotverdict_security_summary</code>, <code>shotverdict_diff_baseline</code></h3>
+    <p>Three companion tools that load no page. <code>shotverdict_suggest_fix({finding})</code> or <code>({check, selector, measured})</code> returns the <code>suggestedFix {css?, diff?, note?}</code> for one finding. <code>shotverdict_security_summary({evidencePath})</code> (or <code>{findings, externalResources}</code>) returns passive-security counts, the external inventory, and the third-party risk score with factors/formula. <code>shotverdict_diff_baseline({baselinePath, evidencePath})</code> returns new / baselined / stale counts and lists against a baseline file, with a pass/fail verdict on new errors.</p>
 
     <h3>Tool: <code>shotverdict_doctor</code></h3>
     <p>Reports Node and Playwright versions, every browser engine (chromium, firefox, webkit — installed, actually launched to prove it runs, version, and the exact install command when it cannot), the effective proxy server (never its credentials), and whether a config file was found. If checks cannot run, call this first. The same report is <code>shotverdict doctor</code> on the CLI.</p>
@@ -969,7 +1006,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.3.0
+      - uses: hidecard/shotverdict@v1.4.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -981,8 +1018,9 @@ jobs:
           # browser: firefox                      # optional: chromium (default) | firefox | webkit
           # storybook: http://localhost:6006      # optional: check stories instead of url
           # max-stories: '20'                     # optional: Storybook story cap (default 50)
-          # flutter-dir: shotverdict-goldens      # optional: Flutter goldens instead of url (no browser)</code></pre>
-    <p>The action installs ShotVerdict and the chosen Playwright engine, runs the check, writes a findings table to the job summary, and uploads <code>report.html</code> + <code>evidence.json</code> + annotated crops as the <code>shotverdict-report</code> artifact — even when the check fails. Then the job fails with the check's exit code.</p>
+          # flutter-dir: shotverdict-goldens      # optional: Flutter goldens instead of url (no browser)
+          # stress-scripts: 'true'                # optional: Arabic-RTL + Devanagari renders (scenarios from config)</code></pre>
+    <p>The action installs ShotVerdict and the chosen Playwright engine, runs the check, writes job-summary tables (result counts, findings by check, top findings, and a security summary with third-party risk score and factors), and uploads <code>report.html</code> + <code>evidence.json</code> + annotated crops as the <code>shotverdict-report</code> artifact — even when the check fails. Then the job fails with the check's exit code.</p>
     <h3>Inputs</h3>
     <div class="table-wrap"><table>
       <thead><tr><th>Input</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -999,6 +1037,7 @@ jobs:
         <tr><td><code>storybook</code></td><td>—</td><td>Storybook base URL; stories are checked instead of <code>url</code></td></tr>
         <tr><td><code>max-stories</code></td><td>—</td><td>Cap stories checked in Storybook mode (default 50)</td></tr>
         <tr><td><code>flutter-dir</code></td><td>—</td><td>Directory of Flutter golden PNGs (+ semantics) to check instead of <code>url</code>; no browser is installed</td></tr>
+        <tr><td><code>stress-scripts</code></td><td>—</td><td><code>'true'</code> adds Arabic-RTL + Devanagari renders (scenarios come from config)</td></tr>
         <tr><td><code>report-dir</code></td><td><code>shotverdict-report</code></td><td>Where report files are written</td></tr>
         <tr><td><code>node-version</code></td><td><code>22</code></td><td>Node.js version used to run ShotVerdict</td></tr>
       </tbody>
@@ -1010,24 +1049,25 @@ jobs:
         <tr><td><code>report-dir</code></td><td>Directory containing <code>report.html</code> and <code>evidence.json</code></td></tr>
         <tr><td><code>errors</code></td><td>Error-severity findings (only new ones when <code>baseline</code> is set)</td></tr>
         <tr><td><code>warnings</code></td><td>Warning-severity findings (only new ones when <code>baseline</code> is set)</td></tr>
+        <tr><td><code>third-party-risk</code></td><td>Third-party risk score 0–100 (documented formula; triage signal, not a security rating)</td></tr>
       </tbody>
     </table></div>
   </section>
 
   <section id="agent-skill">
-    <h2>Agent skill</h2>
+    <h2>Agent workflow</h2>
     <p><strong>The idea:</strong> teach your coding agent the rule “never say UI work is done until ShotVerdict passes”. The repo ships <code>skills/shotverdict/SKILL.md</code> for Claude Code / Codex / Cursor-style agents. It also ships inside the npm package under <code>skills/</code>. Agents with MCP support can call the <code>shotverdict_check</code> tool instead (see <a href="#mcp">MCP server</a>).</p>
     <div class="callout callout-tip">
-      <p class="callout-label">The rule</p>
-      <p><strong>Before you say UI work is done, run ShotVerdict, fix every error, and re-run until it exits 0.</strong> Do not claim “looks good” from one screenshot while ShotVerdict reports errors. Warnings are fixed, or reported to the user with a reason.</p>
+      <p class="callout-label">The rule (hard gate)</p>
+      <p><strong>Before claiming any UI work is done, run ShotVerdict; error count must be 0</strong> (CLI exit 0, MCP verdict <code>pass</code>); <strong>and report the counts</strong> — routes/stories/goldens checked, renders, error/warning counts before → after. Do not claim “looks good” from one screenshot while ShotVerdict reports errors. Warnings are fixed, or named with a reason. INCOMPLETE or could-not-run means <strong>not verified</strong>, not done.</p>
     </div>
     <h3>The fix loop the skill teaches</h3>
     <ol>
       <li>Run ShotVerdict against the running app (add <code>--expand 40</code> if the UI will be translated).</li>
-      <li>Read <code>shotverdict-report/evidence.json</code> — each finding has check, severity, route, viewport, theme, selector, measured values, fix hint and screenshot.</li>
+      <li>Read <code>shotverdict-report/evidence.json</code> — each finding has check, severity, route, viewport, theme, selector, measured values, fix hint, <code>suggestedFix</code> (css/diff starting fix — review and adapt) and screenshot.</li>
       <li>Fix errors in the source, using the measured values. Fix the cause, not the symptom.</li>
       <li>Re-run. Repeat until exit 0.</li>
-      <li>Report honestly: routes checked, error/warning counts before and after. If warnings remain, name them.</li>
+      <li>Report the counts (required): routes/stories/goldens checked, renders, error count 0 confirmed, warning counts before and after. If warnings remain, name them. No counts = not done.</li>
     </ol>
     <p>The skill also forbids the cheats: never edit the report to look clean, never delete a check or loosen a threshold to pass, never add your own new breakage to the baseline. Deliberate design goes in <code>ignoreSelectors</code> with a stated reason. Get the skill: <a href="https://github.com/hidecard/shotverdict/blob/main/skills/shotverdict/SKILL.md">skills/shotverdict/SKILL.md on GitHub</a>.</p>
   </section>
@@ -1066,7 +1106,7 @@ jobs:
     </details>
     <details>
       <summary>Does it open menus, modals and hover states?</summary>
-      <p>No — it checks the page as it loads. The page is auto-scrolled once to trigger lazy loading, then checked at the top. Menus and modals that appear after a click are not exercised yet; verify those separately.</p>
+      <p>Yes, when you configure <code>scenarios</code> (click/hover/fill actions in extra labelled renders per route/story). Without a scenario it checks the page as it loads (auto-scrolled once for lazy loading). A scenario action that cannot be applied is INCOMPLETE, never a silent pass. Drag, keyboard sequences and auth flows are not covered.</p>
     </details>
     <details>
       <summary>My Myanmar text passed, but a user sees □. Why?</summary>
@@ -1114,7 +1154,7 @@ jobs:
     </details>
     <details>
       <summary>What is on the roadmap?</summary>
-      <p>V0.2 (complex-script checks, text expansion, GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy support, false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit renders, Storybook mode), V1.0 (Flutter goldens + semantics), V1.1 (web security checks), V1.2 (focus-visible check, font-scale renders, baseline-in-CI example, clean Thai/Khmer fixture contributed by @itshussainsprojects in PR #5) and V1.3 (passive security QA: profiles relaxed/balanced/strict/owasp-baseline, permissions-policy/coop/corp/sri/cache-control, --security-only + external inventory, per-finding ignore with required reason, confidence/source, SSRF network policy, init command, config JSON schema; 25 checks) are done.</p>
+      <p>V0.2 (complex-script checks, text expansion, GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy support, false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit renders, Storybook mode), V1.0 (Flutter goldens + semantics), V1.1 (web security checks), V1.2 (focus-visible check, font-scale renders, baseline-in-CI example, clean Thai/Khmer fixture contributed by @itshussainsprojects in PR #5) and V1.3 (passive security QA: profiles relaxed/balanced/strict/owasp-baseline, permissions-policy/coop/corp/sri/cache-control, --security-only + external inventory, per-finding ignore with required reason, confidence/source, SSRF network policy, init command, config JSON schema) and V1.4 (auto-fix <code>suggestedFix</code>, interactive scenarios, <code>--stress-scripts</code> + <code>bidi-overflow</code>, MCP suggest-fix/security-summary/diff-baseline, third-party risk score, Action job-summary tables; 26 checks) are done.</p>
     </details>
 
     <h3>Development</h3>
@@ -1122,7 +1162,7 @@ jobs:
 npx playwright install chromium
 npm run build
 npm test        # builds, serves fixtures locally, runs the full suite</code></pre>
-    <p>Fixtures live in <code>fixtures/</code> (<code>broken-*.html</code>, <code>clean*.html</code>, <code>thai-khmer-clean.html</code>, fake Storybooks in <code>fixtures/storybook/</code> and <code>fixtures/storybook-v6/</code>; Flutter goldens/semantics are generated in the tests, clean and broken); tests in <code>test/</code> prove each check catches its broken fixture and stays silent on the clean ones, and run Firefox/WebKit for real when those engines launch. This documentation site is plain HTML/CSS/JS in <code>docs/</code> — zero build step, zero external CDN or fonts — and is itself checked with ShotVerdict, in English and Myanmar.</p>
+    <p>Fixtures live in <code>fixtures/</code> (<code>broken-*.html</code>, <code>clean*.html</code>, <code>thai-khmer-clean.html</code>, <code>clean-arabic-hindi.html</code>, <code>broken-bidi.html</code>, <code>interactive-scenario.html</code>, fake Storybooks in <code>fixtures/storybook/</code> and <code>fixtures/storybook-v6/</code>; Flutter goldens/semantics are generated in the tests, clean and broken); tests in <code>test/</code> prove each check catches its broken fixture and stays silent on the clean ones, and run Firefox/WebKit for real when those engines launch. This documentation site is plain HTML/CSS/JS in <code>docs/</code> — zero build step, zero external CDN or fonts — and is itself checked with ShotVerdict, in English and Myanmar.</p>
   </section>
   </main>
 
@@ -1137,11 +1177,11 @@ npx playwright install chromium   # browser ကို တစ်ကြိမ်�
 npx shotverdict check http://localhost:3000</code></pre>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#getting-started">စတင်အသုံးပြုရန်</a>
-      <a class="btn btn-ghost" href="#checks">စစ်ဆေးမှု ၂၅ မျိုးကို ကြည့်ရန်</a>
+      <a class="btn btn-ghost" href="#checks">စစ်ဆေးမှု ၂၆ မျိုးကို ကြည့်ရန်</a>
       <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
     </div>
     <div class="tiles">
-      <div class="tile"><div class="num">25</div><div class="lbl">စစ်ဆေးမှု — overflow, clipping, contrast, tap target, focus အမှတ်အသား, ပုံများ, tofu အကွက်, လုံခြုံရေး header များ, mixed content, မလုံခြုံသော form များ, Flutter label နှင့် blank golden စသည်တို့</div></div>
+      <div class="tile"><div class="num">26</div><div class="lbl">စစ်ဆေးမှု — overflow, clipping, contrast, tap target, focus အမှတ်အသား, ပုံများ, tofu အကွက်, bidi-overflow, လုံခြုံရေး header များ, mixed content, မလုံခြုံသော form များ, Flutter label နှင့် blank golden စသည်တို့ — တွေ့ရှိချက်တိုင်းတွင် suggestedFix ပါဝင်သည်</div></div>
       <div class="tile"><div class="num">4</div><div class="lbl">route တိုင်းကို render လုပ်သည့်အကြိမ် — ဖုန်း + desktop, light + dark</div></div>
       <div class="tile"><div class="num">7</div><div class="lbl">ပျောက်နေသော အက္ခရာနှင့် ပြတ်နေသော အမှတ်အသားများကို စစ်ဆေးသည့် ရှုပ်ထွေးသော အက္ခရာစနစ်</div></div>
       <div class="tile"><div class="num">0</div><div class="lbl">cloud, API key, account — screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ</div></div>
@@ -1256,8 +1296,8 @@ Result: FAIL (error-severity findings present)</code></pre>
   </section>
 
   <section id="mm-checks">
-    <h2>စစ်ဆေးမှု ၂၅ မျိုး</h2>
-    <p>Layout/script စစ်ဆေးမှု ၁၂ မျိုးက web render တိုင်းမှာ run ပြီး (<code>focus-visible</code> က ပုံမှန် render မှာပဲ tab နှိပ်စမ်းပါတယ် — အမှတ်အသားက စာအရှည် ဒါမှမဟုတ် root font size ပေါ် မမူတည်လို့ပါ)၊ လုံခြုံရေး စစ်ဆေးမှု ၁၁ မျိုးက <strong>route တစ်ခုအတွက် တစ်ကြိမ်သာ</strong> run ပါတယ် (viewport/theme ပေါ် မမူတည်လို့ render ၄ ခုမှာ ထပ်မပြပါ၊ Storybook story iframe များကြား တူညီတဲ့ header သတိပေးချက်တွေကိုလည်း တစ်ခုတည်းအဖြစ် ပေါင်းပါတယ်)။ Flutter mode က <code>tap-target</code>, <code>overlap</code>, <code>text-overflow</code> ကို semantics node တွေပေါ်မှာ ပြန်သုံးပြီး <code>missing-label</code> နဲ့ <code>blank-image</code> ကို ထည့်ပါတယ် — စုစုပေါင်း ၂၅ မျိုးပါ။ ဇယားက အကျဉ်းချုပ်ပါ။ အောက်မှာတော့ စစ်ဆေးမှုတစ်ခုချင်းစီကို ရှင်းရှင်းလင်းလင်း ရှင်းပြထားပါတယ် — ဘာကို ဖမ်းလဲ၊ ဘယ်အချိန်မှာ ပေါ်လဲ၊ ဘယ်လိုပြင်ရမလဲ ဆိုတာပါ။</p>
+    <h2>စစ်ဆေးမှု ၂၆ မျိုး</h2>
+    <p>Layout/script စစ်ဆေးမှု ၁၃ မျိုးက web render တိုင်းမှာ run ပြီး (<code>focus-visible</code> က ပုံမှန် render မှာပဲ tab နှိပ်စမ်းပါတယ် — အမှတ်အသားက စာအရှည် ဒါမှမဟုတ် root font size ပေါ် မမူတည်လို့ပါ)၊ လုံခြုံရေး စစ်ဆေးမှု ၁၁ မျိုးက <strong>route တစ်ခုအတွက် တစ်ကြိမ်သာ</strong> run ပါတယ် (viewport/theme ပေါ် မမူတည်လို့ render ၄ ခုမှာ ထပ်မပြပါ၊ Storybook story iframe များကြား တူညီတဲ့ header သတိပေးချက်တွေကိုလည်း တစ်ခုတည်းအဖြစ် ပေါင်းပါတယ်)။ Flutter mode က <code>tap-target</code>, <code>overlap</code>, <code>text-overflow</code> ကို semantics node တွေပေါ်မှာ ပြန်သုံးပြီး <code>missing-label</code> နဲ့ <code>blank-image</code> ကို ထည့်ပါတယ် — စုစုပေါင်း ၂၆ မျိုးပါ။ ဇယားက အကျဉ်းချုပ်ပါ။ အောက်မှာတော့ စစ်ဆေးမှုတစ်ခုချင်းစီကို ရှင်းရှင်းလင်းလင်း ရှင်းပြထားပါတယ် — ဘာကို ဖမ်းလဲ၊ ဘယ်အချိန်မှာ ပေါ်လဲ၊ ဘယ်လိုပြင်ရမလဲ ဆိုတာပါ။</p>
     <p><strong>လုံခြုံရေး အတိုင်းအတာ — passive web security QA ပါ၊ penetration test မဟုတ်ပါ။</strong> လုံခြုံရေး စစ်ဆေးမှု ၁၁ မျိုးက main document ရဲ့ response header များ၊ cookie flag များနဲ့ သင် load လုပ်ခိုင်းတဲ့ စာမျက်နှာတွေရဲ့ render လုပ်ထားတဲ့ DOM ကိုသာ ဖတ်ပါတယ်။ တခြား endpoint တွေကို မ probe ပါ၊ authentication/authorization ကို မစမ်းပါ၊ SQL injection / XSS execution ကိုလည်း မစမ်းပါ။ သန့်ရှင်းတဲ့ run ဆိုတာ “ဒီ passive ပြဿနာတွေ မရှိဘူး” လို့ ဆိုလိုတာပါ၊ “ဒီ app လုံခြုံတယ်” လို့ မဟုတ်ပါ။ Profile များ (<code>--security-profile relaxed|balanced|strict|owasp-baseline</code>)၊ <code>--security-only</code>၊ reason မဖြစ်မနေ လိုအပ်တဲ့ တွေ့ရှိချက်တစ်ခုချင်း <code>ignore</code>၊ SSRF network policy (<code>--network-policy public-only</code>၊ cloud metadata <code>169.254.169.254</code> / <code>metadata.google.internal</code> အမြဲပိတ်) တို့ကို အောက်က စစ်ဆေးမှုစာရင်းအပြီး ရှင်းပြထားပါတယ်။</p>
     <div class="table-wrap"><table>
       <thead><tr><th>စစ်ဆေးမှု</th><th>ဘာကို ဖမ်းလဲ</th><th>ပုံမှန် ပြင်းထန်မှုအဆင့်</th></tr></thead>
@@ -1272,6 +1312,7 @@ Result: FAIL (error-severity findings present)</code></pre>
         <tr><td><a class="cell-link" href="#check-stretched-image"><code>stretched-image</code></a></td><td>ပုံ ပုံသဏ္ဌာန် ပျက်အောင် ပြား/ဆန့်နေခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-tofu-glyph"><code>tofu-glyph</code></a></td><td>Font တစ်ခုမှာမှ မရှိသဖြင့် အက္ခရာများ □ အကွက်အဖြစ် ပေါ်နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
         <tr><td><a class="cell-link" href="#check-line-clipping"><code>line-clipping</code></a></td><td>ထပ်ဆင့်အမှတ်အသားများ (မြန်မာ၊ ထိုင်း…) line-height ကျဉ်းသဖြင့် ပြတ်နေခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-bidi-overflow"><code>bidi-overflow</code></a></td><td>RTL စာ သူ့ box ကို ကျော်လွန်ထွက်ခြင်း (ဘယ်ဘက်သို့ ဖိတ်သည်)</td><td><span class="sev sev-error">error</span></td></tr>
         <tr><td><a class="cell-link" href="#check-console-error"><code>console-error</code></a></td><td>စာမျက်နှာ load ဖြစ်စဉ် JavaScript error များ</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-focus-visible"><code>focus-visible</code></a></td><td>Control တစ်ခုကို tab နှိပ်သွားတဲ့အခါ မြင်ရတဲ့ outline/box-shadow မရှိခြင်း — keyboard user တွေ focus ဘယ်မှာလဲ မမြင်ရပါ</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-security-header"><code>security-header</code></a></td><td>လုံခြုံရေး — main document မှာ CSP / nosniff / Referrer-Policy / framing ကာကွယ်မှု ပျောက်နေခြင်း (https မှာ HSTS)</td><td><span class="sev sev-warn">warn</span></td></tr>
@@ -1866,7 +1907,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.3.0
+      - uses: hidecard/shotverdict@v1.4.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # တွေ့ရှိချက်အသစ်တွေပဲ fail
@@ -1882,7 +1923,7 @@ jobs:
     <p><strong>အယူအဆ —</strong> ShotVerdict တွေ့ရှိချက်တွေကို GitHub code scanning ဆီ ပို့ပါ။ ဒါဆို သင့် တခြား scanning ရလဒ်တွေနဲ့အတူ Security tab မှာ ပေါ်လာပါမယ်။</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>ဒါက <strong>SARIF 2.1.0</strong> ကို ရေးပါတယ် — စစ်ဆေးမှုအမျိုးအစားတိုင်းအတွက် rule တစ်ခု၊ တွေ့ရှိချက်တိုင်းအတွက် ရလဒ်တစ်ခု၊ viewport/theme/selector/တိုင်းတာထားသော တန်ဖိုးများ <code>properties</code> ထဲမှာ၊ ထပ်နေတာတွေ ဖယ်ဖို့ တည်ငြိမ်တဲ့ fingerprint နဲ့အတူပါ။ Baseline ထဲက တွေ့ရှိချက်တွေကို ချန်မထားဘဲ suppressed အဖြစ် ထည့်ထားပါတယ်။ GitHub Actions မှာ ဒီလို upload လုပ်ပါ —</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.3.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.4.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1957,7 +1998,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.3.0
+      - uses: hidecard/shotverdict@v1.4.0
         with:
           url: http://localhost:3000
           expand: '40'        # ရွေးချယ်နိုင် — စာ 40% ပိုရှည်တာကိုပါ စစ်ပါ
@@ -2002,11 +2043,12 @@ jobs:
   </section>
 
   <section id="mm-agent-skill">
-    <h2>Agent skill</h2>
+    <h2>Agent workflow (မြန်မာ)</h2>
+    <p><strong>v1.4.0 အသစ်များ —</strong> တွေ့ရှိချက်တိုင်းတွင် <code>suggestedFix {css?, diff?, note?}</code> (တိုင်းတာထားတဲ့ တန်ဖိုးများမှ စတင်ပြင်ဆင်ချက်)၊ config <code>scenarios</code> (click/hover/fill action များကို route/story တိုင်းတွင် အမည်တပ် render အပိုများဖြင့် စမ်းသပ်ခြင်း)၊ <code>--stress-scripts</code> (Arabic-RTL + Devanagari နမူနာစာ render များ) နှင့် <code>bidi-overflow</code> စစ်ဆေးမှုအသစ် (စုစုပေါင်း ၂၆ မျိုး)၊ MCP tool အသစ်များ <code>shotverdict_suggest_fix</code> / <code>shotverdict_security_summary</code> / <code>shotverdict_diff_baseline</code>၊ security summary ထဲက third-party risk score (0–100၊ formula မှတ်တမ်းတင်ထားပြီး security အဆင့်သတ်မှတ်ချက် မဟုတ်ပါ) နှင့် GitHub Action job summary ဇယားများ ပါဝင်လာပါတယ်။</p>
     <p><strong>အယူအဆ —</strong> သင့် coding agent ကို “ShotVerdict မအောင်မချင်း UI အလုပ် ပြီးပြီလို့ ဘယ်တော့မှ မပြောနဲ့” ဆိုတဲ့ စည်းကမ်း သင်ပေးပါ။ Repo မှာ Claude Code / Codex / Cursor ပုံစံ agent များအတွက် <code>skills/shotverdict/SKILL.md</code> ပါဝင်ပါတယ်။ npm package ထဲမှာလည်း <code>skills/</code> အောက်မှာ ပါဝင်ပါတယ်။ MCP ထောက်ပံ့တဲ့ agent တွေက <code>shotverdict_check</code> tool ကို အစား ခေါ်နိုင်ပါတယ် (<a href="#mcp">MCP server</a> ကို ကြည့်ပါ)။</p>
     <div class="callout callout-tip">
       <p class="callout-label">စည်းကမ်း</p>
-      <p><strong>UI အလုပ် ပြီးပြီလို့ မပြောခင် ShotVerdict ကို run ပါ၊ error တိုင်းကို ပြင်ပါ၊ exit 0 ရတဲ့အထိ ပြန် run ပါ။</strong> ShotVerdict က error တွေ အစီရင်ခံနေစဉ်မှာ screenshot တစ်ခုတည်းကနေ “ကောင်းပုံရတယ်” လို့ မပြောပါနဲ့။ Warning တွေကို ပြင်ပါ၊ ဒါမှမဟုတ် အကြောင်းပြချက်နဲ့အတူ user ကို အစီရင်ခံပါ။</p>
+      <p><strong>UI အလုပ် ပြီးပြီလို့ မပြောခင် ShotVerdict ကို run ပါ၊ error အရေအတွက် 0 ဖြစ်ရပါမယ်</strong> (CLI exit 0၊ MCP verdict <code>pass</code>)၊ <strong>အရေအတွက်များကို အစီရင်ခံပါ</strong> — စစ်ဆေးထားတဲ့ route/story/golden များ၊ render များ၊ မတိုင်ခင်နှင့် ပြီးနောက် error/warning အရေအတွက်များပါ။ ShotVerdict က error တွေ အစီရင်ခံနေစဉ်မှာ screenshot တစ်ခုတည်းကနေ “ကောင်းပုံရတယ်” လို့ မပြောပါနဲ့။ Warning တွေကို ပြင်ပါ၊ ဒါမှမဟုတ် အမည်တပ်ပြီး အကြောင်းပြချက်နဲ့အတူ အစီရင်ခံပါ။ INCOMPLETE ဒါမှမဟုတ် run မရရင် <strong>မစစ်ဆေးရသေးပါ</strong>၊ ပြီးတာ မဟုတ်ပါ။</p>
     </div>
     <h3>Skill က သင်ပေးတဲ့ ပြင်ဆင်မှု အဆင့်ဆင့်</h3>
     <ol>
@@ -2014,7 +2056,7 @@ jobs:
       <li><code>shotverdict-report/evidence.json</code> ကို ဖတ်ပါ — တွေ့ရှိချက်တိုင်းမှာ စစ်ဆေးမှု၊ ပြင်းထန်မှုအဆင့်၊ route, viewport, theme, selector, တိုင်းတာထားသော တန်ဖိုးများ၊ ပြင်ဆင်ရန် အကြံပြုချက်နှင့် screenshot ပါဝင်ပါတယ်။</li>
       <li>တိုင်းတာထားတဲ့ တန်ဖိုးတွေကို သုံးပြီး error တွေကို source ထဲမှာ ပြင်ပါ။ လက္ခဏာကို မဟုတ်ဘဲ အကြောင်းရင်းကို ပြင်ပါ။</li>
       <li>ပြန် run ပါ။ Exit 0 ရတဲ့အထိ ထပ်လုပ်ပါ။</li>
-      <li>ရိုးရိုးသားသား အစီရင်ခံပါ — စစ်ဆေးထားတဲ့ route များ၊ မတိုင်ခင်နှင့် ပြီးနောက် error/warning အရေအတွက်များပါ။ Warning တွေ ကျန်နေရင် အမည်တပ် ဖော်ပြပါ။</li>
+      <li>အရေအတွက်များကို အစီရင်ခံပါ (လိုအပ်သည်) — စစ်ဆေးထားတဲ့ route/story/golden များ၊ render များ၊ error အရေအတွက် 0 ဖြစ်ကြောင်း အတည်ပြုချက်၊ မတိုင်ခင်နှင့် ပြီးနောက် warning အရေအတွက်များပါ။ Warning တွေ ကျန်နေရင် အမည်တပ် ဖော်ပြပါ။ အရေအတွက် မပါရင် ပြီးတာ မဟုတ်ပါ။</li>
     </ol>
     <p>Skill က လှည့်ဖျားမှုတွေကိုလည်း တားမြစ်ပါတယ် — သန့်ရှင်းပုံရအောင် အစီရင်ခံစာကို ဘယ်တော့မှ မပြင်ပါနဲ့၊ အောင်ဖို့အတွက် စစ်ဆေးမှုကို ဘယ်တော့မှ မဖျက်ပါနဲ့ ဒါမှမဟုတ် threshold ကို မလျှော့ပါနဲ့၊ ကိုယ့် ပျက်စီးမှုအသစ်ကို baseline ထဲ ဘယ်တော့မှ မထည့်ပါနဲ့။ တမင် design က အကြောင်းပြချက် ဖော်ပြထားပြီး <code>ignoreSelectors</code> ထဲမှာ ရှိရပါမယ်။ Skill ကို ရယူရန် — <a href="https://github.com/hidecard/shotverdict/blob/main/skills/shotverdict/SKILL.md">GitHub ပေါ်က skills/shotverdict/SKILL.md</a>။</p>
   </section>
@@ -2053,7 +2095,7 @@ jobs:
     </details>
     <details>
       <summary>Menu, modal နဲ့ hover state တွေကို ဖွင့်စမ်းလား?</summary>
-      <p>မစမ်းပါ — စာမျက်နှာ load ဖြစ်တဲ့အတိုင်း စစ်ဆေးပါတယ်။ Lazy loading ကို စတင်စေဖို့ စာမျက်နှာကို တစ်ကြိမ် auto-scroll လုပ်ပြီး ထိပ်ဆုံးမှာ စစ်ဆေးပါတယ်။ နှိပ်ပြီးမှ ပေါ်လာတဲ့ menu နဲ့ modal တွေကို မစမ်းသေးပါ။ အဲဒါတွေကို သီးခြား စစ်ဆေးပါ။</p>
+      <p>စမ်းပါတယ် — config <code>scenarios</code> (click/hover/fill action များကို route/story တိုင်းတွင် အမည်တပ် render အပိုများဖြင့်) သတ်မှတ်ထားရင်ပါ။ Scenario မရှိရင် စာမျက်နှာ load ဖြစ်တဲ့အတိုင်း စစ်ဆေးပါတယ်။ Scenario action လုပ်မရရင် INCOMPLETE ပါ၊ တိတ်တဆိတ် အောင်တာ မဟုတ်ပါ။</p>
     </details>
     <details>
       <summary>ကျွန်တော့် မြန်မာစာ အောင်ပေမဲ့ user က □ မြင်နေတယ်။ ဘာကြောင့်လဲ?</summary>
@@ -2101,7 +2143,7 @@ jobs:
     </details>
     <details>
       <summary>Roadmap မှာ ဘာရှိလဲ?</summary>
-      <p>V0.2 (ရှုပ်ထွေးသော အက္ခရာစနစ် စစ်ဆေးမှုများ၊ စာအရှည် ချဲ့စမ်းသပ်မှု၊ GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy ထောက်ပံ့မှု၊ false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit render များ၊ Storybook mode), V1.0 (Flutter golden + semantics)၊ V1.1 (web လုံခြုံရေး စစ်ဆေးမှုများ)၊ V1.2 (focus-visible စစ်ဆေးမှု၊ font-scale render များ၊ CI ထဲမှာ baseline ဥပမာ၊ @itshussainsprojects က PR #5 မှာ ပံ့ပိုးထားတဲ့ သန့်ရှင်းတဲ့ Thai/Khmer fixture) နှင့် V1.3 (passive security QA — profile များ relaxed/balanced/strict/owasp-baseline၊ permissions-policy/coop/corp/sri/cache-control၊ --security-only + ပြင်ပ resource စာရင်း၊ reason လိုအပ်တဲ့ တွေ့ရှိချက်တစ်ခုချင်း ignore၊ confidence/source၊ SSRF network policy၊ init command၊ config JSON schema၊ စစ်ဆေးမှု ၂၅ မျိုး) ပြီးပါပြီ။</p>
+      <p>V0.2 (ရှုပ်ထွေးသော အက္ခရာစနစ် စစ်ဆေးမှုများ၊ စာအရှည် ချဲ့စမ်းသပ်မှု၊ GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy ထောက်ပံ့မှု၊ false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit render များ၊ Storybook mode), V1.0 (Flutter golden + semantics)၊ V1.1 (web လုံခြုံရေး စစ်ဆေးမှုများ)၊ V1.2 (focus-visible စစ်ဆေးမှု၊ font-scale render များ၊ CI ထဲမှာ baseline ဥပမာ၊ @itshussainsprojects က PR #5 မှာ ပံ့ပိုးထားတဲ့ သန့်ရှင်းတဲ့ Thai/Khmer fixture) နှင့် V1.3 (passive security QA — profile များ relaxed/balanced/strict/owasp-baseline၊ permissions-policy/coop/corp/sri/cache-control၊ --security-only + ပြင်ပ resource စာရင်း၊ reason လိုအပ်တဲ့ တွေ့ရှိချက်တစ်ခုချင်း ignore၊ confidence/source၊ SSRF network policy၊ init command၊ config JSON schema၊ စစ်ဆေးမှု ၂၆ မျိုး) ပြီးပါပြီ။</p>
     </details>
 
     <h3>ဖွံ့ဖြိုးတိုးတက်ရေး</h3>
@@ -2116,7 +2158,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
 
 <footer>
   <div class="footer-inner" data-lang-panel="en">
-    <p><strong>ShotVerdict v1.3.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v1.4.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
@@ -2125,7 +2167,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
     </nav>
   </div>
   <div class="footer-inner" data-lang-panel="mm" lang="my" hidden>
-    <p><strong>ShotVerdict v1.3.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <p><strong>ShotVerdict v1.4.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
     <nav class="footer-links" aria-label="အောက်ခြေ">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

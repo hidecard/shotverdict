@@ -93,7 +93,8 @@ export type CheckId =
   | 'cache-control'
   | 'missing-label'
   | 'blank-image'
-  | 'focus-visible';
+  | 'focus-visible'
+  | 'bidi-overflow';
 
 export interface Viewport {
   name: string;
@@ -107,6 +108,49 @@ export interface BBox {
   width: number;
   height: number;
 }
+
+/**
+ * Machine-applicable auto-fix suggestion attached to a finding
+ * (v1.4.0). `css` is a ready rule for the finding selector when the
+ * fix is CSS; `diff` is a unified-diff-style snippet (CSS, HTML or a
+ * response-header line) an agent can apply or adapt. Suggestions are
+ * deterministic starting points from the measured values — review
+ * before applying; they are never applied by ShotVerdict itself.
+ */
+export interface SuggestedFix {
+  css?: string;
+  diff?: string;
+  /** Why this fix, and what to check after applying it. */
+  note?: string;
+}
+
+/** One interaction step of a scenario (config `scenarios`). */
+export interface ScenarioAction {
+  type: 'click' | 'hover' | 'fill';
+  /** CSS selector (Playwright locator; first match is used). */
+  selector: string;
+  /** Text to type for `fill` (required there, ignored otherwise). */
+  value?: string;
+}
+
+/**
+ * Interactive-state scenario (v1.4.0): actions applied after load,
+ * before checks, in ADDITIONAL renders labelled with the scenario
+ * name (base renders are unchanged). Applies to every route/story
+ * unless `routes` limits it (substring/glob matched against the
+ * route URL or story route name). A failed action marks that render
+ * INCOMPLETE — the un-interacted state is never reported as the
+ * scenario state.
+ */
+export interface Scenario {
+  name: string;
+  actions: ScenarioAction[];
+  routes?: string[];
+}
+
+/** Script-stress render kinds (`--stress-scripts`, v1.4.0). */
+export type StressScript = 'arabic-rtl' | 'devanagari';
+export const STRESS_SCRIPTS: StressScript[] = ['arabic-rtl', 'devanagari'];
 
 /** A finding as produced by the in-page probe (no route/viewport/theme yet). */
 export interface RawFinding {
@@ -123,6 +167,8 @@ export interface RawFinding {
    * layout checks (`medium` for font-dependent tofu/line-clipping).
    */
   confidence?: Confidence;
+  /** Auto-fix suggestion (css/diff/note), filled by the runner. */
+  suggestedFix?: SuggestedFix;
   /**
    * Where the evidence came from: `response-header`, `set-cookie`,
    * `rendered-dom`, `console`, `flutter-semantics`, `golden-image`…
@@ -173,6 +219,10 @@ export interface Finding extends RawFinding {
   expansionPercent?: number;
   /** Set when found in a font-scale render: root font-size percent (e.g. 130). */
   fontScale?: number;
+  /** Set when found in a scenario render: the scenario name. */
+  scenario?: string;
+  /** Set when found in a script-stress render. */
+  stressScript?: StressScript;
   /** Path of the annotated screenshot crop, relative to the report dir. */
   screenshot?: string;
   /** Set when a baseline was applied: true = known/baselined, false = new. */
@@ -189,6 +239,10 @@ export interface RenderResult {
   expansionPercent?: number;
   /** Set for font-scale renders: root font-size was scaled to this percent. */
   fontScale?: number;
+  /** Set for scenario renders: actions were applied before checks. */
+  scenario?: string;
+  /** Set for script-stress renders (text replaced, dir/lang set). */
+  stressScript?: StressScript;
   findings: Finding[];
   /** Set when the page itself could not be loaded/rendered. */
   loadError?: string;
@@ -198,6 +252,47 @@ export interface RenderResult {
    * The render was NOT checked and must never read as clean.
    */
   incomplete?: string;
+}
+
+export interface ThirdPartyRiskFactor {
+  factor: string;
+  count: number;
+  points: number;
+}
+
+/**
+ * Third-party risk score (v1.4.0): a simple, documented 0-100 score
+ * from the external-resource inventory. It is a triage signal, not a
+ * security rating: external script without SRI +15 each (cap 45),
+ * external stylesheet without SRI +8 each (cap 24), external iframe
+ * +10 each (cap 20), http:// external resource +10 each (cap 20),
+ * each distinct external origin +2 (cap 10); total capped at 100.
+ * Levels: 0 none, 1-19 low, 20-49 medium, 50-79 high, 80+ critical.
+ */
+export interface ThirdPartyRisk {
+  score: number;
+  level: 'none' | 'low' | 'medium' | 'high' | 'critical';
+  factors: ThirdPartyRiskFactor[];
+  formula: string;
+}
+
+export interface SecuritySummary {
+  total: number;
+  errors: number;
+  warnings: number;
+  infos: number;
+  byCheck: Record<string, number>;
+  external: {
+    total: number;
+    origins: number;
+    originList: string[];
+    scripts: number;
+    scriptsWithoutSri: number;
+    stylesheetsWithoutSri: number;
+    iframes: number;
+    httpResources: number;
+  };
+  thirdPartyRisk: ThirdPartyRisk;
 }
 
 export interface RunResult {
@@ -237,6 +332,8 @@ export interface RunResult {
     security?: { errors: number; warnings: number; infos: number; total: number };
     /** External (cross-origin) subresources inventoried across routes. */
     externalResources?: { total: number; origins: number };
+    /** Passive-security summary incl. third-party risk score. */
+    securitySummary?: SecuritySummary;
   };
 }
 
@@ -323,6 +420,19 @@ export interface ShotVerdictConfig {
   networkPolicy?: NetworkPolicyName;
   /** Per-finding ignore rules; each needs a written `reason`. */
   ignore?: IgnoreRule[];
+  /**
+   * Interactive-state scenarios: extra renders per route/story with
+   * click/hover/fill actions applied before checks, labelled by
+   * scenario name. See Scenario.
+   */
+  scenarios?: Scenario[];
+  /**
+   * Also render every route with visible text replaced by Arabic
+   * (dir=rtl) and Devanagari sample text at similar length
+   * (script-stress renders, labelled stressScript). Sample text is a
+   * stress fixture, not a translation.
+   */
+  stressScripts?: boolean;
 }
 
 export const DEFAULT_VIEWPORTS: Viewport[] = [
@@ -358,4 +468,5 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   'missing-label': 'Tappable element has no label',
   'blank-image': 'Golden image is blank or near-blank',
   'focus-visible': 'No visible focus indicator',
+  'bidi-overflow': 'RTL (bidi) text overflowing its container',
 };

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean fixture: Arabic RTL + Hindi Devanagari</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Noto Sans Arabic", "Noto Sans Devanagari", system-ui, sans-serif;
+    margin: 0; background: #ffffff; color: #111827; line-height: 1.8; font-size: 17px;
+  }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 20px; border-bottom: 1px solid #cbd5e1; }
+  header .brand { font-weight: 700; font-size: 20px; margin-inline-end: auto; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 14px; color: #1d4ed8; text-decoration: none; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 48px; }
+  .card { border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; margin: 16px 0; max-width: 100%; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 48px;
+    padding: 10px 22px; border-radius: 10px; border: 2px solid #1d4ed8;
+    background: #1d4ed8; color: #ffffff; font-size: 17px; font-family: inherit; cursor: pointer;
+    white-space: normal; overflow-wrap: anywhere; max-width: 100%;
+  }
+  footer { padding: 20px; border-top: 1px solid #cbd5e1; color: #334155; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f172a; color: #f1f5f9; }
+    header, footer, .card { border-color: #334155; }
+    nav a { color: #93c5fd; }
+    .btn { background: #2563eb; border-color: #2563eb; }
+    footer { color: #cbd5e1; }
+  }
+</style></head>
+<body>
+<header>
+  <span class="brand">التعليم للجميع</span>
+  <nav>
+    <a href="#home">الرئيسية</a>
+    <a href="#lessons">الدروس</a>
+    <a href="#about">حول</a>
+  </nav>
+</header>
+<main>
+  <h1>مرحبا بالعالم، ابدأ التعلم الآن</h1>
+  <p>دروس مجانية في الرياضيات واللغة الإنجليزية لجميع الطلاب. تدرب كل يوم وتقدم خطوة بخطوة، شكرا لك.</p>
+  <section class="card" lang="hi" dir="ltr">
+    <h2>नमस्ते दुनिया, शिक्षा सभी के लिए</h2>
+    <p>कृपया मुफ़्त पाठ शुरू करें। विद्यार्थी हर दिन अभ्यास करते हैं और धीरे-धीरे आगे बढ़ते हैं, धन्यवाद।</p>
+  </section>
+  <button class="btn" type="button">ابدأ التعلم الآن</button>
+</main>
+<footer>
+  <p>Clean Arabic/Hindi fixture. Nothing here should be flagged (tofu depends on the checking machine's fonts).</p>
+</footer>
+</body>
+</html>
