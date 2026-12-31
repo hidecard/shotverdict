@@ -1,0 +1,37 @@
+name: Temp extract v1.9.0
+on:
+  push:
+    branches: [release-v1.9.0]
+    paths: ['.github/workflows/temp-extract.yml']
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release-v1.9.0
+      - name: Overlay archive
+        run: |
+          set -eux
+          mkdir -p /tmp/src
+          tar -tzf shotverdict-v190.tgz | head -100
+          tar -xzf shotverdict-v190.tgz -C /tmp/src
+          SRC=/tmp/src
+          if [ ! -f "$SRC/package.json" ]; then d=$(find /tmp/src -maxdepth 3 -name package.json | head -1); SRC=$(dirname "$d"); fi
+          echo "SRC=$SRC"
+          ls -a "$SRC"
+          grep -m1 '"version"' "$SRC/package.json"
+          head -60 "$SRC/CHANGELOG.md" || true
+          rsync -a --exclude .git --exclude node_modules --exclude .github/workflows/ci.yml --exclude .github/workflows/publish.yml --exclude .github/workflows/temp-extract.yml --exclude examples/nextjs/ --exclude shotverdict-v190.tgz "$SRC"/ ./
+          rm -f shotverdict-v190.tgz .github/workflows/temp-extract.yml
+          grep -m1 '"version": "1.9.0"' package.json
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git status --short
+          git diff --cached --stat
+          if git diff --cached --name-only | grep -E '^\.github/workflows/(ci|publish)\.yml$|^examples/nextjs/'; then echo PRESERVE_VIOLATION; exit 1; fi
+          git commit -m 'Release v1.9.0'
+          git push origin HEAD:release-v1.9.0
