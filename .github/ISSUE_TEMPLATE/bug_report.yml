@@ -20,7 +20,7 @@ body:
     attributes:
       label: Reproduction
       description: The smallest page, fixture, or URL that reproduces the problem, plus the exact command you ran.
-      placeholder: "npx shotverdict http://localhost:3000 --out .shotverdict"
+      placeholder: "npx shotverdict check http://localhost:3000"
       render: shell
     validations:
       required: true
