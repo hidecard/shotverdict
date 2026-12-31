@@ -21,6 +21,13 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v1.2.0:** a `focus-visible` check (tab through the page, flag
+controls with no visible focus indicator), `--font-scale 130` renders
+(root font-size scaled, for users who raised their browser font size),
+a baseline-in-CI example below, and a clean Thai/Khmer fixture
+contributed by [@itshussainsprojects](https://github.com/itshussainsprojects)
+(PR #5). See [CHANGELOG.md](CHANGELOG.md).
+
 **Security checks too (v1.1.0):** every web route also gets six security
 checks — missing/weak response headers, mixed content, insecure forms,
 `target="_blank"` without `noopener`, inline handlers / `javascript:` URLs,
@@ -64,6 +71,7 @@ shotverdict check https://example.com --out ./qa-report
 shotverdict check http://localhost:3000 --viewport phone:390x844 --theme dark
 shotverdict check http://localhost:3000 --ignore ".marquee" --ignore "#cookie-banner"
 shotverdict check http://localhost:3000 --expand 40        # +40% text length (longer translations)
+shotverdict check http://localhost:3000 --font-scale 130   # also render at 130% root font size
 shotverdict check http://localhost:3000 --fail-on warn     # warnings fail too (error|warn|never)
 shotverdict check http://localhost:3000 --no-screenshots   # faster, no crops
 shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json  # record known findings, exit 0
@@ -133,6 +141,7 @@ A clean page prints `No findings. Clean.` and exits 0.
 | `tofu-glyph` | Complex-script characters rendering as tofu boxes (□) because no font in the stack has the glyph | error |
 | `line-clipping` | Stacked marks (Myanmar kinzi, Thai tone marks…) taller than the line box, clipped or colliding | warn |
 | `console-error` | Console errors and uncaught exceptions during load | warn |
+| `focus-visible` | Focusable element with no visible outline/box-shadow change when tabbed to (first 50 focusable elements, real Tab presses) | warn |
 | `security-header` | Main document missing CSP / `nosniff` / Referrer-Policy / framing protection (HSTS on https), or sending a value that does not protect | warn |
 | `mixed-content` | HTTPS page loading an http subresource (`img`, `script`, stylesheet/icon `link`, `iframe`) | error |
 | `insecure-form` | Form posting over http from https, password sent to a non-https action, or password submitted with `method=get` | error |
@@ -142,7 +151,10 @@ A clean page prints `No findings. Clean.` and exits 0.
 | `missing-label` | Flutter: tappable semantics node with no label/text/hint/tooltip | error |
 | `blank-image` | Flutter: golden is blank (error) or near-blank (warn) | error/warn |
 
-19 checks in total. The first 11 run on every web render; the 6 security
+20 checks in total. The first 12 run on every web render (`focus-visible`
+tabs on the normal render only — the indicator does not depend on text
+length or root font size, so the `--expand`/`--font-scale` stress renders
+do not duplicate it); the 6 security
 checks run **once per route** (they do not depend on viewport or theme, so
 they are not repeated across the 4 renders). `tap-target`, `overlap` and
 `text-overflow` also run in Flutter mode, joined by `missing-label` and
@@ -225,6 +237,47 @@ from those renders are tagged `+40% text expansion` in the terminal, the
 HTML report and `evidence.json` (`expansionPercent`). It catches the nav
 that fits in English and pushes the page sideways in German or Myanmar,
 before the translation exists. Code blocks are not expanded.
+
+## Font-scale mode
+
+`--font-scale 130` (or `"fontScale": 130` in config, `fontScale` in MCP,
+`font-scale` in the GitHub Action) renders every route **again** with the
+root font-size scaled to 130% — an injected `html { font-size: 130%
+!important }` before any check runs. That simulates a user who raised
+their browser font size: `rem`/`em` layout grows, fixed-px boxes and
+px-sized text do not, and the mismatch is exactly where labels spill out
+of buttons and nav bars wrap into each other. Valid range is 100–300;
+100 is the normal size and adds no renders. Findings from these renders
+are tagged `font scale 130%` in the terminal and HTML report and carry
+`"fontScale": 130` in `evidence.json` (renders carry it too), and the
+baseline fingerprint includes the font scale, so a font-scale finding is
+never confused with the same finding at normal size. Combined with
+`--expand 40`, both stresses render as well as each alone (normal,
+expanded, font-scaled, expanded+font-scaled).
+
+Honest limit: this scales the root font-size only. Text sized in `px`
+does not grow — which is also true for a real user font-size setting in
+most browsers — so a clean font-scale render proves your `rem`/`em`
+layout has headroom, not that every pixel-sized label fits at 200% zoom.
+Browser zoom is a different stress (it shrinks the effective viewport;
+check that with a narrower `--viewport`).
+
+## Focus-visible check
+
+Since v1.2.0 every normal web render also tabs through the page: real
+Tab key presses (so `:focus-visible` matches the way it does for a
+keyboard user, not programmatic `.focus()`), up to the first 50
+focusable elements. An element whose computed `outline` and
+`box-shadow` do not visibly change when it receives focus is flagged
+`focus-visible` (warn), with the focused and unfocused values measured.
+`outline: none` with no replacement is the classic AI-built-app bug:
+the page looks fine with a mouse and is unusable with a keyboard.
+Screen-reader-only skip links, disabled controls, `aria-hidden`
+subtrees and `ignoreSelectors` are excluded. A background-colour-only
+focus change is still flagged — give keyboard focus an outline or a
+box-shadow ring, e.g. `:focus-visible { outline: 3px solid currentColor;
+outline-offset: 2px; }`. Promote it with
+`"severityOverrides": { "focus-visible": "error" }` to gate CI on it.
 
 ## Browser engines: Chromium, Firefox, WebKit
 
@@ -529,8 +582,8 @@ so an agent can call the checks as a tool instead of shelling out and
 parsing terminal output:
 
 - **`shotverdict_check`** — `{ url, routes?, viewports?, themes?, expand?,
-  ignoreSelectors?, configPath?, baseline?, sarif?, proxy?, browser?,
-  storybook?, maxStories?, outDir?, screenshots? }`.
+  fontScale?, ignoreSelectors?, configPath?, baseline?, sarif?, proxy?,
+  browser?, storybook?, maxStories?, outDir?, screenshots? }`.
   Returns a verdict (`pass` / `fail` / `incomplete` / `error` — `incomplete`
   includes a render that loaded a block/error page instead of the app), the summary
   counts, findings with selector/measured values/fix hint, and evidence
@@ -578,7 +631,7 @@ shotverdict check http://localhost:3000 --baseline shotverdict-baseline.json
 ```
 
 A finding's fingerprint is check + route path + viewport + theme +
-expansion percent + selector — deliberately **not** the measured values,
+expansion percent + font scale + selector — deliberately **not** the measured values,
 so a known overflow growing from 172px to 201px stays baselined, while a
 new element breaking (or the same check on a new route/viewport/theme)
 is new and fails. The route origin is ignored, so a baseline written
@@ -594,6 +647,63 @@ as stale so you can refresh the file after fixing things. `--baseline`,
 Baseline mode is an adoption ramp, not a hiding place: a finding in the
 baseline is still a real defect on a real phone. Shrink the file over time.
 
+### Baseline in CI (example)
+
+The full loop, end to end — record the baseline once on your machine,
+commit it, then let CI fail only on new findings:
+
+```bash
+# 1. Locally, against your running app: record today's findings.
+#    Review the file before committing it — it is a list of known
+#    defects you are accepting for now, not a rubber stamp.
+shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json
+git add shotverdict-baseline.json
+git commit -m "chore: record ShotVerdict baseline"
+```
+
+```yaml
+# 2. In CI (.github/workflows/visual-qa.yml): the committed baseline
+#    is checked out with the repo, and only NEW findings fail the job.
+name: Visual QA
+on: [pull_request]
+
+jobs:
+  shotverdict:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # Start your app however you normally do, e.g.:
+      - run: npm ci && npm run build && (npm start &)
+      - uses: hidecard/shotverdict@v1.2.0
+        with:
+          url: http://localhost:3000
+          baseline: shotverdict-baseline.json  # only new findings fail
+          expand: '40'        # optional: also check +40% text length
+          font-scale: '130'   # optional: also check 130% root font size
+          fail-on: error      # error (default) | warn | never
+```
+
+What happens then:
+
+- A pull request that introduces a **new** finding (a new element
+  breaking, or a known check on a new route/viewport/theme/font scale)
+  fails the job; the job summary and the `shotverdict-report` artifact
+  name it, tagged as new. Baselined findings are still listed, tagged
+  `(baselined)`, and do not fail the job.
+- A pull request that **fixes** a baselined finding passes, and the run
+  reports the baseline entry as stale. Refresh the file so it keeps
+  shrinking: re-run `--write-baseline` locally (or in a manually
+  triggered workflow) and commit the smaller file.
+- The baseline is matched by route **path**, not origin, so a baseline
+  recorded against `localhost:3000` still matches CI serving the app on
+  another port. Keep the same `--expand` / `--font-scale` / viewport /
+  theme settings in CI as when you recorded it, or those renders'
+  findings will (correctly) look new.
+- Never record a baseline from a run you did not read, and never add
+  your own new breakage to it to make a job pass — that is the one way
+  baseline mode can hide a real regression. Review baseline diffs in
+  pull requests like code.
+
 ## SARIF output (GitHub code scanning)
 
 `--sarif shotverdict.sarif` (or `"sarif"` in config, or the action's
@@ -605,7 +715,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v1.1.0
+      - uses: hidecard/shotverdict@v1.2.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -634,10 +744,11 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.1.0
+      - uses: hidecard/shotverdict@v1.2.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
+          # font-scale: '130' # optional: also check 130% root font size
           fail-on: error      # error (default) | warn | never
           # baseline: shotverdict-baseline.json   # optional: only new findings fail
           # sarif: shotverdict.sarif              # optional: SARIF for code scanning
@@ -649,7 +760,7 @@ jobs:
 ```
 
 Inputs: `url`, `config` (path to `shotverdict.config.json` with routes),
-`expand`, `fail-on`, `baseline`, `sarif`, `proxy`, `browser` (default
+`expand`, `font-scale`, `fail-on`, `baseline`, `sarif`, `proxy`, `browser` (default
 `chromium`), `storybook`, `max-stories`, `flutter-dir` (Flutter goldens
 directory; skips the browser install and the web-only inputs),
 `report-dir` (default
@@ -678,6 +789,7 @@ Optional `shotverdict.config.json` in the working directory:
   "ignoreSelectors": [".marquee", "#cookie-banner"],
   "severityOverrides": { "tap-target": "error", "security-header": "error" },
   "expandPercent": 40,
+  "fontScale": 130,
   "failOn": "error",
   "baseline": "shotverdict-baseline.json",
   "sarif": "shotverdict.sarif",
@@ -695,7 +807,8 @@ Optional `shotverdict.config.json` in the working directory:
 - `severityOverrides` promotes/demotes a check, or turns it `"off"` — for
   example `"security-header": "error"` gates CI on response headers, and
   `"security-header": "off"` silences them on a header-less dev server.
-- `expandPercent` adds text-expansion renders (see above); `failOn` is
+- `expandPercent` adds text-expansion renders and `fontScale` (100–300)
+  adds font-scale renders (see above); `failOn` is
   `"error"` (default), `"warn"` or `"never"`. CLI flags win over config.
 - `baseline` / `writeBaseline` / `sarif` are the config equivalents of
   `--baseline` / `--write-baseline` / `--sarif`.
@@ -728,6 +841,7 @@ const result = await runChecks({
   viewports: [{ name: 'phone', width: 390, height: 844 }],
   themes: ['light', 'dark'],
   expandPercent: 40, // optional text-expansion renders
+  fontScale: 130, // optional font-scale renders (100-300)
   browser: 'firefox', // optional engine: 'chromium' (default) | 'firefox' | 'webkit'
   // proxy: 'http://proxy:3128', // optional; else HTTPS_PROXY/HTTP_PROXY
 });
@@ -782,6 +896,15 @@ console.log(flutterResult.flutter, flutterResult.findings);
   line box, flagged only when the excess is ≥3px and >8% of the line
   height, and only for stacked-mark complex-script text. `line-height:
   normal` is trusted (the browser derived it from the font).
+- **Font-scale scales the root font-size only.** `rem`/`em` layout
+  grows; `px`-sized text does not (true for a real browser font-size
+  setting too). It is not browser zoom — zoom shrinks the effective
+  viewport, which a narrower `--viewport` simulates.
+- **Focus-visible judges outline/box-shadow only**, on the first 50
+  focusable elements of each normal render, reached by real Tab
+  presses. A background-only focus change is flagged; elements inside
+  iframes or shadow DOM, and focus styles that only appear after
+  interaction (menus opening on focus), are not judged.
 - **Expansion is pseudo-localization**, not translation: text is padded
   with its own words to the target length. It proves layout headroom, not
   that real translated strings fit.
@@ -840,6 +963,10 @@ console.log(flutterResult.flutter, flutterResult.findings);
 - **V0.4** ✅ — Firefox/WebKit renders (`--browser`, doctor reports every
   engine) and Storybook mode (`--storybook`, index.json/stories.json
   discovery, `--max-stories` cap).
+- **V1.2** ✅ — `focus-visible` check (real Tab presses, first 50
+  focusable elements), `--font-scale` renders (100–300% root font
+  size, combined with `--expand`), baseline-in-CI example, and a clean
+  Thai/Khmer fixture contributed by @itshussainsprojects (PR #5).
 - **V1.1** ✅ — Web security checks: response headers, mixed content,
   insecure forms, `target="_blank"` without noopener, inline handlers /
   `javascript:` URLs, cookie flags — once per route, same report,
@@ -858,7 +985,8 @@ npm run build
 npm test        # builds, serves fixtures locally, runs the full suite
 ```
 
-Fixtures live in `fixtures/` (`broken-*.html`, `clean*.html`, plus fake
+Fixtures live in `fixtures/` (`broken-*.html`, `clean*.html`,
+`clean-thai-khmer.html`, plus fake
 Storybooks in `fixtures/storybook/` and `fixtures/storybook-v6/`; Flutter
 goldens/semantics are generated in `test/flutter.test.mjs`, clean and
 broken, so no binary fixtures are committed); tests in
@@ -866,6 +994,12 @@ broken, so no binary fixtures are committed); tests in
 clean ones. Engine tests run Firefox/WebKit for real when those engines are
 installed and launching; where they are not, the tests assert the exact
 install command is reported instead of silently skipping.
+
+## Contributors
+
+- [@itshussainsprojects](https://github.com/itshussainsprojects) — clean
+  Thai/Khmer fixture (`fixtures/clean-thai-khmer.html`, PR #5, closing
+  issue #2), the first community contribution. Thank you!
 
 ## License
 

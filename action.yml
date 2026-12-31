@@ -1,8 +1,9 @@
 name: ShotVerdict
 description: >-
   Visual QA for AI-built apps: phone + desktop, light + dark.
-  Deterministic layout, complex-script and web security checks (overflow,
-  clipping, contrast, tap targets, tofu glyphs, line-height clipping,
+  Deterministic layout, focus-visible, complex-script and web security
+  checks (overflow, clipping, contrast, tap targets, tofu glyphs,
+  line-height clipping,
   security headers, mixed content, insecure forms, cookies) with an
   annotated HTML report, optional baseline mode and SARIF output.
   No cloud, no API key.
@@ -27,6 +28,14 @@ inputs:
     description: >-
       Also render with visible text lengthened by this percent
       (e.g. 40 simulates longer translations). Empty or 0 disables.
+    required: false
+    default: ''
+  font-scale:
+    description: >-
+      Also render with the root font-size scaled to this percent
+      (100-300, e.g. 130 simulates a user who raised their browser
+      font size; rem/em layout grows, px text does not). Empty or
+      100 disables the extra renders. Combines with expand.
     required: false
     default: ''
   fail-on:
@@ -137,6 +146,7 @@ runs:
         SV_URL: ${{ inputs.url }}
         SV_CONFIG: ${{ inputs.config }}
         SV_EXPAND: ${{ inputs.expand }}
+        SV_FONT_SCALE: ${{ inputs.font-scale }}
         SV_FAIL_ON: ${{ inputs.fail-on }}
         SV_BASELINE: ${{ inputs.baseline }}
         SV_SARIF: ${{ inputs.sarif }}
@@ -155,6 +165,7 @@ runs:
         fi
         if [ -n "$SV_CONFIG" ]; then args+=(--config "$SV_CONFIG"); fi
         if [ -n "$SV_EXPAND" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--expand "$SV_EXPAND"); fi
+        if [ -n "$SV_FONT_SCALE" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--font-scale "$SV_FONT_SCALE"); fi
         if [ -n "$SV_BASELINE" ]; then args+=(--baseline "$SV_BASELINE"); fi
         if [ -n "$SV_SARIF" ]; then args+=(--sarif "$SV_SARIF"); fi
         if [ -n "$SV_PROXY" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--proxy "$SV_PROXY"); fi
@@ -217,7 +228,8 @@ runs:
               lines.push("", "| Severity | Check | Where | Selector |", "|---|---|---|---|");
               for (const f of shown) {
                 const where = `${f.viewport.name}, ${f.theme}` +
-                  (f.expansionPercent ? `, +${f.expansionPercent}% text` : "");
+                  (f.expansionPercent ? `, +${f.expansionPercent}% text` : "") +
+                  (f.fontScale ? `, font scale ${f.fontScale}%` : "");
                 lines.push(`| ${f.severity} | \`${f.check}\` | ${where} | \`${f.selector}\` |`);
               }
               if (evidence.findings.length > shown.length) {

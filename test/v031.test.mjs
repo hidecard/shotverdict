@@ -135,7 +135,7 @@ test('CLI: block page is INCOMPLETE with exit 2, never clean', async () => {
   assert.doesNotMatch(stdout, /No findings\. Clean\./);
   assert.match(stderr, /INCOMPLETE/);
   const evidence = JSON.parse(fs.readFileSync(path.join(out, 'evidence.json'), 'utf8'));
-  assert.equal(evidence.version, '1.1.0');
+  assert.equal(evidence.version, '1.2.0');
   assert.equal(evidence.summary.incomplete, 1);
   assert.equal(evidence.findings.length, 0);
   assert.match(evidence.renders[0].incomplete, /block\/error\/intercept/);
@@ -237,16 +237,16 @@ test('action.yml exposes a proxy input and passes --proxy', () => {
   assert.match(actionYml, /INCOMPLETE/);
 });
 
-test('version 1.1.0 on package, CLI, README, docs and skill surfaces', async () => {
+test('version 1.2.0 on package, CLI, README, docs and skill surfaces', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.1.0');
+  assert.equal(pkg.version, '1.2.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '1.1.0');
+  assert.equal(lock.version, '1.2.0');
   const { stdout } = await runCli(['--version']);
-  assert.match(stdout, /shotverdict 1\.1\.0/);
+  assert.match(stdout, /shotverdict 1\.2\.0/);
   for (const file of ['README.md', 'docs/index.html', 'skills/shotverdict/SKILL.md']) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
-    assert.ok(text.includes('1.1.0'), `${file} mentions 1.1.0`);
+    assert.ok(text.includes('1.2.0'), `${file} mentions 1.2.0`);
     assert.ok(!text.includes('0.3.0'), `${file} has no stale 0.3.0`);
     assert.ok(text.includes('--proxy'), `${file} documents --proxy`);
     assert.ok(text.includes('INCOMPLETE'), `${file} documents the INCOMPLETE guard`);

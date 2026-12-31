@@ -1,6 +1,6 @@
 ---
 name: shotverdict
-description: Visual QA gate for web and Flutter UI work (ShotVerdict v1.1.0, CLI or MCP). Run ShotVerdict before claiming any page, component, or layout change is done; fix every error-severity finding and re-run until clean. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion mode, console errors, and web security checks (response headers, mixed content, insecure forms, target=_blank without noopener, inline handlers/javascript: URLs, cookie flags). Chromium/Firefox/WebKit engines, Storybook story checks, and Flutter golden + semantics checks (tap targets, tappable overlap, missing-label, estimated text overflow, blank-image).
+description: Visual QA gate for web and Flutter UI work (ShotVerdict v1.2.0, CLI or MCP). Run ShotVerdict before claiming any page, component, or layout change is done; fix every error-severity finding and re-run until clean. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, no visible focus indicator when tabbing (focus-visible), tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion and font-scale renders, console errors, and web security checks (response headers, mixed content, insecure forms, target=_blank without noopener, inline handlers/javascript: URLs, cookie flags). Chromium/Firefox/WebKit engines, Storybook story checks, and Flutter golden + semantics checks (tap targets, tappable overlap, missing-label, estimated text overflow, blank-image).
 ---
 
 # ShotVerdict: prove the UI, don't eyeball it
@@ -30,6 +30,9 @@ npx shotverdict check http://localhost:3000
 
 # If the UI will be translated, or contains complex-script text, also:
 npx shotverdict check http://localhost:3000 --expand 40
+
+# Users with a larger browser font size (root font-size 130%):
+npx shotverdict check http://localhost:3000 --font-scale 130
 
 # Other engines (install first: npx playwright install firefox webkit,
 # on Linux add --with-deps). One engine per run; compare by re-running:
@@ -101,7 +104,7 @@ npx shotverdict flutter ./shotverdict-goldens
 
 If the `shotverdict_check` MCP tool is available, call it instead of
 shelling out: `shotverdict_check({ url, routes?, viewports?, themes?,
-expand?, proxy?, browser?, storybook?, maxStories? })` returns a verdict (`pass`/`fail`/`incomplete`/`error`;
+expand?, fontScale?, proxy?, browser?, storybook?, maxStories? })` returns a verdict (`pass`/`fail`/`incomplete`/`error`;
 `incomplete` includes a block/error page loaded instead of the app — never
 treat it as clean),
 findings with selectors/measured values/fix hints, and evidence paths.
@@ -128,10 +131,13 @@ Register it with `npx shotverdict mcp` (stdio) if it is not configured.
 
 ## What it checks
 
-19 checks in total. Per web render: `horizontal-overflow` (with the
+20 checks in total. Per web render: `horizontal-overflow` (with the
 culprit element), `text-clipped`, `text-overflow` (button/card),
 `contrast` (WCAG AA, per theme), `tap-target` (<44x44 on phone),
 `overlap` (interactive elements), `broken-image`, `stretched-image`,
+`focus-visible` (no visible outline/box-shadow change when tabbed to,
+warn; real Tab presses, first 50 focusable elements, normal render
+only),
 `tofu-glyph` (complex-script characters rendering as □ because no font
 in the stack has them), `line-clipping` (stacked Myanmar/Thai marks
 taller than the line box), `console-error`. Once per route, the six
@@ -162,7 +168,14 @@ fallback, which user devices may not have. A `line-clipping` warning
 means raise line-height for that text (1.6–1.8 for Myanmar/Thai).
 Findings tagged `expansionPercent` come from the `--expand` render:
 the layout breaks when strings get longer, so make nav/buttons wrap,
-shrink, or truncate intentionally instead of overflowing.
+shrink, or truncate intentionally instead of overflowing. Findings
+tagged `fontScale` come from the `--font-scale` render (root font-size
+scaled to 100-300%, e.g. 130): rem/em layout grew into fixed-px boxes,
+so size containers in rem, let them wrap, or drop fixed heights. A
+`focus-visible` warning means keyboard users cannot see where focus
+is: add a `:focus-visible` outline or box-shadow ring — never
+`outline: none` without a replacement (a background-only change is
+still flagged).
 
 ## Intentional design vs real bugs
 
@@ -187,6 +200,13 @@ delete a check, loosen a threshold, or add a blanket ignore to pass the gate.
   after fixing findings (stale entries) is fine; say that you did.
 - `--sarif shotverdict.sarif` writes SARIF 2.1.0 for GitHub code
   scanning. Locations are routes, not source files.
+- Baseline in CI: record `--write-baseline shotverdict-baseline.json`
+  locally, commit the file, then use the GitHub Action with
+  `baseline: shotverdict-baseline.json` so pull requests fail only on
+  new findings. Refresh (re-record and commit) after fixing findings
+  so the baseline shrinks; review baseline diffs like code. Keep the
+  same expand/font-scale/viewport/theme settings in CI as when the
+  baseline was recorded.
 
 ## Limits to keep in mind
 
@@ -199,6 +219,10 @@ delete a check, loosen a threshold, or add a blanket ignore to pass the gate.
 - Security checks cover the main document's headers and the rendered DOM
   only — not a penetration test, and a clean security section is not
   "this app is secure".
+- Font-scale scales the root font-size only (rem/em grows, px text
+  does not; it is not browser zoom). Focus-visible judges
+  outline/box-shadow on the first 50 focusable elements per normal
+  render; iframe/shadow-DOM focus is not judged.
 - Flutter mode measures the export, not the running app: stale goldens,
   merged semantics, or a label that is not the visible text bound what
   it can see. Text-overflow there is a length estimate, not layout.

@@ -36,5 +36,6 @@
   "baseline": "shotverdict-baseline.json",
   "sarif": "shotverdict.sarif",
   "browser": "chromium",
-  "maxStories": 50
+  "maxStories": 50,
+  "fontScale": 130
 }

@@ -41,6 +41,7 @@ const CHECK_DESCRIPTIONS: Record<CheckId, string> = {
   'insecure-cookie': 'A cookie set over https is missing Secure, HttpOnly and/or SameSite.',
   'missing-label': 'A tappable Flutter semantics node has no label, text, hint or tooltip for assistive technology.',
   'blank-image': 'A Flutter golden image is blank or near-blank (one dominant colour), so the screen rendered nothing.',
+  'focus-visible': 'A focusable element shows no visible outline or box-shadow change when tabbed to, so a keyboard user cannot see where focus is.',
 };
 
 const DEFAULT_LEVEL: Record<CheckId, 'error' | 'warning'> = {
@@ -63,6 +64,7 @@ const DEFAULT_LEVEL: Record<CheckId, 'error' | 'warning'> = {
   'insecure-cookie': 'warning',
   'missing-label': 'error',
   'blank-image': 'error',
+  'focus-visible': 'warning',
 };
 
 function sarifLevel(severity: Severity): 'error' | 'warning' | 'note' {
@@ -123,6 +125,7 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
         measured: finding.measured,
         fixHint: finding.fixHint,
         ...(finding.expansionPercent ? { expansionPercent: finding.expansionPercent } : {}),
+        ...(finding.fontScale ? { fontScale: finding.fontScale } : {}),
         ...(finding.baselined !== undefined ? { baselined: finding.baselined } : {}),
         ...(finding.screenshot ? { screenshot: finding.screenshot } : {}),
       },

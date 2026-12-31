@@ -7,8 +7,8 @@ import type { CheckId, Finding, Theme, Viewport } from './types';
  * Baseline mode: accept today's findings so only NEW findings fail.
  *
  * A finding's fingerprint is deliberately built only from stable
- * identity — check, route path, viewport, theme, expansion percent and
- * selector. Measured values (overflow px, contrast ratio, message text,
+ * identity — check, route path, viewport, theme, expansion percent,
+ * font scale and selector. Measured values (overflow px, contrast ratio, message text,
  * severity) drift between runs and are NOT part of the fingerprint, so
  * a known finding that gets slightly worse stays baselined, while a
  * finding on a new element / route / viewport / theme is new.
@@ -29,6 +29,8 @@ export interface BaselineEntry {
   viewport: Viewport;
   theme: Theme;
   expansionPercent: number;
+  /** Root font-size percent of the render (100 = normal render). */
+  fontScale: number;
   selector: string;
   count: number;
 }
@@ -68,6 +70,7 @@ export function fingerprintFinding(finding: Finding): string {
     finding.viewport.height,
     finding.theme,
     finding.expansionPercent || 0,
+    finding.fontScale || 100,
     finding.selector,
   ]);
 }
@@ -80,6 +83,7 @@ function entryFor(finding: Finding): BaselineEntry {
     viewport: { ...finding.viewport },
     theme: finding.theme,
     expansionPercent: finding.expansionPercent || 0,
+    fontScale: finding.fontScale || 100,
     selector: finding.selector,
     count: 0,
   };
@@ -155,6 +159,9 @@ export function parseBaseline(text: string, source: string): BaselineFile {
       viewport: { name: e.viewport.name, width: Number(e.viewport.width), height: Number(e.viewport.height) },
       theme: e.theme,
       expansionPercent: Number(e.expansionPercent) || 0,
+      // Baselines written before font-scale renders existed have no
+      // fontScale field; they describe normal (100%) renders.
+      fontScale: Number(e.fontScale) || 100,
       selector: e.selector,
       count,
     };
@@ -168,6 +175,7 @@ export function parseBaseline(text: string, source: string): BaselineFile {
       entry.viewport.height,
       entry.theme,
       entry.expansionPercent,
+      entry.fontScale,
       entry.selector,
     ]);
     return entry;

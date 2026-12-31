@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broken fixture: no visible focus indicator</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; background: #ffffff; color: #111827; line-height: 1.6; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 48px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; border-radius: 10px; border: 2px solid #1d4ed8; background: #1d4ed8; color: #ffffff; font-size: 16px; font-family: inherit; cursor: pointer; text-decoration: none; }
+  /* The bug: outline removed, nothing put in its place. */
+  .no-focus:focus, .no-focus:focus-visible { outline: none; box-shadow: none; }
+  /* Good: a clear outline on keyboard focus. */
+  .good-outline:focus-visible { outline: 3px solid #b45309; outline-offset: 3px; }
+  /* Good: box-shadow ring instead of an outline. */
+  .good-shadow:focus-visible { outline: none; box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px #b45309; }
+  input[type="text"] { min-height: 48px; padding: 10px 14px; font-size: 16px; font-family: inherit; border: 2px solid #64748b; border-radius: 10px; }
+  input.no-focus:focus { outline: none; box-shadow: none; border-color: #64748b; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f172a; color: #f1f5f9; }
+    .btn { background: #2563eb; border-color: #2563eb; }
+    input[type="text"] { background: #0f172a; color: #f1f5f9; }
+  }
+</style></head>
+<body>
+<main>
+  <h1>Keyboard focus you cannot see</h1>
+  <p>Tab through this page: two controls show where focus is, three do not. A keyboard user is lost on the ones without an indicator.</p>
+  <div class="row">
+    <button id="bad-button" class="btn no-focus" type="button">Save changes</button>
+    <a id="bad-link" class="btn no-focus" href="#nowhere">Read the guide</a>
+  </div>
+  <div class="row">
+    <label>Your name <input id="bad-input" class="no-focus" type="text" name="name"></label>
+  </div>
+  <div class="row">
+    <button id="good-outline" class="btn good-outline" type="button">Good outline</button>
+    <button id="good-shadow" class="btn good-shadow" type="button">Good shadow ring</button>
+  </div>
+  <p>Only the first three controls should be flagged, in both themes.</p>
+</main>
+</body>
+</html>

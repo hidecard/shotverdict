@@ -4,6 +4,8 @@ import * as path from 'path';
 import { chromium, firefox, webkit } from 'playwright';
 import type { Browser, BrowserType, Page } from 'playwright';
 import { expandText } from './expand';
+import { FOCUS_MAX_ELEMENTS, focusCheckActive, focusSetup, focusTeardown } from './focus';
+import type { FocusActiveResult, FocusSetupResult } from './focus';
 import { assessPageShape } from './guard';
 import type { PageShape } from './guard';
 import { probe } from './probe';
@@ -43,6 +45,16 @@ export interface RunOptions {
    * renders carry `expansionPercent`.
    */
   expandPercent?: number;
+  /**
+   * When > 100, every route/viewport/theme is also rendered with the
+   * root font-size scaled to this percent (injected
+   * `html { font-size: X% !important }`), simulating a user who
+   * raised their browser font size. rem/em layouts grow; px-sized
+   * text does not. Combined with expandPercent, both stresses apply
+   * (normal, expanded, font-scaled, expanded+font-scaled renders).
+   * Findings from those renders carry `fontScale`.
+   */
+  fontScale?: number;
   /** Directory annotated screenshots are written to. Omit to skip screenshots. */
   screenshotDir?: string;
   /** Navigation timeout per page, ms. Default 30000. */
@@ -257,7 +269,8 @@ async function annotatedScreenshot(
 ): Promise<string | undefined> {
   const fileName =
     slugify(finding.route) + '-' + finding.viewport.name + '-' + finding.theme +
-    (finding.expansionPercent ? '-expand' + finding.expansionPercent : '') + '-' +
+    (finding.expansionPercent ? '-expand' + finding.expansionPercent : '') +
+    (finding.fontScale ? '-font' + finding.fontScale : '') + '-' +
     finding.check + '-' + index + '.png';
   const filePath = path.join(screenshotDir, fileName);
   try {
@@ -317,6 +330,73 @@ async function annotatedScreenshot(
   }
 }
 
+/**
+ * Tab through the page's focusable elements (cap FOCUS_MAX_ELEMENTS)
+ * with real Tab presses and collect focus-visible findings. Real
+ * keys matter: `:focus-visible` only matches for keyboard focus, so
+ * programmatic .focus() would judge a different style than a
+ * keyboard user sees.
+ */
+async function focusVisibleFindings(
+  page: Page,
+  ignoreSelectors: string[]
+): Promise<RawFinding[]> {
+  const findings: RawFinding[] = [];
+  let setup: FocusSetupResult;
+  try {
+    setup = await page.evaluate(focusSetup, {
+      ignoreSelectors,
+      maxElements: FOCUS_MAX_ELEMENTS,
+    });
+  } catch {
+    return findings;
+  }
+  if (setup.candidates === 0) {
+    await page.evaluate(focusTeardown).catch(() => undefined);
+    return findings;
+  }
+  // Extra presses cover tab stops that are not candidates (iframes,
+  // elements past the cap, widgets); stop early when every candidate
+  // was checked, focus cycles back to the start, or focus leaves the
+  // page (body) after having landed somewhere.
+  const maxPresses = setup.candidates + 15;
+  let seenFocused = false;
+  let emptyStreak = 0;
+  const seenActive = new Set<string>();
+  try {
+    for (let press = 0; press < maxPresses; press++) {
+      await page.keyboard.press('Tab');
+      // Let focus styles/transitions settle one frame before judging.
+      await page
+        .evaluate(
+          () =>
+            new Promise((resolve) =>
+              requestAnimationFrame(() => resolve(undefined))
+            )
+        )
+        .catch(() => undefined);
+      const active: FocusActiveResult = await page
+        .evaluate(focusCheckActive)
+        .catch(() => ({ focusedCandidate: false, checked: 0, activeSelector: '' }));
+      if (active.finding && findings.length < 25) findings.push(active.finding);
+      if (active.checked >= setup.candidates) break;
+      if (active.activeSelector) {
+        seenFocused = true;
+        emptyStreak = 0;
+        if (seenActive.has(active.activeSelector) && !active.focusedCandidate) break;
+        seenActive.add(active.activeSelector);
+      } else if (seenFocused) {
+        // Focus left the document (browser chrome / end of tab order).
+        emptyStreak += 1;
+        if (emptyStreak >= 2) break;
+      }
+    }
+  } finally {
+    await page.evaluate(focusTeardown).catch(() => undefined);
+  }
+  return findings;
+}
+
 export async function runChecks(options: RunOptions): Promise<RunResult> {
   const ignoreSelectors = options.ignoreSelectors || [];
   const overrides = options.severityOverrides || {};
@@ -339,9 +419,16 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   let findingSeq = 0;
   const expandPercent =
     options.expandPercent && options.expandPercent > 0 ? options.expandPercent : undefined;
-  // Normal render first, then (opt-in) the same render with text
-  // lengthened, so findings can be compared side by side.
-  const passes: Array<number | undefined> = expandPercent ? [undefined, expandPercent] : [undefined];
+  const fontScale =
+    options.fontScale && options.fontScale > 100 ? Math.round(options.fontScale) : undefined;
+  // Normal render first, then (opt-in) the same render under each
+  // stress, so findings can be compared side by side. With both
+  // --expand and --font-scale, the combined stress renders too:
+  // normal, expanded, font-scaled, expanded+font-scaled.
+  const passes: Array<{ expand?: number; fontScale?: number }> = [{ expand: undefined, fontScale: undefined }];
+  if (expandPercent) passes.push({ expand: expandPercent, fontScale: undefined });
+  if (fontScale) passes.push({ expand: undefined, fontScale });
+  if (expandPercent && fontScale) passes.push({ expand: expandPercent, fontScale });
   try {
     for (const rawTarget of options.targets) {
       const target = typeof rawTarget === 'string' ? rawTarget : rawTarget.url;
@@ -353,10 +440,14 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
       let securityEmitted = false;
       for (const viewport of options.viewports) {
         for (const theme of options.themes) {
-          for (const passExpand of passes) {
+          for (const pass of passes) {
+            const passExpand = pass.expand;
+            const passFontScale = pass.fontScale;
+            const isNormalPass = !passExpand && !passFontScale;
             options.onProgress?.(
               `Checking ${routeName || target} (${viewport.name} ${viewport.width}x${viewport.height}, ${theme}` +
-                (passExpand ? `, +${passExpand}% text expansion` : '') + ')'
+                (passExpand ? `, +${passExpand}% text expansion` : '') +
+                (passFontScale ? `, font scale ${passFontScale}%` : '') + ')'
             );
             const context = await browser.newContext({
               viewport: { width: viewport.width, height: viewport.height },
@@ -383,6 +474,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
               viewport,
               theme,
               expansionPercent: passExpand,
+              fontScale: passFontScale,
               findings: [],
             };
             try {
@@ -416,6 +508,18 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
               // proved the Storybook index is reachable.
               render.incomplete = isStory ? undefined : assessPageShape(shape);
               if (!render.incomplete) {
+                if (passFontScale) {
+                  // Scale the root font-size before any check runs, so
+                  // rem/em layout is measured at the larger size a
+                  // user with a raised browser font setting sees.
+                  await page.evaluate((scale: number) => {
+                    const style = document.createElement('style');
+                    style.setAttribute('data-shotverdict-font-scale', String(scale));
+                    style.textContent = 'html { font-size: ' + scale + '% !important; }';
+                    document.head.appendChild(style);
+                  }, passFontScale);
+                  await page.waitForTimeout(100);
+                }
                 if (passExpand) {
                   await page.evaluate(expandText, passExpand);
                   await page.waitForTimeout(100);
@@ -424,9 +528,9 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
 
                 const raw: RawFinding[] = await page.evaluate(probe, { ignoreSelectors });
                 // Console errors (plan check 12), de-duplicated. Only in
-                // the normal render: the expansion render reloads the
-                // same page and would report them twice.
-                if (!passExpand) {
+                // the normal render: the stress renders reload the
+                // same page and would report them again.
+                if (isNormalPass) {
                   const seenConsole = new Set<string>();
                   for (const message of consoleErrors) {
                     const trimmed = message.trim().slice(0, 300);
@@ -444,7 +548,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                   }
                 }
 
-                if (!passExpand && !securityEmitted) {
+                if (isNormalPass && !securityEmitted) {
                   securityEmitted = true;
                   // DOM security checks (mixed content, insecure forms,
                   // target=_blank, inline script) on the rendered DOM.
@@ -495,6 +599,14 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                   }
                 }
 
+                // Focus-visible: tab through focusable elements on
+                // the normal render only — the indicator does not
+                // depend on text length or root font size, and the
+                // stress renders would only duplicate the warnings.
+                if (isNormalPass && overrides['focus-visible'] !== 'off') {
+                  raw.push(...(await focusVisibleFindings(page, ignoreSelectors)));
+                }
+
                 for (const rawFinding of raw) {
                   const override = overrides[rawFinding.check];
                   if (override === 'off') continue;
@@ -507,6 +619,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                     viewport,
                     theme,
                     expansionPercent: passExpand,
+                    fontScale: passFontScale,
                   };
                   render.findings.push(finding);
                 }
