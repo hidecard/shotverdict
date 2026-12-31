@@ -1,5 +1,8 @@
 name: unpack
-on: workflow_dispatch
+on:
+  push:
+    branches: [release-v1.7.0]
+    paths: [.github/workflows/unpack.yml]
 permissions:
   contents: write
 jobs:
