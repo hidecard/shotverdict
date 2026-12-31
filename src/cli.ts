@@ -2,7 +2,7 @@
 import * as path from 'path';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
 import { applyBaseline, loadBaselineFile, writeBaselineFile } from './baseline';
-import { loadConfigFile, parseBrowserEngine, parseExpandPercent, parseFontScale, parseFailOn, parseMaxStories, parseNetworkPolicyName, parseReducedMotion, parseSecurityProfile, parseViewportFlag, parseWorkers, resolveOptions } from './config';
+import { loadConfigFile, parseBrowserEngine, parseExpandPercent, parseFontScale, parseFailOn, parseMaxStories, parseNetworkPolicyName, parseReducedMotion, parseRenderWorkers, parseSecurityProfile, parseTimingBudgetMs, parseViewportFlag, parseWorkers, resolveOptions } from './config';
 import { FRAMEWORK_ADAPTERS, detectFramework, parseFrameworkName, startApp, urlAnswers, waitForUrl } from './framework';
 import type { StartedApp } from './framework';
 import { redactText } from './redact';
@@ -157,8 +157,34 @@ Options:
                       --screenshots re-enables when config sets
                       "screenshots": false
   --workers <n>       Check routes concurrently (1-16, default 1;
-                      config "workers"). Renders within a route
-                      stay sequential; output order is unchanged
+                      config "workers"). Output order is unchanged
+  --render-workers <n>
+                      Render one route's viewport x theme x pass
+                      matrix concurrently (1-16, default 1; config
+                      "renderWorkers"). Peak concurrent pages is
+                      workers x render-workers. Output order,
+                      finding ids and once-per-route security/
+                      network capture are unchanged
+  --reuse-contexts    Pool and reuse browser contexts keyed by
+                      viewport/theme (config "reuseContexts").
+                      Faster, weaker isolation: cookies reset to
+                      the storageState (or cleared) between
+                      renders, but localStorage/IndexedDB/service
+                      workers/HTTP cache persist in the pooled
+                      context. --no-reuse-contexts overrides config
+  --cache             In-memory static-asset cache (config "cache"):
+                      GET script/stylesheet/font/image responses
+                      are served from memory on later renders.
+                      Documents, Cookie/Authorization requests and
+                      Set-Cookie/no-store/private/no-cache
+                      responses are never cached. --no-cache
+                      overrides config
+  --timing-budget <ms>
+                      Whole-run wall-clock budget (config
+                      "timingBudgetMs"). Exceeding it fails the run
+                      (exit 1) even when every check passes;
+                      timing.budget in evidence/report records
+                      limit, total and overage
   --route <path>      Add a route to check (path like /pricing or
                       absolute URL), repeatable; combined with
                       config routes / framework discovery
@@ -275,15 +301,18 @@ tappable overlap, missing labels, estimated text overflow,
 blank/near-blank goldens.
 
 Outputs: terminal summary (incl. timing summary — total, per-render
-average/slowest, slowest route — and network inventory: request
-counts by type/domain, first- vs third-party, status classes,
+average/slowest, slowest route, workers/render-workers, context
+reuse and asset-cache stats, timing-budget verdict — and the
+network inventory: request counts by type/domain, first- vs
+third-party, status classes,
 failed requests, captured on the first normal render per route),
 <out>/report.html, <out>/evidence.json (schemaVersion "1.0"
 contract, shotverdict.evidence.schema.json; secret URL parameters
 and userinfo redacted to *** in every output),
 <out>/screenshots/*.png (annotated crops).
 
-Exit codes: 0 = no findings at/above --fail-on level, 1 = findings found,
+Exit codes: 0 = no findings at/above --fail-on level, 1 = findings found
+(or the --timing-budget was exceeded),
 2 = usage or runtime error, including a render marked INCOMPLETE because
 the loaded page looked like a block/error/intercept page, not the app
 (no title, very few elements, tiny text), or a Flutter golden that could
@@ -320,6 +349,10 @@ Config (${CONFIG_FILE}):
     "wait": { "url": "http://127.0.0.1:8000", "timeoutMs": 60000 },
     "auth": { "storageState": "shotverdict-auth.json" },
     "workers": 2,
+    "renderWorkers": 2,
+    "reuseContexts": false,
+    "cache": false,
+    "timingBudgetMs": 60000,
     "screenshots": true,
     "outputDir": "shotverdict-report"
   }
@@ -365,6 +398,10 @@ interface CliArgs {
   reducedMotion?: boolean;
   screenshots?: boolean;
   workers?: number;
+  renderWorkers?: number;
+  reuseContexts?: boolean;
+  cache?: boolean;
+  timingBudgetMs?: number;
   routes: string[];
   framework?: FrameworkName;
   changedOnly?: boolean;
@@ -458,6 +495,24 @@ function parseArgs(argv: string[]): CliArgs {
         break;
       case '--workers':
         args.workers = parseWorkers(next(), '--workers');
+        break;
+      case '--render-workers':
+        args.renderWorkers = parseRenderWorkers(next(), '--render-workers');
+        break;
+      case '--reuse-contexts':
+        args.reuseContexts = true;
+        break;
+      case '--no-reuse-contexts':
+        args.reuseContexts = false;
+        break;
+      case '--cache':
+        args.cache = true;
+        break;
+      case '--no-cache':
+        args.cache = false;
+        break;
+      case '--timing-budget':
+        args.timingBudgetMs = parseTimingBudgetMs(next(), '--timing-budget');
         break;
       case '--route':
         args.routes.push(next());
@@ -561,6 +616,18 @@ function finishRun(result: RunResult, options: FinishOptions): number {
   if (allLoadFailed) {
     console.error('Every render failed to load. Is the server running and the URL reachable?');
     return 2;
+  }
+  // Timing budget (v2.0.0): an explicit whole-run gate. Exceeding it
+  // fails even with --fail-on never / --write-baseline (the baseline
+  // is still written above); INCOMPLETE/load failures (exit 2) win.
+  if (result.timing?.budget?.exceeded) {
+    const budget = result.timing.budget;
+    console.error(
+      `Timing budget exceeded: run took ${budget.totalMs}ms, budget is ${budget.limitMs}ms ` +
+        `(${budget.overByMs}ms over). Raise --timing-budget, or speed the run up ` +
+        '(--workers / --render-workers / --reuse-contexts / --cache / --no-screenshots).'
+    );
+    return 1;
   }
   if (options.writeBaseline) return 0;
   if (options.failOn === 'never') return 0;
@@ -977,6 +1044,10 @@ async function main(argv: string[]): Promise<number> {
         : undefined,
     storageState: args.storageState,
     workers: args.workers,
+    renderWorkers: args.renderWorkers,
+    reuseContexts: args.reuseContexts,
+    cache: args.cache,
+    timingBudgetMs: args.timingBudgetMs,
     screenshots: args.screenshots,
     extraRoutes: args.routes,
   });
@@ -1138,6 +1209,10 @@ async function main(argv: string[]): Promise<number> {
       reducedMotion: options.reducedMotion,
       plugins: options.plugins,
       workers: options.workers,
+      renderWorkers: options.renderWorkers,
+      reuseContexts: options.reuseContexts,
+      cache: options.cache,
+      timingBudgetMs: options.timingBudgetMs,
       storageState: options.storageState,
       framework: frameworkInfo,
       changedOnly: changedInfo,

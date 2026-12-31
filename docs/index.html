@@ -31,7 +31,7 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v1.9.0</span>
+    <span class="ver">v2.0.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -164,6 +164,10 @@ npx shotverdict check http://localhost:3000</code></pre>
   </section>
 
   <section id="problem">
+    <div class="callout callout-tip">
+      <p class="callout-label">New in v2.0.0</p>
+      <p><strong>Performance:</strong> <strong>parallel renders within a route</strong> (<code>--render-workers</code>), <strong>browser-context reuse</strong> (<code>--reuse-contexts</code>), an <strong>in-memory static-asset cache</strong> (<code>--cache</code>) and a <strong>timing budget</strong> (<code>--timing-budget &lt;ms&gt;</code> — exceeding it fails the run even when checks pass). All opt-in; defaults unchanged, output order and once-per-route security/network capture deterministic at any worker count. See <a href="#framework">Performance</a>.</p>
+    </div>
     <div class="callout callout-tip">
       <p class="callout-label">New in v1.9.0</p>
       <p><strong>Changed-only runs</strong> (<code>--changed-only</code>), <strong>Next.js / Django / Rails adapters</strong> beside Laravel, SARIF diagnostics polish, and VS Code extension <strong>0.1.2</strong> with Problems-panel diagnostics. Plus framework adapters, evidence <code>schemaVersion: "1.0"</code>, secret URL redaction and timing summary.</p>
@@ -549,6 +553,8 @@ shotverdict check https://example.com --security-only --security-profile strict
 shotverdict check https://staging.example.com --network-policy public-only
 shotverdict init http://localhost:3000                      # scaffold config + workflow
 shotverdict check http://localhost:3000 --workers 4 --route /pricing
+shotverdict check http://localhost:3000 --render-workers 4 --cache
+shotverdict check http://localhost:3000 --reuse-contexts --timing-budget 60000
 shotverdict routes --framework laravel                      # discovered safe GET routes
 shotverdict check --framework laravel --start               # confirm start, wait, check, stop
 shotverdict doctor                                          # which engines launch here?
@@ -593,7 +599,11 @@ shotverdict mcp                                            # MCP server (stdio)<
         <tr><td><code>--stress-scripts</code></td><td>Also render with visible text replaced by Arabic (dir=rtl) and Devanagari sample text at similar length. See <a href="#complex-scripts">script-stress renders</a>.</td></tr>
         <tr><td><code>--reduced-motion</code></td><td>Also render with <code>prefers-reduced-motion: reduce</code> emulated and flag animations, transitions and smooth scrolling that still run. See <a href="#check-reduced-motion">reduced-motion check</a>.</td></tr>
         <tr><td><code>--no-screenshots</code></td><td>Skip annotated screenshot crops (faster). <code>--screenshots</code> re-enables when config sets <code>"screenshots": false</code></td></tr>
-        <tr><td><code>--workers &lt;n&gt;</code></td><td>Check routes concurrently (1–16, default 1). Renders within a route stay sequential; output order unchanged</td></tr>
+        <tr><td><code>--workers &lt;n&gt;</code></td><td>Check routes concurrently (1–16, default 1); output order unchanged</td></tr>
+        <tr><td><code>--render-workers &lt;n&gt;</code></td><td>Render one route's viewport × theme × pass matrix concurrently (1–16, default 1). Peak concurrent pages is workers × render-workers</td></tr>
+        <tr><td><code>--reuse-contexts</code></td><td>Pool/reuse browser contexts keyed by viewport/theme. Faster, weaker isolation (cookies reset; localStorage/IndexedDB/service workers/HTTP cache persist). <code>--no-reuse-contexts</code> overrides config</td></tr>
+        <tr><td><code>--cache</code></td><td>In-memory static-asset cache: GET script/stylesheet/font/image served from memory on later renders. Documents and Cookie/Authorization requests never cached. <code>--no-cache</code> overrides config</td></tr>
+        <tr><td><code>--timing-budget &lt;ms&gt;</code></td><td>Whole-run wall-clock budget. Exceeding it exits 1 even when checks pass; <code>timing.budget</code> records limit/total/overage</td></tr>
         <tr><td><code>--route &lt;path&gt;</code></td><td>Add a route to check (repeatable), on top of config/framework routes</td></tr>
         <tr><td><code>--framework &lt;name&gt;</code></td><td><code>laravel</code>, <code>nextjs</code>, <code>django</code>, <code>rails</code> or <code>generic</code> adapter: detection, route discovery, start plan. See <a href="#framework">Framework</a></td></tr>
         <tr><td><code>--changed-only</code></td><td>Check only routes changed files can affect (git diff; shared/unrecognised changes widen to all routes). <code>--changed-base &lt;ref&gt;</code> for a PR diff, <code>--changed-files &lt;a,b&gt;</code> for an explicit list</td></tr>
@@ -611,7 +621,7 @@ shotverdict mcp                                            # MCP server (stdio)<
       <thead><tr><th>Exit code</th><th>Meaning</th></tr></thead>
       <tbody>
         <tr><td><code>0</code></td><td>Pass. No findings at or above the <code>--fail-on</code> level. (Also returned after <code>--write-baseline</code>, and always for findings with <code>--fail-on never</code>.)</td></tr>
-        <tr><td><code>1</code></td><td>Fail. Findings at or above the <code>--fail-on</code> level — gate your merge on this. With a baseline, only <em>new</em> findings count.</td></tr>
+        <tr><td><code>1</code></td><td>Fail. Findings at or above the <code>--fail-on</code> level — gate your merge on this. With a baseline, only <em>new</em> findings count. Also returned when the <code>--timing-budget</code> is exceeded, even with no findings.</td></tr>
         <tr><td><code>2</code></td><td>Something is wrong with the run itself: an unknown flag, a missing config file, every render failing to load (is the server running?), or a render marked <strong>INCOMPLETE</strong> — the loaded page looked like a block/error/intercept page, not the app (no title, ≤6 elements, ≤60 characters of text), or a scenario action could not be applied — so it was not checked and is not clean. In Flutter mode: a golden that could not be decoded, a malformed semantics file, or a semantics file with no PNG.</td></tr>
       </tbody>
     </table></div>
@@ -663,6 +673,11 @@ console.log(flutterResult.flutter, flutterResult.findings);</code></pre>
     "actions": [{ "type": "click", "selector": "#menu-button" }] }],
   "stressScripts": false,
   "reducedMotion": false,
+  "workers": 2,
+  "renderWorkers": 2,
+  "reuseContexts": false,
+  "cache": false,
+  "timingBudgetMs": 60000,
   "outputDir": "shotverdict-report"
 }</code></pre>
     <div class="table-wrap"><table>
@@ -688,6 +703,9 @@ console.log(flutterResult.flutter, flutterResult.findings);</code></pre>
         <tr><td><code>scenarios</code></td><td>object[]</td><td>Interactive states: <code>{name, actions: [{type: click|hover|fill, selector, value?}], routes?}</code> — extra labelled renders per route/story with actions applied before checks. A failed action is INCOMPLETE. See <a href="#engines-storybook">scenarios</a>.</td></tr>
         <tr><td><code>stressScripts</code></td><td>boolean</td><td>Arabic-RTL + Devanagari sample-text renders. Same as <code>--stress-scripts</code>.</td></tr>
         <tr><td><code>reducedMotion</code></td><td>boolean</td><td>Prefers-reduced-motion renders + <code>reduced-motion</code> check. Same as <code>--reduced-motion</code>.</td></tr>
+        <tr><td><code>workers</code> / <code>renderWorkers</code></td><td>number</td><td>Route parallelism / within-route render parallelism (1–16, default 1). Same as <code>--workers</code> / <code>--render-workers</code>.</td></tr>
+        <tr><td><code>reuseContexts</code> / <code>cache</code></td><td>boolean</td><td>Context pooling / static-asset cache (default false). Same as <code>--reuse-contexts</code> / <code>--cache</code>.</td></tr>
+        <tr><td><code>timingBudgetMs</code></td><td>number</td><td>Whole-run budget in ms; exceeding it fails the run. Same as <code>--timing-budget</code>.</td></tr>
       </tbody>
     </table></div>
     <div class="callout callout-tip">
@@ -960,7 +978,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.9.0
+      - uses: hidecard/shotverdict@v2.0.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -975,7 +993,7 @@ jobs:
     <p><strong>The idea:</strong> send ShotVerdict findings to GitHub code scanning, so they appear in the Security tab next to your other scanning results.</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>This writes <strong>SARIF 2.1.0</strong>: one rule per check type, one result per finding, with viewport/theme/selector/measured values in <code>properties</code> and a stable fingerprint for deduplication. Baselined findings are included as suppressed, not dropped. In GitHub Actions, upload it like this:</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.9.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.0.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1029,6 +1047,9 @@ jobs:
         <tr><td><code>maxStories</code></td><td>Cap stories checked in Storybook mode. Default 50; truncation is reported.</td></tr>
         <tr><td><code>outDir</code></td><td>Report directory. Default <code>shotverdict-report</code>.</td></tr>
         <tr><td><code>screenshots</code></td><td>Write annotated screenshot crops (default true).</td></tr>
+        <tr><td><code>workers</code> / <code>renderWorkers</code></td><td>Route / within-route render parallelism (1–16, default 1).</td></tr>
+        <tr><td><code>reuseContexts</code> / <code>cache</code></td><td>Context pooling / static-asset cache (default false).</td></tr>
+        <tr><td><code>timingBudgetMs</code></td><td>Whole-run budget in ms; exceeding it makes the verdict <code>fail</code>.</td></tr>
       </tbody>
     </table></div>
 
@@ -1056,7 +1077,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.9.0
+      - uses: hidecard/shotverdict@v2.0.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1090,6 +1111,9 @@ jobs:
         <tr><td><code>flutter-dir</code></td><td>—</td><td>Directory of Flutter golden PNGs (+ semantics) to check instead of <code>url</code>; no browser is installed</td></tr>
         <tr><td><code>stress-scripts</code></td><td>—</td><td><code>'true'</code> adds Arabic-RTL + Devanagari renders (scenarios come from config)</td></tr>
         <tr><td><code>reduced-motion</code></td><td>—</td><td><code>'true'</code> adds prefers-reduced-motion renders (motion still running is flagged)</td></tr>
+        <tr><td><code>workers</code> / <code>render-workers</code></td><td>—</td><td>Route / within-route render parallelism (1–16)</td></tr>
+        <tr><td><code>reuse-contexts</code> / <code>cache</code></td><td>—</td><td><code>'true'</code> pools browser contexts / enables the static-asset cache</td></tr>
+        <tr><td><code>timing-budget</code></td><td>—</td><td>Whole-run budget in ms; exceeding it fails the job</td></tr>
         <tr><td><code>report-dir</code></td><td><code>shotverdict-report</code></td><td>Where report files are written</td></tr>
         <tr><td><code>node-version</code></td><td><code>22</code></td><td>Node.js version used to run ShotVerdict</td></tr>
       </tbody>
@@ -1123,17 +1147,27 @@ shotverdict doctor --framework laravel     # detection, PHP, routes, plan</code>
       <li><strong>Generic:</strong> package.json <code>dev</code>/<code>start</code>/<code>preview</code> script plan (<code>npm run …</code>), routes from config.</li>
       <li><strong>Confirm-before-start:</strong> a plan is never auto-run. Without <code>--start</code>, a non-answering local app fails with the plan printed (exit 2, nothing checked — not clean). With <code>--start</code>, ShotVerdict starts it, waits, checks, then stops it. Config equivalents: <code>"framework"</code>, <code>"start": {"command": "…", "waitUrl": "…"}</code>, <code>"wait": {"url": "…"}</code>.</li>
       <li><strong>Authenticated checks:</strong> <code>"auth": {"storageState": "shotverdict-auth.json"}</code> or <code>--storage-state</code> loads a Playwright storageState into every context. Contents never enter evidence (only <code>auth: {storageState: true}</code>); treat the file as a secret.</li>
-      <li><strong>Workers:</strong> <code>--workers &lt;n&gt;</code> (1–16) checks routes concurrently; renders within a route stay sequential and output order is unchanged.</li>
+      <li><strong>Workers:</strong> <code>--workers &lt;n&gt;</code> (1–16) checks routes concurrently; output order is unchanged.</li>
     </ul>
     <h3>Changed-only mode (v1.8.0)</h3>
     <pre data-lang="bash"><code>shotverdict check --framework nextjs --changed-only
 shotverdict check --changed-only --changed-base origin/main   # CI PR diff (fetch the ref first)
 shotverdict check http://localhost:3000 --changed-files app/pricing/page.tsx</code></pre>
     <p>Check only the routes your change can affect. Changed files come from git (working tree + staged + untracked, plus <code>base...HEAD</code> with <code>--changed-base</code>) or an explicit <code>--changed-files</code> list. Next.js page files map to their route; shared components/styles/config, Laravel routes/views, dynamic-segment pages and anything unrecognised widen to <strong>all</strong> routes — never a silent skip. Docs/test/CI-only changes check nothing and exit 0 with that stated (not an app pass); no git repo and no file list is an error (exit 2). Config: <code>"changedOnly": true | {"base": "origin/main"}</code>. Evidence/report carry the selection with per-file reasons. GitHub Action inputs: <code>changed-only</code>, <code>changed-base</code> (use <code>actions/checkout</code> with <code>fetch-depth: 0</code>).</p>
+    <h3>Performance (v2.0.0)</h3>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --render-workers 4 --cache
+shotverdict check http://localhost:3000 --workers 2 --render-workers 2 --reuse-contexts
+shotverdict check http://localhost:3000 --timing-budget 60000</code></pre>
+    <ul>
+      <li><strong>Parallel renders:</strong> <code>--render-workers &lt;n&gt;</code> (config <code>"renderWorkers"</code>, 1–16, default 1) renders one route's viewport × theme × pass matrix concurrently, on top of <code>--workers</code> route parallelism. Peak concurrent pages is workers × render-workers — mind your dev server and CI CPU. Output order, finding ids and once-per-route security/network capture are identical at any count: every normal render collects a candidate and the first successful one in render order is kept. Plugins may run concurrently.</li>
+      <li><strong>Context reuse:</strong> <code>--reuse-contexts</code> (config <code>"reuseContexts"</code>) pools browser contexts keyed by viewport/theme/reduced-motion. Cookies reset to the storageState (or cleared) and permissions cleared between renders; localStorage, IndexedDB, service workers and the HTTP cache persist — weaker isolation, so opt-in. <code>timing.contexts</code> reports created/reused.</li>
+      <li><strong>Asset cache:</strong> <code>--cache</code> (config <code>"cache"</code>) serves GET script/stylesheet/font/image responses from memory on later renders (5 MB per entry, 64 MB total; parallel renders share one in-flight fetch). Documents are never cached; Cookie/Authorization/Range requests and Set-Cookie / <code>no-store</code> / <code>private</code> / <code>no-cache</code> responses are never cached. <code>timing.cache</code> reports hits/misses.</li>
+      <li><strong>Timing budget:</strong> <code>--timing-budget &lt;ms&gt;</code> (config <code>"timingBudgetMs"</code>) gates whole-run wall-clock: exceeding it exits 1 (MCP verdict <code>fail</code>, Vite build fails) even when checks pass or <code>--fail-on never</code> is set; INCOMPLETE/load failures still exit 2. <code>timing.budget</code> records limit, total and overage.</li>
+    </ul>
     <h3>Evidence contract, redaction, timing</h3>
     <p><code>evidence.json</code> carries <strong><code>schemaVersion: "1.0"</code></strong>, described by <code>shotverdict.evidence.schema.json</code> (shipped in the npm package). Within 1.x fields are only added; consumers check <code>schemaVersion</code> and ignore unknown fields. <code>validateEvidence()</code> checks a document against the contract. SARIF diagnostics (v1.8.0): rules carry helpUri + markdown help and GitHub <code>security-severity</code>/<code>precision</code>; results carry ruleIndex, rank and markdown messages; INCOMPLETE renders become invocation notifications with <code>executionSuccessful: false</code> so code scanning shows “not checked”, never a silent clean run. <code>validateSarif()</code> checks the emitted shape.</p>
     <p><strong>Secret redaction:</strong> terminal, report, evidence, SARIF, baseline and MCP results replace URL userinfo and sensitive query parameters (<code>token</code>, <code>api_key</code>, <code>secret</code>, <code>password</code>, <code>signature</code>, <code>session</code>…) with <code>***</code>. Secrets in URL <em>path</em> segments cannot be recognised generically — do not put secrets in paths.</p>
-    <p><strong>Timing summary:</strong> total wall-clock, per-render average/slowest, per-route totals and worker count in terminal, report and evidence (<code>timing</code>); each render carries <code>durationMs</code>.</p>
+    <p><strong>Timing summary:</strong> total wall-clock, per-render average/slowest, per-route totals, worker/render-worker counts, context created/reused stats, asset-cache hits/misses and the timing-budget verdict in terminal, report and evidence (<code>timing</code>); each render carries <code>durationMs</code>.</p>
   </section>
 
   <section id="plugins-vite">
@@ -1331,6 +1365,10 @@ npx shotverdict check http://localhost:3000</code></pre>
   </section>
 
   <section id="mm-problem">
+    <div class="callout callout-tip">
+      <p class="callout-label">v2.0.0 အသစ်များ</p>
+      <p><strong>Performance:</strong> route တစ်ခုအတွင်း <strong>render များကို တစ်ပြိုင်နက်</strong> run ခြင်း (<code>--render-workers</code>)၊ <strong>browser context ပြန်သုံးခြင်း</strong> (<code>--reuse-contexts</code>)၊ <strong>static asset cache</strong> (<code>--cache</code>) နှင့် <strong>timing budget</strong> (<code>--timing-budget &lt;ms&gt;</code> — ကျော်လွန်ရင် စစ်ဆေးမှု အောင်သော်လည်း run က fail ဖြစ်ပါတယ်) ပါလာပါတယ်။ အားလုံး opt-in ဖြစ်ပြီး default မပြောင်းပါ၊ output အစဉ်နှင့် route တစ်ခုလျှင် တစ်ကြိမ်သာ security/network ဖမ်းယူမှုက worker အရေအတွက် မည်မျှဖြစ်စေ တည်ငြိမ်ပါတယ်။</p>
+    </div>
     <div class="callout callout-tip">
       <p class="callout-label">v1.9.0 အသစ်များ</p>
       <p><strong>Changed-only</strong> (<code>--changed-only</code>)၊ Laravel အပြင် <strong>Next.js / Django / Rails adapter</strong> များ၊ SARIF diagnostics နှင့် VS Code <strong>0.1.2</strong> Problems panel diagnostics ပါလာပါတယ်။ Framework adapter၊ evidence schema၊ secret URL redaction နှင့် timing summary လည်း ပါပါတယ်။</p>
@@ -2071,7 +2109,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.9.0
+      - uses: hidecard/shotverdict@v2.0.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # တွေ့ရှိချက်အသစ်တွေပဲ fail
@@ -2087,7 +2125,7 @@ jobs:
     <p><strong>အယူအဆ —</strong> ShotVerdict တွေ့ရှိချက်တွေကို GitHub code scanning ဆီ ပို့ပါ။ ဒါဆို သင့် တခြား scanning ရလဒ်တွေနဲ့အတူ Security tab မှာ ပေါ်လာပါမယ်။</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>ဒါက <strong>SARIF 2.1.0</strong> ကို ရေးပါတယ် — စစ်ဆေးမှုအမျိုးအစားတိုင်းအတွက် rule တစ်ခု၊ တွေ့ရှိချက်တိုင်းအတွက် ရလဒ်တစ်ခု၊ viewport/theme/selector/တိုင်းတာထားသော တန်ဖိုးများ <code>properties</code> ထဲမှာ၊ ထပ်နေတာတွေ ဖယ်ဖို့ တည်ငြိမ်တဲ့ fingerprint နဲ့အတူပါ။ Baseline ထဲက တွေ့ရှိချက်တွေကို ချန်မထားဘဲ suppressed အဖြစ် ထည့်ထားပါတယ်။ GitHub Actions မှာ ဒီလို upload လုပ်ပါ —</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.9.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.0.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -2163,7 +2201,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.9.0
+      - uses: hidecard/shotverdict@v2.0.0
         with:
           url: http://localhost:3000
           expand: '40'        # ရွေးချယ်နိုင် — စာ 40% ပိုရှည်တာကိုပါ စစ်ပါ
@@ -2223,17 +2261,27 @@ shotverdict doctor --framework laravel     # detection, PHP, route, plan</code><
       <li><strong>Generic:</strong> package.json <code>dev</code>/<code>start</code>/<code>preview</code> script plan ဖြစ်ပြီး route များက config ကနေ လာပါတယ်။</li>
       <li><strong>Confirm-before-start:</strong> plan ကို အလိုအလျောက် ဘယ်တော့မှ မ run ပါ။ <code>--start</code> မပါဘဲ app က မဖြေရင် plan ကို ပြပြီး exit 2 ဖြင့် ရပ်ပါတယ် (ဘာမှ မစစ်ရသေးပါ — သန့်ရှင်းသည်ဟု မဆိုပါ)။ <code>--start</code> ပါရင် app ကို စတင်ပြီး စောင့်ကာ စစ်ဆေးပြီးနောက် ရပ်ပေးပါတယ်။</li>
       <li><strong>Login ဝင်ထားသော စစ်ဆေးမှု:</strong> <code>"auth": {"storageState": "shotverdict-auth.json"}</code> သို့မဟုတ် <code>--storage-state</code> က Playwright storageState ကို context တိုင်းထဲ ထည့်ပေးပါတယ်။ ဖိုင်အကြောင်းအရာက evidence ထဲ ဘယ်တော့မှ မဝင်ပါ — လျှို့ဝှက်ဖိုင်အဖြစ် သတ်မှတ်ပါ။</li>
-      <li><strong>Workers:</strong> <code>--workers &lt;n&gt;</code> (1–16) က route များကို တစ်ပြိုင်နက် စစ်ဆေးပါတယ်။ Route တစ်ခုအတွင်း render များက အစဉ်လိုက် ဖြစ်နေဆဲဖြစ်ပြီး output အစဉ်လည်း မပြောင်းပါ။</li>
+      <li><strong>Workers:</strong> <code>--workers &lt;n&gt;</code> (1–16) က route များကို တစ်ပြိုင်နက် စစ်ဆေးပြီး output အစဉ် မပြောင်းပါ။</li>
     </ul>
     <h3>Changed-only mode (v1.8.0)</h3>
     <pre data-lang="bash"><code>shotverdict check --framework nextjs --changed-only
 shotverdict check --changed-only --changed-base origin/main   # CI PR diff (ref ကို အရင် fetch လုပ်ပါ)
 shotverdict check http://localhost:3000 --changed-files app/pricing/page.tsx</code></pre>
     <p>သင့်ပြောင်းလဲမှုက ထိခိုက်နိုင်သော route များကိုသာ စစ်ဆေးပါ။ ပြောင်းလဲထားသော ဖိုင်များက git ကနေ (working tree + staged + untracked၊ <code>--changed-base</code> ပါရင် <code>base...HEAD</code> အပါအဝင်) သို့မဟုတ် <code>--changed-files</code> စာရင်းကနေ လာပါတယ်။ Next.js page ဖိုင်များက ၎င်းတို့၏ route သို့ ညွှန်းပြီး၊ shared component/style/config၊ Laravel route/view၊ dynamic-segment page နှင့် မသိသော ဖိုင်များက route <strong>အားလုံး</strong>သို့ ကျယ်ပြန့်သွားပါတယ် — တိတ်တဆိတ် ဘယ်တော့မှ မကျော်ပါ။ Docs/test/CI သာ ပြောင်းရင် ဘာမှ မစစ်ဘဲ ထိုအတိုင်း ဖော်ပြ၍ exit 0 ဖြင့် ရပ်ပါတယ် (app အောင်မြင်သည်ဟု မဆိုပါ)၊ git repo မရှိဘဲ ဖိုင်စာရင်းလည်း မရှိရင် error (exit 2) ဖြစ်ပါတယ်။ Config: <code>"changedOnly": true | {"base": "origin/main"}</code>။ Evidence/report တွင် ဖိုင်တစ်ခုချင်း အကြောင်းပြချက်နှင့်တကွ ရွေးချယ်မှုကို ဖော်ပြပါတယ်။ GitHub Action input များ: <code>changed-only</code>၊ <code>changed-base</code> (<code>actions/checkout</code> တွင် <code>fetch-depth: 0</code> သုံးပါ)။</p>
+    <h3>Performance (v2.0.0)</h3>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --render-workers 4 --cache
+shotverdict check http://localhost:3000 --workers 2 --render-workers 2 --reuse-contexts
+shotverdict check http://localhost:3000 --timing-budget 60000</code></pre>
+    <ul>
+      <li><strong>Render များ တစ်ပြိုင်နက်:</strong> <code>--render-workers &lt;n&gt;</code> (config <code>"renderWorkers"</code>၊ 1–16၊ default 1) က route တစ်ခုရဲ့ viewport × theme × pass render များကို <code>--workers</code> route parallelism အပြင် တစ်ပြိုင်နက် run ပါတယ်။ တစ်ပြိုင်နက် page အများဆုံးက workers × render-workers ဖြစ်လို့ dev server နှင့် CI CPU ကို သတိပြုပါ။ Output အစဉ်၊ finding id များနှင့် route တစ်ခုလျှင် တစ်ကြိမ်သာ security/network ဖမ်းယူမှုက အရေအတွက် မည်မျှဖြစ်စေ တူညီပါတယ် — normal render တိုင်းက candidate စုပြီး render အစဉ်အတိုင်း ပထမဆုံး အောင်မြင်တာကို ထားပါတယ်။ Plugin များ တစ်ပြိုင်နက် run နိုင်ပါတယ်။</li>
+      <li><strong>Context ပြန်သုံးခြင်း:</strong> <code>--reuse-contexts</code> (config <code>"reuseContexts"</code>) က viewport/theme/reduced-motion အလိုက် browser context များကို pool လုပ်ပြီး ပြန်သုံးပါတယ်။ Render များအကြား cookie များကို storageState သို့ ပြန်ထားခြင်း (သို့မဟုတ် ရှင်းခြင်း) နှင့် permission ရှင်းခြင်း လုပ်ပေမဲ့ localStorage၊ IndexedDB၊ service worker နှင့် HTTP cache က ကျန်နေပါတယ် — isolation ပိုအားနည်းလို့ opt-in ဖြစ်ပါတယ်။ <code>timing.contexts</code> တွင် created/reused ပြပါတယ်။</li>
+      <li><strong>Asset cache:</strong> <code>--cache</code> (config <code>"cache"</code>) က GET script/stylesheet/font/image response များကို နောက် render များတွင် memory ကနေ ပေးပါတယ် (entry တစ်ခုလျှင် 5 MB၊ စုစုပေါင်း 64 MB၊ တစ်ပြိုင်နက် render များက fetch တစ်ခုကို မျှသုံးပါတယ်)။ Document ကို ဘယ်တော့မှ cache မလုပ်ပါ၊ Cookie/Authorization/Range request နှင့် Set-Cookie / <code>no-store</code> / <code>private</code> / <code>no-cache</code> response များကို ဘယ်တော့မှ cache မလုပ်ပါ။ <code>timing.cache</code> တွင် hit/miss ပြပါတယ်။</li>
+      <li><strong>Timing budget:</strong> <code>--timing-budget &lt;ms&gt;</code> (config <code>"timingBudgetMs"</code>) က run တစ်ခုလုံး အချိန်ကို တားပါတယ် — ကျော်လွန်ရင် စစ်ဆေးမှု အောင်သော်လည်း၊ <code>--fail-on never</code> ဖြစ်သော်လည်း exit 1 ဖြစ်ပါတယ် (MCP verdict <code>fail</code>၊ Vite build fail)၊ INCOMPLETE/load fail ကတော့ exit 2 ဖြစ်နေဆဲပါ။ <code>timing.budget</code> တွင် limit၊ စုစုပေါင်းနှင့် ကျော်လွန်မှုကို မှတ်တမ်းတင်ပါတယ်။</li>
+    </ul>
     <h3>Evidence contract, redaction, timing</h3>
     <p><code>evidence.json</code> တွင် <strong><code>schemaVersion: "1.0"</code></strong> ပါဝင်ပြီး <code>shotverdict.evidence.schema.json</code> က ရှင်းပြထားပါတယ်။ 1.x အတွင်း field များ ထပ်ထည့်ရုံသာ ဖြစ်ပြီး ဖျက်ခြင်း/အမျိုးအစား ပြောင်းခြင်း မရှိပါ။</p>
     <p><strong>Secret redaction:</strong> terminal၊ report၊ evidence၊ SARIF၊ baseline နှင့် MCP ရလဒ်များတွင် URL userinfo နှင့် <code>token</code>/<code>api_key</code>/<code>secret</code>/<code>password</code> စသည့် query parameter များကို <code>***</code> ဖြင့် အစားထိုးပါတယ်။ URL <em>path</em> အပိုင်းထဲက secret ကိုတော့ ယေဘုယျ မသိနိုင်ပါ — path ထဲ secret မထည့်ပါနှင့်။</p>
-    <p><strong>Timing summary:</strong> စုစုပေါင်း အချိန်၊ render ပျမ်းမျှ/အနှေးဆုံး၊ route အလိုက် စုစုပေါင်းနှင့် worker အရေအတွက်ကို terminal၊ report နှင့် evidence (<code>timing</code>) တွင် ပြပါတယ်။</p>
+    <p><strong>Timing summary:</strong> စုစုပေါင်း အချိန်၊ render ပျမ်းမျှ/အနှေးဆုံး၊ route အလိုက် စုစုပေါင်း၊ worker/render-worker အရေအတွက်၊ context created/reused၊ asset-cache hit/miss နှင့် timing-budget ရလဒ်ကို terminal၊ report နှင့် evidence (<code>timing</code>) တွင် ပြပါတယ်။</p>
   </section>
 
   <section id="mm-plugins-vite">
@@ -2413,7 +2461,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
 
 <footer>
   <div class="footer-inner" data-lang-panel="en">
-    <p><strong>ShotVerdict v1.9.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v2.0.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
@@ -2423,7 +2471,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
     </nav>
   </div>
   <div class="footer-inner" data-lang-panel="mm" lang="my" hidden>
-    <p><strong>ShotVerdict v1.9.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <p><strong>ShotVerdict v2.0.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
     <nav class="footer-links" aria-label="အောက်ခြေ">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

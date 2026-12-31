@@ -91,6 +91,16 @@ export interface ShotVerdictViteOptions {
   scenarios?: Scenario[];
   stressScripts?: boolean;
   reducedMotion?: boolean;
+  /** Routes checked concurrently (1-16, default 1). */
+  workers?: number;
+  /** Renders within one route concurrently (1-16, default 1; v2.0.0). */
+  renderWorkers?: number;
+  /** Pool/reuse browser contexts (v2.0.0; weaker isolation, opt-in). */
+  reuseContexts?: boolean;
+  /** In-memory static-asset cache (v2.0.0; opt-in). */
+  cache?: boolean;
+  /** Whole-run budget ms (v2.0.0); exceeding it fails the build. */
+  timingBudgetMs?: number;
   /** Custom-check plugins, same API as runChecks({ plugins }). */
   plugins?: ShotVerdictPlugin[];
   /** Annotated screenshot crops. Default true. */
@@ -252,6 +262,11 @@ export function shotverdict(options: ShotVerdictViteOptions = {}): ShotVerdictVi
           scenarios: options.scenarios,
           stressScripts: options.stressScripts,
           reducedMotion: options.reducedMotion,
+          workers: options.workers,
+          renderWorkers: options.renderWorkers,
+          reuseContexts: options.reuseContexts,
+          cache: options.cache,
+          timingBudgetMs: options.timingBudgetMs,
           plugins: options.plugins,
           screenshotDir:
             options.screenshots === false ? undefined : path.join(outputDir, 'screenshots'),
@@ -273,6 +288,14 @@ export function shotverdict(options: ShotVerdictViteOptions = {}): ShotVerdictVi
           throw new Error(
             'ShotVerdict: every render failed to load. Is the built app serving correctly? ' +
               `See ${path.join(outputDir, 'report.html')}.`
+          );
+        }
+        if (result.timing?.budget?.exceeded) {
+          const budget = result.timing.budget;
+          throw new Error(
+            `ShotVerdict: timing budget exceeded — run took ${budget.totalMs}ms, ` +
+              `budget is ${budget.limitMs}ms (${budget.overByMs}ms over). ` +
+              `See ${path.join(outputDir, 'report.html')} and ${path.join(outputDir, 'evidence.json')}.`
           );
         }
         const failOn = options.failOn || 'error';

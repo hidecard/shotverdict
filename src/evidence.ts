@@ -176,6 +176,42 @@ export function validateEvidence(doc: unknown): string[] {
   if (doc.timing !== undefined) {
     if (!isRecord(doc.timing) || typeof doc.timing.totalMs !== 'number') {
       errors.push('"timing.totalMs" must be a number when timing is present');
+    } else {
+      // v2.0.0 performance fields (additive within schemaVersion 1.0).
+      const timing = doc.timing;
+      if (timing.renderWorkers !== undefined && typeof timing.renderWorkers !== 'number') {
+        errors.push('"timing.renderWorkers" must be a number when present');
+      }
+      if (timing.reuseContexts !== undefined && typeof timing.reuseContexts !== 'boolean') {
+        errors.push('"timing.reuseContexts" must be a boolean when present');
+      }
+      if (
+        timing.contexts !== undefined &&
+        (!isRecord(timing.contexts) ||
+          typeof timing.contexts.created !== 'number' ||
+          typeof timing.contexts.reused !== 'number')
+      ) {
+        errors.push('"timing.contexts" must be { created, reused } numbers when present');
+      }
+      if (
+        timing.cache !== undefined &&
+        (!isRecord(timing.cache) ||
+          typeof timing.cache.enabled !== 'boolean' ||
+          typeof timing.cache.hits !== 'number' ||
+          typeof timing.cache.misses !== 'number')
+      ) {
+        errors.push('"timing.cache" must carry enabled/hits/misses when present');
+      }
+      if (
+        timing.budget !== undefined &&
+        (!isRecord(timing.budget) ||
+          typeof timing.budget.limitMs !== 'number' ||
+          typeof timing.budget.totalMs !== 'number' ||
+          typeof timing.budget.exceeded !== 'boolean' ||
+          typeof timing.budget.overByMs !== 'number')
+      ) {
+        errors.push('"timing.budget" must be { limitMs, totalMs, exceeded, overByMs } when present');
+      }
     }
   }
   // Contract: no unredacted secret URL parameters anywhere.

@@ -63,6 +63,10 @@ export function initConfig(
     stressScripts: false,
     reducedMotion: false,
     workers: 1,
+    renderWorkers: 1,
+    reuseContexts: false,
+    cache: false,
+    // timingBudgetMs: 60000, // whole-run budget; exceeding it fails the run
     // Start plan: runs ONLY with the explicit --start confirm flag.
     // start: { command: 'npm run dev', waitUrl: url, timeoutMs: 60000 },
     // Authenticated routes: Playwright storageState (treat as secret).
@@ -100,6 +104,11 @@ jobs:
           # network-policy: public-only   # for public staging URLs; blocks localhost/private targets
           # security-only: 'true'         # passive security checks only, one render per route
           # reduced-motion: 'true'        # also flag motion still running under prefers-reduced-motion: reduce
+          # workers: '2'                  # routes in parallel
+          # render-workers: '2'           # renders within a route in parallel
+          # reuse-contexts: 'true'        # pool browser contexts (weaker isolation)
+          # cache: 'true'                 # in-memory static-asset cache
+          # timing-budget: '60000'        # whole-run budget ms; exceeding it fails
           sarif: shotverdict.sarif
           fail-on: error
 
@@ -148,7 +157,7 @@ export function runInit(
   };
 
   writeFile(CONFIG_FILE, initConfig(url, { framework: options.framework, routes }));
-  writeFile('.github/workflows/shotverdict.yml', initWorkflow(url));
+  writeFile(path.join('.github', 'workflows', 'shotverdict.yml'), initWorkflow(url));
 
   // .gitignore: append the report dir once; never rewrite the file.
   const gitignorePath = path.join(cwd, '.gitignore');

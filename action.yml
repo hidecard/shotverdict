@@ -119,6 +119,32 @@ inputs:
     description: Routes checked concurrently (1-16, default 1).
     required: false
     default: ''
+  render-workers:
+    description: >-
+      Renders within one route checked concurrently (1-16, default 1; v2.0.0).
+      Peak concurrent pages is workers x render-workers.
+    required: false
+    default: ''
+  reuse-contexts:
+    description: >-
+      'true' pools/reuses browser contexts keyed by viewport/theme.
+      Faster, weaker isolation (cookies reset between renders;
+      localStorage/IndexedDB/service workers/HTTP cache persist).
+    required: false
+    default: ''
+  cache:
+    description: >-
+      'true' enables the in-memory static-asset cache (GET
+      script/stylesheet/font/image served from memory on later
+      renders; documents and authenticated requests never cached).
+    required: false
+    default: ''
+  timing-budget:
+    description: >-
+      Whole-run wall-clock budget in milliseconds. Exceeding it
+      fails the job (exit 1) even when every check passes.
+    required: false
+    default: ''
   framework:
     description: >-
       Framework adapter: laravel (discover safe GET routes from
@@ -257,6 +283,10 @@ runs:
         SV_REDUCED_MOTION: ${{ inputs.reduced-motion }}
         SV_REPORT_DIR: ${{ inputs.report-dir }}
         SV_WORKERS: ${{ inputs.workers }}
+        SV_RENDER_WORKERS: ${{ inputs.render-workers }}
+        SV_REUSE_CONTEXTS: ${{ inputs.reuse-contexts }}
+        SV_CACHE: ${{ inputs.cache }}
+        SV_TIMING_BUDGET: ${{ inputs.timing-budget }}
         SV_FRAMEWORK: ${{ inputs.framework }}
         SV_CHANGED_ONLY: ${{ inputs.changed-only }}
         SV_CHANGED_BASE: ${{ inputs.changed-base }}
@@ -285,6 +315,10 @@ runs:
         if [ "$SV_STRESS_SCRIPTS" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--stress-scripts); fi
         if [ "$SV_REDUCED_MOTION" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--reduced-motion); fi
         if [ -n "$SV_WORKERS" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--workers "$SV_WORKERS"); fi
+        if [ -n "$SV_RENDER_WORKERS" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--render-workers "$SV_RENDER_WORKERS"); fi
+        if [ "$SV_REUSE_CONTEXTS" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--reuse-contexts); fi
+        if [ "$SV_CACHE" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--cache); fi
+        if [ -n "$SV_TIMING_BUDGET" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--timing-budget "$SV_TIMING_BUDGET"); fi
         if [ -n "$SV_FRAMEWORK" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--framework "$SV_FRAMEWORK"); fi
         if [ "$SV_CHANGED_ONLY" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--changed-only); fi
         if [ -n "$SV_CHANGED_BASE" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--changed-base "$SV_CHANGED_BASE"); fi
@@ -345,6 +379,18 @@ runs:
               `| Renders | ${evidence.summary.renders} |`,
               `| Incomplete (not checked) | ${evidence.summary.incomplete} |`
             );
+            if (evidence.timing) {
+              const t = evidence.timing;
+              lines.push(
+                '',
+                `Timing: ${(t.totalMs / 1000).toFixed(1)}s total, ${t.renders.count} render(s) (avg ${t.renders.averageMs}ms, slowest ${t.renders.slowestMs}ms)` +
+                (t.workers > 1 ? `, ${t.workers} workers` : '') +
+                (t.renderWorkers > 1 ? `, ${t.renderWorkers} render-workers` : '') +
+                (t.contexts && t.contexts.reused > 0 ? `, contexts ${t.contexts.created} created/${t.contexts.reused} reused` : '') +
+                (t.cache && t.cache.enabled ? `, asset cache ${t.cache.hits} hit(s)/${t.cache.misses} miss(es)` : '') +
+                (t.budget ? (t.budget.exceeded ? `. **Timing budget EXCEEDED: ${t.budget.totalMs}ms vs ${t.budget.limitMs}ms (${t.budget.overByMs}ms over).**` : `. Timing budget: within budget (${t.budget.totalMs}ms of ${t.budget.limitMs}ms).`) : '.')
+              );
+            }
             const sec = evidence.securitySummary || evidence.summary.securitySummary;
             if (sec && !evidence.flutter) {
               risk = sec.thirdPartyRisk.score;

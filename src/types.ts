@@ -441,14 +441,56 @@ export interface RouteTiming {
 }
 
 /**
+ * Timing budget verdict (v2.0.0, `--timing-budget <ms>`): the whole
+ * run's wall-clock against an explicit limit. Exceeding it fails the
+ * run (CLI exit 1, MCP verdict "fail", Vite build fails) even when
+ * every check passes — it is a gate the user asked for, not a finding.
+ */
+export interface TimingBudget {
+  limitMs: number;
+  totalMs: number;
+  exceeded: boolean;
+  /** Milliseconds over the limit (0 when within budget). */
+  overByMs: number;
+}
+
+/** Browser-context pool stats (v2.0.0, `--reuse-contexts`). */
+export interface ContextReuseStats {
+  /** Contexts created during the run. */
+  created: number;
+  /** Renders that reused a pooled context instead of creating one. */
+  reused: number;
+}
+
+/** Static-asset cache stats (v2.0.0, `--cache`). */
+export interface AssetCacheStats {
+  enabled: boolean;
+  hits: number;
+  misses: number;
+  entries: number;
+  /** Bytes held in the in-memory cache at end of run. */
+  bytes: number;
+}
+
+/**
  * Timing summary (v1.7.0): wall-clock for the whole run plus
  * per-render and per-route durations. `workers` is the route-level
- * parallelism actually used (1 = sequential). Durations include
- * navigation, checks and screenshots for that render.
+ * parallelism actually used (1 = sequential); `renderWorkers`
+ * (v2.0.0) is the within-route render parallelism, so peak concurrent
+ * pages is workers x renderWorkers. Durations include navigation,
+ * checks and screenshots for that render.
  */
 export interface TimingSummary {
   totalMs: number;
   workers: number;
+  /** Within-route render parallelism (v2.0.0; 1 = sequential). */
+  renderWorkers?: number;
+  /** True when browser contexts were pooled/reused (v2.0.0). */
+  reuseContexts?: boolean;
+  contexts?: ContextReuseStats;
+  cache?: AssetCacheStats;
+  /** Present only when a timing budget was set (v2.0.0). */
+  budget?: TimingBudget;
   renders: { count: number; totalMs: number; averageMs: number; slowestMs: number };
   routes: RouteTiming[];
 }
@@ -693,6 +735,37 @@ export interface ShotVerdictConfig {
   };
   /** Route-level parallelism: routes checked concurrently (1-16, default 1). */
   workers?: number;
+  /**
+   * Within-route render parallelism (v2.0.0): renders of one route
+   * (viewport x theme x pass) checked concurrently (1-16, default 1).
+   * Peak concurrent pages is workers x renderWorkers. Output order,
+   * finding ids and once-per-route security/network capture are
+   * deterministic at any count. CLI: --render-workers.
+   */
+  renderWorkers?: number;
+  /**
+   * Reuse browser contexts from a pool keyed by viewport/theme/
+   * reduced-motion (v2.0.0, default false). Faster (no context
+   * creation, warm HTTP cache), but isolation is weaker: cookies are
+   * reset to the storageState (or cleared) and permissions cleared
+   * between renders, while localStorage/IndexedDB/service workers/
+   * HTTP cache persist in the pooled context. CLI: --reuse-contexts.
+   */
+  reuseContexts?: boolean;
+  /**
+   * In-memory static-asset cache (v2.0.0, default false): GET
+   * script/stylesheet/font/image responses are served from memory on
+   * later renders instead of refetched. Documents are never cached;
+   * requests carrying Cookie/Authorization and responses with
+   * Set-Cookie or Cache-Control no-store/private/no-cache are never
+   * cached. CLI: --cache.
+   */
+  cache?: boolean;
+  /**
+   * Whole-run wall-clock budget in ms (v2.0.0). Exceeding it fails
+   * the run (exit 1) even when checks pass. CLI: --timing-budget.
+   */
+  timingBudgetMs?: number;
   /** Annotated screenshot crops. Default true; false = --no-screenshots. */
   screenshots?: boolean;
   /**

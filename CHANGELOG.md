@@ -1,5 +1,58 @@
 # Changelog
 
+## v2.0.0
+
+Performance release. 27 checks (unchanged); all new behaviour is
+opt-in and defaults are unchanged (sequential renders, fresh
+context per render, no cache, no budget).
+
+- **Parallel renders within a route:** `--render-workers <n>`
+  (config `"renderWorkers"`, JS `renderWorkers`, MCP
+  `renderWorkers`, Vite `renderWorkers`, Action `render-workers`;
+  1–16, default 1) renders one route's viewport × theme × pass
+  matrix concurrently, on top of `--workers` route parallelism
+  (peak concurrent pages = workers × render-workers). Output
+  order, finding ids and once-per-route security/network capture
+  are deterministic at any count: every normal render collects a
+  security/network candidate and the first successful one in
+  render order is kept — the same render the sequential run used.
+  Discarded candidates' screenshot crops are deleted, not orphaned.
+  Finding ids are now assigned in render order at assembly (they
+  could previously follow route completion order under `--workers`).
+  Plugins may run concurrently; keep plugin state concurrency-safe.
+- **Browser-context reuse:** `--reuse-contexts` (config
+  `"reuseContexts"`, `--no-reuse-contexts` overrides) pools
+  contexts keyed by viewport/theme/reduced-motion. Cookies reset
+  to the storageState (or cleared) and permissions cleared between
+  renders; localStorage/IndexedDB/service workers/HTTP cache
+  persist in the pooled context — weaker isolation, hence opt-in.
+  `timing.contexts` reports created/reused.
+- **Static-asset cache:** `--cache` (config `"cache"`, `--no-cache`
+  overrides) serves GET script/stylesheet/font/image responses
+  from an in-memory cache (5 MB/entry, 64 MB total, oldest
+  evicted; parallel renders share one in-flight fetch) on later
+  renders. Documents are never cached; Cookie/Authorization/Range
+  requests and Set-Cookie / `Cache-Control: no-store|private|
+  no-cache` / `Vary: Cookie|Authorization|*` responses are never
+  cached. `timing.cache` reports hits/misses/entries/bytes.
+  JS API: `AssetCache`, `isCacheableAssetRequest/Response`.
+- **Timing budget:** `--timing-budget <ms>` (config
+  `"timingBudgetMs"`, MCP/Vite `timingBudgetMs`, Action
+  `timing-budget`) gates the check run's wall-clock (`timing.totalMs`: browser launch through checks; report writing/app start-stop excluded). Exceeding it fails
+  the run (CLI exit 1, MCP verdict `fail`, Vite build fails) even
+  when checks pass or `--fail-on never` is set; INCOMPLETE/load
+  failures still exit 2, and `--write-baseline` still writes the
+  baseline before failing on budget. `timing.budget`
+  (`limitMs`/`totalMs`/`exceeded`/`overByMs`) in terminal, report,
+  evidence and the Action job summary.
+- **Evidence contract:** `timing` gains `renderWorkers`,
+  `reuseContexts`, `contexts`, `cache`, `budget` (additive within
+  schemaVersion 1.0; `shotverdict.evidence.schema.json` updated,
+  `validateEvidence()` checks the new fields). Config schema gains
+  `renderWorkers`/`reuseContexts`/`cache`/`timingBudgetMs`;
+  `shotverdict init` scaffolds them (off) with commented workflow
+  inputs. Vite plugin also accepts `workers`.
+
 ## v1.9.0
 
 Django + Rails adapters, VS Code diagnostics. 27 checks (unchanged).

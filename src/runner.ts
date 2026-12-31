@@ -2,10 +2,12 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { chromium, firefox, webkit } from 'playwright';
-import type { Browser, BrowserType, Page, Request } from 'playwright';
+import type { Browser, BrowserContext, BrowserType, Page, Request, Route } from 'playwright';
 import { expandText } from './expand';
 import { attachSuggestedFix } from './fixes';
-import { parseScenarios, parseWorkers } from './config';
+import { parseBooleanOption, parseRenderWorkers, parseScenarios, parseTimingBudgetMs, parseWorkers } from './config';
+import { AssetCache, assetCacheKey, isCacheableAssetRequest, isCacheableAssetResponse, replayHeaders } from './asset-cache';
+import type { CachedAsset } from './asset-cache';
 import { stressScriptText } from './stress';
 import { FOCUS_MAX_ELEMENTS, focusCheckActive, focusSetup, focusTeardown } from './focus';
 import type { FocusActiveResult, FocusSetupResult } from './focus';
@@ -145,11 +147,43 @@ export interface RunOptions {
   plugins?: ShotVerdictPlugin[];
   /**
    * Route-level parallelism (v1.7.0, --workers): routes checked
-   * concurrently, 1-16, default 1. Renders within one route stay
-   * sequential so security/network capture stays once-per-route and
-   * render order is deterministic at any worker count.
+   * concurrently, 1-16, default 1.
    */
   workers?: number;
+  /**
+   * Within-route render parallelism (v2.0.0, --render-workers):
+   * renders of one route (viewport x theme x pass) checked
+   * concurrently, 1-16, default 1. Peak concurrent pages is
+   * workers x renderWorkers. Render order, finding ids and
+   * once-per-route security/network capture stay deterministic at
+   * any count: every normal render collects a security/network
+   * candidate and the first successful one in render order wins,
+   * exactly as the sequential run chose it.
+   */
+  renderWorkers?: number;
+  /**
+   * Pool and reuse browser contexts keyed by viewport/theme/
+   * reduced-motion (v2.0.0, --reuse-contexts, default false).
+   * Cookies reset to the storageState (or cleared) and permissions
+   * cleared between renders; localStorage/IndexedDB/service
+   * workers/HTTP cache persist in the pooled context, so isolation
+   * is weaker than a fresh context per render. Opt-in.
+   */
+  reuseContexts?: boolean;
+  /**
+   * In-memory static-asset cache (v2.0.0, --cache, default false):
+   * GET script/stylesheet/font/image responses served from memory
+   * on later renders. Documents, Cookie/Authorization requests and
+   * Set-Cookie / no-store / private / no-cache responses are never
+   * cached. See src/asset-cache.ts.
+   */
+  cache?: boolean;
+  /**
+   * Whole-run wall-clock budget in ms (v2.0.0, --timing-budget).
+   * Recorded as timing.budget; exceeding it fails CLI/MCP/Vite
+   * gates even when every check passes.
+   */
+  timingBudgetMs?: number;
   /**
    * Playwright storageState JSON path for authenticated checks
    * (v1.7.0). Loaded into every browser context; contents are
@@ -553,7 +587,25 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
     assertUrlAllowed(typeof rawTarget === 'string' ? rawTarget : rawTarget.url, networkPolicy);
   }
   const workers = options.workers !== undefined ? parseWorkers(options.workers, '"workers" option') : 1;
+  const renderWorkers =
+    options.renderWorkers !== undefined
+      ? parseRenderWorkers(options.renderWorkers, '"renderWorkers" option')
+      : 1;
+  const reuseContexts =
+    options.reuseContexts !== undefined
+      ? parseBooleanOption(options.reuseContexts, '"reuseContexts" option')
+      : false;
+  const cacheEnabled =
+    options.cache !== undefined ? parseBooleanOption(options.cache, '"cache" option') : false;
+  const timingBudgetMs =
+    options.timingBudgetMs !== undefined
+      ? parseTimingBudgetMs(options.timingBudgetMs, '"timingBudgetMs" option')
+      : undefined;
   let storageStatePath: string | undefined;
+  // Initial cookies from the storageState, re-applied when a pooled
+  // context is reset between renders (--reuse-contexts). Contents
+  // never enter the result/evidence.
+  let storageCookies: unknown[] | undefined;
   if (options.storageState) {
     storageStatePath = path.resolve(options.storageState);
     if (!fs.existsSync(storageStatePath)) {
@@ -580,6 +632,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
         `storageState file does not look like Playwright storage state (needs "cookies" and/or "origins" arrays): ${storageStatePath}`
       );
     }
+    if (Array.isArray(state.cookies)) storageCookies = state.cookies;
   }
   const runStartedAt = Date.now();
   if (options.screenshotDir) fs.mkdirSync(options.screenshotDir, { recursive: true });
@@ -600,7 +653,183 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   const externalResources: RouteExternalResources[] = [];
   const networkInventory: RouteNetworkInventory[] = [];
   let ignoredCount = 0;
-  let findingSeq = 0;
+
+  // ---- Performance (v2.0.0): asset cache + context pool ----
+  const assetCache = new AssetCache();
+  const assetCachePending = new Map<string, Promise<CachedAsset | undefined>>();
+  const contextStats = { created: 0, reused: 0 };
+  const idleContexts = new Map<string, BrowserContext[]>();
+  const contextKeyFor = (viewport: Viewport, theme: Theme, reduced: boolean): string =>
+    `${viewport.width}x${viewport.height}|${theme}|${reduced ? 'reduce' : 'normal'}`;
+
+  // SSRF guard + optional asset cache, installed once per context
+  // (a pooled context keeps its handler across renders). The guard
+  // covers subresources/redirects too: a page must not make the
+  // scanner fetch cloud metadata (always) or, under public-only,
+  // private/link-local addresses.
+  const installRouteHandler = async (context: BrowserContext): Promise<void> => {
+    await context.route('**/*', async (route: Route) => {
+      const request = route.request();
+      const requestUrl = request.url();
+      if (networkBlockReason(requestUrl, networkPolicy)) {
+        await route.abort('blockedbyclient').catch(() => undefined);
+        return;
+      }
+      if (
+        !cacheEnabled ||
+        !isCacheableAssetRequest({
+          method: request.method(),
+          resourceType: request.resourceType(),
+          url: requestUrl,
+          headers: request.headers(),
+        })
+      ) {
+        await route.continue().catch(() => undefined);
+        return;
+      }
+      const key = assetCacheKey(requestUrl, request.headers());
+      const fulfillFrom = async (entry: CachedAsset): Promise<void> => {
+        await route
+          .fulfill({ status: entry.status, headers: entry.headers, body: entry.body })
+          .catch(() => route.abort('failed').catch(() => undefined));
+      };
+      const hit = assetCache.get(key);
+      if (hit) {
+        await fulfillFrom(hit);
+        return;
+      }
+      // In-flight dedupe: parallel renders asking for the same asset
+      // wait for the first fetch instead of refetching it.
+      const pending = assetCachePending.get(key);
+      if (pending) {
+        const entry = await pending.catch(() => undefined);
+        if (entry) {
+          assetCache.hits += 1;
+          await fulfillFrom(entry);
+          return;
+        }
+        // First fetch was not cacheable/failed: fall through and
+        // fetch this request normally below.
+      }
+      assetCache.misses += 1;
+      let resolvePending: (entry: CachedAsset | undefined) => void = () => undefined;
+      const pendingPromise = new Promise<CachedAsset | undefined>((resolve) => {
+        resolvePending = resolve;
+      });
+      assetCachePending.set(key, pendingPromise);
+      try {
+        const response = await route.fetch();
+        const responseHeaders = response.headers();
+        const cacheable =
+          response.url() === requestUrl &&
+          isCacheableAssetResponse({ status: response.status(), headers: responseHeaders });
+        if (!cacheable) {
+          resolvePending(undefined);
+          await route.fulfill({ response }).catch(() => route.abort('failed').catch(() => undefined));
+          return;
+        }
+        const body = await response.body();
+        const entry: CachedAsset = {
+          status: response.status(),
+          headers: replayHeaders(responseHeaders),
+          body,
+        };
+        assetCache.set(key, entry);
+        resolvePending(entry);
+        await fulfillFrom(entry);
+      } catch {
+        resolvePending(undefined);
+        await route.abort('failed').catch(() => undefined);
+      } finally {
+        if (assetCachePending.get(key) === pendingPromise) assetCachePending.delete(key);
+      }
+    });
+  };
+
+  const createContext = async (
+    viewport: Viewport,
+    theme: Theme,
+    reduced: boolean
+  ): Promise<BrowserContext> => {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+      colorScheme: theme,
+      // Emulate before navigation: CSS media queries and
+      // load-time matchMedia() checks must both see reduce.
+      ...(reduced ? { reducedMotion: 'reduce' as const } : {}),
+      deviceScaleFactor: viewport.width <= 600 ? 2 : 1,
+      // Proxy at context level as well as launch: Chromium applies
+      // the bypass list (localhost / NO_PROXY) here; launch-level
+      // bypass alone is ignored by some Playwright/Chromium
+      // combinations, which would send local dev-server checks
+      // through the proxy.
+      ...(proxySettings ? { proxy: proxySettings } : {}),
+      // Authenticated session (cookies/localStorage). The file
+      // contents never enter the result/evidence.
+      ...(storageStatePath ? { storageState: storageStatePath } : {}),
+    });
+    contextStats.created += 1;
+    await installRouteHandler(context);
+    return context;
+  };
+
+  const acquireContext = async (
+    viewport: Viewport,
+    theme: Theme,
+    reduced: boolean
+  ): Promise<{ context: BrowserContext; key: string }> => {
+    const key = contextKeyFor(viewport, theme, reduced);
+    if (reuseContexts) {
+      const idle = idleContexts.get(key);
+      while (idle && idle.length > 0) {
+        const context = idle.pop() as BrowserContext;
+        try {
+          // Reset what can be reset: pages, cookies (back to the
+          // storageState, or cleared), permissions. localStorage/
+          // IndexedDB/service workers/HTTP cache persist — that is
+          // the documented --reuse-contexts trade-off.
+          for (const page of context.pages()) await page.close().catch(() => undefined);
+          await context.clearCookies();
+          await context.clearPermissions().catch(() => undefined);
+          if (storageCookies && storageCookies.length > 0) {
+            await context.addCookies(storageCookies as never[]);
+          }
+          contextStats.reused += 1;
+          return { context, key };
+        } catch {
+          await context.close().catch(() => undefined);
+        }
+      }
+    }
+    return { context: await createContext(viewport, theme, reduced), key };
+  };
+
+  const releaseContext = async (
+    context: BrowserContext,
+    key: string,
+    healthy: boolean,
+    page?: Page
+  ): Promise<void> => {
+    if (page) await page.close().catch(() => undefined);
+    if (!reuseContexts || !healthy) {
+      await context.close().catch(() => undefined);
+      return;
+    }
+    const idleTotal = [...idleContexts.values()].reduce((n, list) => n + list.length, 0);
+    if (idleTotal >= workers * renderWorkers) {
+      await context.close().catch(() => undefined);
+      return;
+    }
+    const idle = idleContexts.get(key) || [];
+    idle.push(context);
+    idleContexts.set(key, idle);
+  };
+
+  const closeIdleContexts = async (): Promise<void> => {
+    const all = [...idleContexts.values()].flat();
+    idleContexts.clear();
+    await Promise.all(all.map((context) => context.close().catch(() => undefined)));
+  };
   // Security-only: one render per route is enough (security findings
   // do not depend on viewport/theme/text stress).
   const viewports = securityOnly ? options.viewports.slice(0, 1) : options.viewports;
@@ -631,26 +860,44 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   if (expandPercent) basePasses.push({ expand: expandPercent, fontScale: undefined });
   if (fontScale) basePasses.push({ expand: undefined, fontScale });
   if (expandPercent && fontScale) basePasses.push({ expand: expandPercent, fontScale });
-  // One route's full render matrix. Workers run several of these
-  // concurrently (--workers); renders inside a route stay sequential
-  // and results are reassembled in target order, so output order is
-  // identical at any worker count.
+  // One route's full render matrix. Workers run several routes
+  // concurrently (--workers) and renders inside a route run
+  // concurrently up to --render-workers (v2.0.0). Security/network
+  // capture stays once-per-route and output order is identical at
+  // any worker count: every normal render collects a candidate and
+  // the first successful candidate in render order is kept, which
+  // is exactly the render the sequential run would have used.
+  interface SecurityCandidate {
+    /** Index in render.findings where the security segment starts. */
+    insertIndex: number;
+    findings: Finding[];
+    ignored: number;
+    /** Response findings in order, for cross-route dedupe at assembly. */
+    responseItems: Array<{ key: string; finding?: Finding; ignored: boolean }>;
+    external: RouteExternalResources;
+  }
+  interface RenderOutcome {
+    render: RenderResult;
+    /** Ignored findings outside the security segment. */
+    ignored: number;
+    security?: SecurityCandidate;
+    network?: RouteNetworkInventory;
+  }
+  interface TargetOutcome {
+    renders: RenderResult[];
+    external?: RouteExternalResources;
+    network?: RouteNetworkInventory;
+    ignored: number;
+    /** Outcome whose security candidate was kept (dedupe at assembly). */
+    securityOutcome?: RenderOutcome;
+  }
   const processTarget = async (
     rawTarget: string | CheckTarget
-  ): Promise<RenderResult[]> => {
-    const targetRenders: RenderResult[] = [];
+  ): Promise<TargetOutcome> => {
     {
       const target = typeof rawTarget === 'string' ? rawTarget : rawTarget.url;
       const routeName = typeof rawTarget === 'string' ? undefined : rawTarget.name;
       const isStory = typeof rawTarget !== 'string' && Boolean(rawTarget.story);
-      // Security checks do not depend on viewport/theme/expansion, so
-      // they run once per route — on its first successful normal
-      // render — instead of duplicating across the 4-render matrix.
-      let securityEmitted = false;
-      // Network inventory is captured once per route, on its first
-      // successful normal render (same render the security checks
-      // use), so counts are per page load, not per render matrix.
-      let networkCaptured = false;
       // Scenario/stress passes are additional normal-text renders,
       // labelled, after the base passes (never combined with them).
       const passes: Pass[] = [
@@ -661,9 +908,21 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
         ...(stressScripts ? STRESS_SCRIPTS.map((stressScript) => ({ stressScript })) : []),
         ...(reducedMotion ? [{ reducedMotion: true }] : []),
       ];
+      interface RenderJob {
+        viewport: Viewport;
+        theme: Theme;
+        pass: Pass;
+      }
+      const jobs: RenderJob[] = [];
       for (const viewport of viewports) {
         for (const theme of themes) {
-          for (const pass of passes) {
+          for (const pass of passes) jobs.push({ viewport, theme, pass });
+        }
+      }
+      const outcomes: RenderOutcome[] = jobs.map(() => undefined as unknown as RenderOutcome);
+      let nextJobIndex = 0;
+      const runRenderJob = async (job: RenderJob): Promise<RenderOutcome> => {
+            const { viewport, theme, pass } = job;
             const passExpand = pass.expand;
             const passFontScale = pass.fontScale;
             const passScenario = pass.scenario;
@@ -682,35 +941,12 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                 (passReducedMotion ? ', reduced motion' : '') + ')'
             );
             const renderStartedAt = Date.now();
-            const context = await browser.newContext({
-              viewport: { width: viewport.width, height: viewport.height },
-              colorScheme: theme,
-              // Emulate before navigation: CSS media queries and
-              // load-time matchMedia() checks must both see reduce.
-              ...(passReducedMotion ? { reducedMotion: 'reduce' as const } : {}),
-              deviceScaleFactor: viewport.width <= 600 ? 2 : 1,
-              // Proxy at context level as well as launch: Chromium
-              // applies the bypass list (localhost / NO_PROXY) here;
-              // launch-level bypass alone is ignored by some
-              // Playwright/Chromium combinations, which would send
-              // local dev-server checks through the proxy.
-              ...(proxySettings ? { proxy: proxySettings } : {}),
-              // Authenticated session (cookies/localStorage). The
-              // file contents never enter the result/evidence.
-              ...(storageStatePath ? { storageState: storageStatePath } : {}),
-            });
+            const { context, key: contextKey } = await acquireContext(
+              viewport,
+              theme,
+              passReducedMotion
+            );
             const page = await context.newPage();
-            // SSRF guard for subresources/redirects too: a page must
-            // not make the scanner fetch cloud metadata (always) or,
-            // under public-only, private/link-local addresses.
-            await context.route('**/*', async (route) => {
-              const requestUrl = route.request().url();
-              if (networkBlockReason(requestUrl, networkPolicy)) {
-                await route.abort('blockedbyclient').catch(() => undefined);
-              } else {
-                await route.continue().catch(() => undefined);
-              }
-            });
             const consoleErrors: string[] = [];
             page.on('console', (msg) => {
               if (msg.type() === 'error') consoleErrors.push(msg.text());
@@ -722,7 +958,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
             // render per route only). Raw records are classified at
             // commit time against the final document URL, so a
             // redirect to another origin re-bases first/third-party.
-            const captureNetwork = isNormalPass && !networkCaptured;
+            const captureNetwork = isNormalPass;
             interface RawRequest {
               url: string;
               method: string;
@@ -778,6 +1014,9 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
               reducedMotion: passReducedMotion || undefined,
               findings: [],
             };
+            let outcomeIgnored = 0;
+            let securityCandidate: SecurityCandidate | undefined;
+            let networkCandidate: RouteNetworkInventory | undefined;
             try {
               const mainResponse = await page.goto(target, { waitUntil: 'load', timeout: timeoutMs });
               await page.waitForTimeout(300);
@@ -887,7 +1126,15 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                   }
                   await autoScroll(page);
 
-                  let raw: RawFinding[] = [];
+                  // Findings are collected in three segments so the
+                  // once-per-route security segment (middle) can be
+                  // kept or discarded at merge time without
+                  // disturbing the order of the rest.
+                  const rawBefore: RawFinding[] = [];
+                  const rawSecurity: Array<{ raw: RawFinding; responseKey?: string }> = [];
+                  const rawAfter: RawFinding[] = [];
+                  let raw: RawFinding[] = rawBefore;
+                  let securityExternal: RouteExternalResources | undefined;
                   if (passReducedMotion) {
                     // Only the reduced-motion check runs in this
                     // render; the layout checks already ran on the
@@ -906,10 +1153,10 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                         '(matchMedia("(prefers-reduced-motion: reduce)") is false), so the ' +
                         'reduced-motion check was not run and this render is not clean.';
                     } else if (overrides['reduced-motion'] !== 'off') {
-                      raw = await page.evaluate(reducedMotionProbe, { ignoreSelectors });
+                      rawBefore.push(...(await page.evaluate(reducedMotionProbe, { ignoreSelectors })));
                     }
                   } else if (!securityOnly) {
-                    raw = await page.evaluate(probe, { ignoreSelectors });
+                    rawBefore.push(...(await page.evaluate(probe, { ignoreSelectors })));
                   }
                   // Console errors (plan check 12), de-duplicated. Only in
                   // the normal render: the stress renders reload the
@@ -934,20 +1181,19 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                     }
                   }
 
-                  if (isNormalPass && !securityEmitted) {
-                    securityEmitted = true;
+                  if (isNormalPass) {
                     // DOM security checks (mixed content, insecure forms,
                     // target=_blank, inline script) on the rendered DOM.
                     const domSecurity: RawFinding[] = await page.evaluate(securityProbe, {
                       ignoreSelectors,
                     });
-                    raw.push(...domSecurity);
+                    for (const finding of domSecurity) rawSecurity.push({ raw: finding });
                     // External-resource inventory (once per route):
                     // which third-party origins this page loads from.
                     const inventory: ExternalResource[] = await page
                       .evaluate(externalResourcesProbe, { ignoreSelectors })
                       .catch(() => []);
-                    externalResources.push({ route: target, routeName, resources: inventory });
+                    securityExternal = { route: target, routeName, resources: inventory };
                     // Response security checks (headers + cookies) from
                     // the main document response only — subresource
                     // headers are not judged. Final URL after redirects
@@ -987,13 +1233,14 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                           finding.selector,
                           finding.measured,
                         ]);
-                        if (seenResponseFindings.has(key)) continue;
-                        seenResponseFindings.add(key);
-                        raw.push(finding);
+                        // Cross-route dedupe happens at assembly in
+                        // target order; the candidate carries its key.
+                        rawSecurity.push({ raw: finding, responseKey: key });
                       }
                     }
                   }
 
+                  raw = rawAfter;
                   // Focus-visible: tab through focusable elements on
                   // the normal render only — the indicator does not
                   // depend on text length or root font size, and the
@@ -1041,41 +1288,92 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                     }
                   }
 
-                  for (const rawFinding of raw) {
-                    const override = overrides[rawFinding.check];
-                    if (override === 'off') continue;
-                    // Profile maps security severities; explicit
-                    // severityOverrides win over the profile.
-                    const profiled = profileSeverity(rawFinding, securityProfile);
-                    if (profiled === 'off' && !override) continue;
-                    // Per-finding ignore rules (reason required in
-                    // config): suppressed, but counted and reported.
-                    if (ignoreRules.some((rule) => ignoreRuleMatches(rule, rawFinding, target))) {
-                      ignoredCount += 1;
-                      continue;
+                  // Convert one segment of raw findings. Ids are
+                  // provisional ('') and reassigned in render order
+                  // at assembly, so parallel completion order can
+                  // never leak into finding ids.
+                  const convertSegment = (
+                    items: Array<{ raw: RawFinding; responseKey?: string }>
+                  ): {
+                    findings: Finding[];
+                    ignored: number;
+                    responseItems: SecurityCandidate['responseItems'];
+                  } => {
+                    const findings: Finding[] = [];
+                    const responseItems: SecurityCandidate['responseItems'] = [];
+                    let ignored = 0;
+                    for (const item of items) {
+                      const rawFinding = item.raw;
+                      const override = overrides[rawFinding.check];
+                      if (override === 'off') {
+                        if (item.responseKey) {
+                          responseItems.push({ key: item.responseKey, ignored: false });
+                        }
+                        continue;
+                      }
+                      // Profile maps security severities; explicit
+                      // severityOverrides win over the profile.
+                      const profiled = profileSeverity(rawFinding, securityProfile);
+                      if (profiled === 'off' && !override) {
+                        if (item.responseKey) {
+                          responseItems.push({ key: item.responseKey, ignored: false });
+                        }
+                        continue;
+                      }
+                      // Per-finding ignore rules (reason required in
+                      // config): suppressed, but counted and reported.
+                      if (ignoreRules.some((rule) => ignoreRuleMatches(rule, rawFinding, target))) {
+                        ignored += 1;
+                        if (item.responseKey) {
+                          responseItems.push({ key: item.responseKey, ignored: true });
+                        }
+                        continue;
+                      }
+                      const finding: Finding = {
+                        ...rawFinding,
+                        severity: override || (profiled === 'off' ? rawFinding.severity : profiled),
+                        confidence:
+                          rawFinding.confidence ||
+                          (rawFinding.check === 'tofu-glyph' || rawFinding.check === 'line-clipping'
+                            ? 'medium'
+                            : 'high'),
+                        source: rawFinding.source || 'rendered-dom',
+                        id: '',
+                        route: target,
+                        routeName,
+                        viewport,
+                        theme,
+                        expansionPercent: passExpand,
+                        fontScale: passFontScale,
+                        scenario: passScenario?.name,
+                        stressScript: passStress,
+                        reducedMotion: passReducedMotion || undefined,
+                      };
+                      attachSuggestedFix(finding);
+                      findings.push(finding);
+                      if (item.responseKey) {
+                        responseItems.push({ key: item.responseKey, finding, ignored: false });
+                      }
                     }
-                    const finding: Finding = {
-                      ...rawFinding,
-                      severity: override || (profiled === 'off' ? rawFinding.severity : profiled),
-                      confidence:
-                        rawFinding.confidence ||
-                        (rawFinding.check === 'tofu-glyph' || rawFinding.check === 'line-clipping'
-                          ? 'medium'
-                          : 'high'),
-                      source: rawFinding.source || 'rendered-dom',
-                      id: 'f' + ++findingSeq,
-                      route: target,
-                      routeName,
-                      viewport,
-                      theme,
-                      expansionPercent: passExpand,
-                      fontScale: passFontScale,
-                      scenario: passScenario?.name,
-                      stressScript: passStress,
-                      reducedMotion: passReducedMotion || undefined,
+                    return { findings, ignored, responseItems };
+                  };
+                  const beforeSegment = convertSegment(rawBefore.map((rawFinding) => ({ raw: rawFinding })));
+                  const securitySegment = convertSegment(rawSecurity);
+                  const afterSegment = convertSegment(rawAfter.map((rawFinding) => ({ raw: rawFinding })));
+                  render.findings.push(
+                    ...beforeSegment.findings,
+                    ...securitySegment.findings,
+                    ...afterSegment.findings
+                  );
+                  outcomeIgnored = beforeSegment.ignored + afterSegment.ignored;
+                  if (securityExternal) {
+                    securityCandidate = {
+                      insertIndex: beforeSegment.findings.length,
+                      findings: securitySegment.findings,
+                      ignored: securitySegment.ignored,
+                      responseItems: securitySegment.responseItems,
+                      external: securityExternal,
                     };
-                    attachSuggestedFix(finding);
-                    render.findings.push(finding);
                   }
 
                   if (options.screenshotDir) {
@@ -1103,28 +1401,78 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                     const records: NetworkRequestRecord[] = [...rawRequests.values()].map(
                       (record) => classifyRequest(record, documentUrl)
                     );
-                    networkInventory.push(
-                      summarizeRouteNetwork(target, routeName, records)
-                    );
-                    networkCaptured = true;
+                    networkCandidate = summarizeRouteNetwork(target, routeName, records);
                   }
                 }
               }
             } catch (err) {
               render.loadError = (err as Error).message.split('\n')[0];
+              // A failed render contributes no candidate: the next
+              // successful normal render's candidate is kept instead.
+              securityCandidate = undefined;
+              networkCandidate = undefined;
+              render.findings = [];
+              outcomeIgnored = 0;
             } finally {
-              await context.close().catch(() => undefined);
+              await releaseContext(context, contextKey, !render.loadError, page);
             }
             render.durationMs = Date.now() - renderStartedAt;
-            targetRenders.push(render);
+            return {
+              render,
+              ignored: outcomeIgnored,
+              security: securityCandidate,
+              network: networkCandidate,
+            };
+      };
+      await Promise.all(
+        Array.from(
+          { length: Math.min(renderWorkers, Math.max(1, jobs.length)) },
+          async () => {
+            while (nextJobIndex < jobs.length) {
+              const index = nextJobIndex++;
+              outcomes[index] = await runRenderJob(jobs[index]);
+            }
           }
+        )
+      );
+      // Merge in render order: first successful security/network
+      // candidate wins; discarded security segments are spliced out
+      // (and their orphan screenshot crops deleted).
+      const deleteScreenshot = (finding: Finding): void => {
+        if (!options.screenshotDir || !finding.screenshot) return;
+        try {
+          fs.unlinkSync(path.join(options.screenshotDir, path.basename(finding.screenshot)));
+        } catch {
+          /* already gone */
+        }
+      };
+      const chosenSecurity = outcomes.find((outcome) => outcome.security);
+      const chosenNetwork = outcomes.find((outcome) => outcome.network);
+      let targetIgnored = 0;
+      for (const outcome of outcomes) {
+        targetIgnored += outcome.ignored;
+        if (outcome.security && outcome !== chosenSecurity) {
+          const removed = outcome.render.findings.splice(
+            outcome.security.insertIndex,
+            outcome.security.findings.length
+          );
+          for (const finding of removed) deleteScreenshot(finding);
         }
       }
+      if (chosenSecurity?.security) targetIgnored += chosenSecurity.security.ignored;
+      return {
+        renders: outcomes.map((outcome) => outcome.render),
+        external: chosenSecurity?.security?.external,
+        network: chosenNetwork?.network,
+        ignored: targetIgnored,
+        securityOutcome: chosenSecurity,
+      };
     }
-    return targetRenders;
   };
   try {
-    const perTarget: RenderResult[][] = options.targets.map(() => []);
+    const perTarget: TargetOutcome[] = options.targets.map(
+      () => undefined as unknown as TargetOutcome
+    );
     let nextTargetIndex = 0;
     const workerCount = Math.min(workers, Math.max(1, options.targets.length));
     await Promise.all(
@@ -1135,19 +1483,42 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
         }
       })
     );
-    renders = perTarget.flat();
-    // Parallel workers finish routes out of order; restore target
-    // order for the per-route inventories.
-    const targetOrder = new Map<string, number>();
-    options.targets.forEach((t, i) => {
-      const url = typeof t === 'string' ? t : t.url;
-      if (!targetOrder.has(url)) targetOrder.set(url, i);
-    });
-    const byTargetOrder = (a: { route: string }, b: { route: string }) =>
-      (targetOrder.get(a.route) ?? 0) - (targetOrder.get(b.route) ?? 0);
-    externalResources.sort(byTargetOrder);
-    networkInventory.sort(byTargetOrder);
+    // Assemble in target order (parallel workers finish out of
+    // order): inventories, ignored counts, cross-route response
+    // dedupe and finding ids are all deterministic at any
+    // workers/renderWorkers count.
+    renders = [];
+    for (const outcome of perTarget) {
+      if (!outcome) continue;
+      renders.push(...outcome.renders);
+      if (outcome.external) externalResources.push(outcome.external);
+      if (outcome.network) networkInventory.push(outcome.network);
+      ignoredCount += outcome.ignored;
+      const security = outcome.securityOutcome?.security;
+      if (security && outcome.securityOutcome) {
+        // Header/cookie findings already emitted for this document
+        // (Storybook story iframes differ only by query) are dropped
+        // instead of repeating identical warnings per story/route.
+        for (const item of security.responseItems) {
+          if (seenResponseFindings.has(item.key)) {
+            if (item.finding) {
+              const list = outcome.securityOutcome.render.findings;
+              const at = list.indexOf(item.finding);
+              if (at >= 0) list.splice(at, 1);
+            }
+            if (item.ignored) ignoredCount -= 1;
+          } else {
+            seenResponseFindings.add(item.key);
+          }
+        }
+      }
+    }
+    let findingSeq = 0;
+    for (const render of renders) {
+      for (const finding of render.findings) finding.id = 'f' + ++findingSeq;
+    }
   } finally {
+    await closeIdleContexts();
     await browser.close().catch(() => undefined);
   }
 
@@ -1166,9 +1537,24 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
       averageMs: list.length ? Math.round(list.reduce((a, b) => a + b, 0) / list.length) : 0,
       slowestMs: list.length ? Math.round(Math.max(...list)) : 0,
     });
+    const totalMs = Math.round(Date.now() - runStartedAt);
     return {
-      totalMs: Math.round(Date.now() - runStartedAt),
+      totalMs,
       workers,
+      renderWorkers,
+      reuseContexts,
+      contexts: { created: contextStats.created, reused: contextStats.reused },
+      cache: assetCache.stats(cacheEnabled),
+      ...(timingBudgetMs !== undefined
+        ? {
+            budget: {
+              limitMs: timingBudgetMs,
+              totalMs,
+              exceeded: totalMs > timingBudgetMs,
+              overByMs: Math.max(0, totalMs - timingBudgetMs),
+            },
+          }
+        : {}),
       renders: { count: renders.length, ...rollup(durations) },
       routes: [...routeMap.values()].map((entry) => ({
         route: entry.route,

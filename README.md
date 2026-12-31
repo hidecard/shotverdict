@@ -21,6 +21,23 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v2.0.0:** **performance** — **parallel renders within a
+route** (`--render-workers <n>`, config `"renderWorkers"`: the
+viewport × theme × pass matrix runs concurrently, on top of
+`--workers` route parallelism; output order, finding ids and
+once-per-route security/network capture are deterministic at any
+count), **browser-context reuse** (`--reuse-contexts`: pooled
+contexts keyed by viewport/theme; cookies reset between renders,
+localStorage/IndexedDB/service workers/HTTP cache persist — weaker
+isolation, opt-in), an **in-memory static-asset cache** (`--cache`:
+GET script/stylesheet/font/image served from memory on later
+renders; documents and Cookie/Authorization requests never cached),
+and a **timing budget** (`--timing-budget <ms>`: exceeding the
+whole-run budget fails the run, exit 1, even when checks pass;
+`timing.budget` + cache/context stats in terminal, report, evidence
+and the Action summary). All opt-in; defaults are unchanged.
+27 built-in checks (unchanged). See [CHANGELOG.md](CHANGELOG.md).
+
 **New in v1.9.0:** **Django + Rails adapters** (`--framework
 django`: manage.py/urls.py source-only discovery, `include()`
 followed, params/admin/login/regex skipped with reasons, runserver
@@ -171,6 +188,8 @@ shotverdict check https://example.com --security-profile strict                 
 shotverdict check https://staging.example.com --network-policy public-only        # SSRF guard: refuse private targets
 shotverdict init http://localhost:3000                                            # scaffold config + workflow + .gitignore
 shotverdict check http://localhost:3000 --workers 4 --route /pricing               # routes in parallel + extra route
+shotverdict check http://localhost:3000 --render-workers 4 --cache                 # renders in parallel + asset cache
+shotverdict check http://localhost:3000 --reuse-contexts --timing-budget 60000     # pooled contexts + 60s budget gate
 shotverdict routes --framework laravel                                             # discovered safe GET routes (read-only)
 shotverdict check --framework laravel                                              # check discovered routes (app must be running)
 shotverdict check --framework laravel --start                                      # confirm: start app, wait, check, stop it
@@ -181,7 +200,7 @@ shotverdict mcp                                            # MCP server (stdio) 
 ```
 
 Exit codes: **0** = no error-severity findings, **1** = errors found (gate your
-merge on this), **2** = usage/runtime error (for example the page never loaded,
+merge on this) or the `--timing-budget` was exceeded, **2** = usage/runtime error (for example the page never loaded,
 or a render marked **INCOMPLETE** by the false-clean guard below — a loaded
 block/error page is never reported as clean).
 
@@ -782,9 +801,41 @@ shotverdict doctor --framework laravel     # detection, PHP, routes, plan
   `auth: { storageState: true }`. Treat the file as a secret; do
   not commit it.
 - **Workers:** `--workers <n>` / config `"workers"` (1–16) checks
-  routes concurrently. Renders within a route stay sequential, so
-  security/network capture stays once-per-route and output order
-  is identical at any worker count.
+  routes concurrently.
+- **Render workers (v2.0.0):** `--render-workers <n>` / config
+  `"renderWorkers"` (1–16, default 1) renders one route's
+  viewport × theme × pass matrix concurrently. Peak concurrent
+  pages is workers × render-workers — mind your dev server and CI
+  CPU. Output order, finding ids and once-per-route security/
+  network capture are identical at any count: every normal render
+  collects a security/network candidate and the first successful
+  one in render order is kept, exactly as the sequential run chose
+  it. Custom-check plugins may run concurrently — keep plugin
+  state concurrency-safe.
+- **Context reuse (v2.0.0):** `--reuse-contexts` / config
+  `"reuseContexts"` pools browser contexts keyed by viewport/theme/
+  reduced-motion instead of creating one per render (warm HTTP
+  cache, no context-creation cost). Isolation is weaker, so it is
+  opt-in: cookies reset to the `storageState` (or cleared) and
+  permissions cleared between renders, but localStorage, IndexedDB,
+  service workers and the HTTP cache persist in the pooled context.
+  `--no-reuse-contexts` overrides a config `true`.
+- **Asset cache (v2.0.0):** `--cache` / config `"cache"` keeps GET
+  script/stylesheet/font/image responses in memory (5 MB per entry,
+  64 MB total, oldest evicted) and serves later renders from it —
+  parallel renders asking for the same asset share one fetch.
+  Documents are never cached (headers/cookies judged fresh every
+  render); requests carrying Cookie/Authorization/Range and
+  responses with Set-Cookie or `Cache-Control: no-store/private/
+  no-cache` are never cached. `--no-cache` overrides config.
+  `timing.cache` reports hits/misses/entries/bytes.
+- **Timing budget (v2.0.0):** `--timing-budget <ms>` / config
+  `"timingBudgetMs"` gates the check run's wall-clock (browser launch through checks, as in `timing.totalMs`; report writing and app start/stop are outside it): exceeding it
+  exits 1 (MCP verdict `fail`, Vite build fails, Action job fails)
+  even when every check passes and even with `--fail-on never`;
+  INCOMPLETE/load failures still exit 2. `timing.budget`
+  (`limitMs`/`totalMs`/`exceeded`/`overByMs`) is in terminal,
+  report and evidence.
 - **`--route <path>`** (repeatable) adds routes on top of config
   routes / framework discovery; **`--no-screenshots`** skips crops
   (config `"screenshots": false`; `--screenshots` re-enables).
@@ -829,8 +880,9 @@ put secrets in paths.
 
 **Timing summary:** terminal, report and evidence
 (`timing` + `summary.timing`) report total wall-clock, per-render
-average/slowest, per-route totals and the worker count; each
-render carries `durationMs`.
+average/slowest, per-route totals, worker/render-worker counts,
+context created/reused stats, asset-cache hits/misses and the
+timing-budget verdict; each render carries `durationMs`.
 
 ## Storybook mode
 
@@ -1227,7 +1279,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.9.0
+      - uses: hidecard/shotverdict@v2.0.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1268,7 +1320,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v1.9.0
+      - uses: hidecard/shotverdict@v2.0.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1297,7 +1349,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.9.0
+      - uses: hidecard/shotverdict@v2.0.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1322,6 +1374,8 @@ Inputs: `url`, `config` (path to `shotverdict.config.json` with routes),
 `chromium`), `storybook`, `max-stories`, `security-profile`,
 `security-only`, `network-policy`, `stress-scripts`, `reduced-motion`, `flutter-dir` (Flutter goldens
 directory; skips the browser install and the web-only inputs),
+`workers`, `render-workers`, `reuse-contexts`, `cache`,
+`timing-budget` (whole-run budget ms; exceeding it fails the job),
 `report-dir` (default
 `shotverdict-report`), `node-version` (default 22). Interactive
 scenarios come from the config file (`scenarios`). The action installs
@@ -1378,6 +1432,10 @@ config wins when both exist):
   "wait": { "url": "http://127.0.0.1:8000", "timeoutMs": 60000 },
   "auth": { "storageState": "shotverdict-auth.json" },
   "workers": 2,
+  "renderWorkers": 2,
+  "reuseContexts": false,
+  "cache": false,
+  "timingBudgetMs": 60000,
   "screenshots": true,
   "outputDir": "shotverdict-report"
 }
@@ -1404,6 +1462,7 @@ config wins when both exist):
   `network` (SSRF guard) and `ignore` (per-finding, reason required)
   are documented under Security checks.
 - `framework` / `start` / `wait` / `auth` / `workers` /
+  `renderWorkers` / `reuseContexts` / `cache` / `timingBudgetMs` /
   `screenshots` are documented under Framework adapters above
   (`start` runs only with the explicit `--start` confirm flag).
 - `scenarios` adds interactive click/hover/fill/wait/assert renders,
@@ -1466,6 +1525,9 @@ const result = await runChecks({
   // ignoreRules: [{ check: 'sri', selector: '#cdn', reason: 'vendor-pinned' }],
   // networkPolicy: 'public-only', // optional SSRF guard (default allow-private)
   // proxy: 'http://proxy:3128', // optional; else HTTPS_PROXY/HTTP_PROXY
+  // workers: 2, renderWorkers: 2, // optional parallelism (v2.0.0)
+  // reuseContexts: true, cache: true, // optional; see Performance above
+  // timingBudgetMs: 60000, // optional whole-run budget (timing.budget)
 });
 
 // Storybook: discover stories, then check their iframe targets.
@@ -1600,7 +1662,8 @@ finding details with measured values and suggested fixes, and
 **Open Report** for the annotated `report.html`. It shells out to
 the CLI — preferring the workspace-local
 `node_modules/.bin/shotverdict`, else **pinned** `npx
-shotverdict@1.9.0` (never `@latest`; `shotverdict.command` /
+shotverdict@1.9.0` (the extension's current pin, until its next
+release; never `@latest`; `shotverdict.command` /
 `cliVersion` / `preferLocalBinary` settings) — so config files,
 scenarios and custom-check plugins in your workspace apply exactly
 as on the command line. A **status bar** item shows PASS / error

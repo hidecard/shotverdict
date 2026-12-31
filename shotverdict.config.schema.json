@@ -32,6 +32,11 @@
         "webkit"
       ]
     },
+    "cache": {
+      "type": "boolean",
+      "default": false,
+      "description": "In-memory static-asset cache (v2.0.0): GET script/stylesheet/font/image served from memory on later renders. Documents, Cookie/Authorization requests and Set-Cookie/no-store/private/no-cache responses are never cached."
+    },
     "changedOnly": {
       "description": "Changed-only mode (v1.8.0): check only routes changed files can affect. true, or {base} for a git PR diff, or {files} explicit list. Shared/unrecognised changes widen to all routes.",
       "anyOf": [
@@ -226,6 +231,18 @@
       "default": false,
       "description": "Also render with prefers-reduced-motion: reduce emulated before navigation and flag animations, transitions and smooth scrolling that still run (reduced-motion check, warn).",
       "type": "boolean"
+    },
+    "renderWorkers": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "default": 1,
+      "description": "Renders within one route checked concurrently (v2.0.0). Peak concurrent pages is workers x renderWorkers; output order and once-per-route security/network capture are unchanged."
+    },
+    "reuseContexts": {
+      "type": "boolean",
+      "default": false,
+      "description": "Pool/reuse browser contexts keyed by viewport/theme (v2.0.0). Faster, weaker isolation: cookies reset to storageState (or cleared) between renders; localStorage/IndexedDB/service workers/HTTP cache persist."
     },
     "routes": {
       "description": "Paths like /pricing or absolute URLs.",
@@ -445,6 +462,12 @@
       },
       "type": "array"
     },
+    "timingBudgetMs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3600000,
+      "description": "Whole-run wall-clock budget in ms (v2.0.0). Exceeding it fails the run (exit 1) even when every check passes."
+    },
     "viewports": {
       "items": {
         "properties": {
@@ -492,7 +515,7 @@
       "minimum": 1,
       "maximum": 16,
       "default": 1,
-      "description": "Routes checked concurrently. Renders within a route stay sequential."
+      "description": "Routes checked concurrently."
     },
     "writeBaseline": {
       "type": "string"

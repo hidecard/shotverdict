@@ -4,7 +4,7 @@ import { suggestFix } from './fixes';
 import { computeSecuritySummary } from './security';
 import * as fs from 'fs';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
-import { findConfigFile, loadConfigFile, parseBrowserEngine, parseWorkers, parseFontScale, parseMaxStories, parseNetworkPolicyName, parseReducedMotion, parseScenarios, parseSecurityProfile, parseStressScripts, parseViewportFlag, resolveOptions } from './config';
+import { findConfigFile, loadConfigFile, parseBooleanOption, parseBrowserEngine, parseWorkers, parseFontScale, parseMaxStories, parseNetworkPolicyName, parseReducedMotion, parseRenderWorkers, parseScenarios, parseSecurityProfile, parseStressScripts, parseTimingBudgetMs, parseViewportFlag, resolveOptions } from './config';
 import { assertUrlAllowed } from './network';
 import { redactDeep } from './redact';
 import { EVIDENCE_SCHEMA_VERSION } from './evidence';
@@ -95,7 +95,11 @@ export const MCP_TOOLS = [
         networkPolicy: { type: 'string', enum: ['public-only', 'allow-private'], description: 'SSRF guard: public-only refuses localhost/private/link-local targets; allow-private (default) allows local dev. Cloud metadata hosts are always blocked unless config network.allowedHosts lists them.' },
         outDir: { type: 'string', description: 'Report directory for report.html/evidence.json/screenshots. Default shotverdict-report.' },
         screenshots: { type: 'boolean', description: 'Write annotated screenshot crops (default true).' },
-        workers: { type: 'number', description: 'Routes checked concurrently (1-16, default 1). Renders within a route stay sequential.' },
+        workers: { type: 'number', description: 'Routes checked concurrently (1-16, default 1).' },
+        renderWorkers: { type: 'number', description: 'Renders within one route checked concurrently (1-16, default 1). Peak concurrent pages is workers x renderWorkers; output order and once-per-route security/network capture are unchanged.' },
+        reuseContexts: { type: 'boolean', description: 'Pool/reuse browser contexts keyed by viewport/theme (default false). Faster, weaker isolation: cookies reset between renders, localStorage/IndexedDB/service workers/HTTP cache persist.' },
+        cache: { type: 'boolean', description: 'In-memory static-asset cache (default false): GET script/stylesheet/font/image served from memory on later renders. Documents and Cookie/Authorization requests are never cached.' },
+        timingBudgetMs: { type: 'number', description: 'Whole-run wall-clock budget in ms. Exceeding it makes the verdict "fail" even when every check passes; timing.budget records limit/total/overage.' },
         storageState: { type: 'string', description: 'Path to a Playwright storageState JSON for authenticated checks. Contents never enter evidence/results.' },
         scenarios: {
           type: 'array',
@@ -292,6 +296,19 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
         ? undefined
         : parseReducedMotion(args.reducedMotion, '"reducedMotion"'),
     workers: args.workers === undefined ? undefined : parseWorkers(args.workers, '"workers"'),
+    renderWorkers:
+      args.renderWorkers === undefined
+        ? undefined
+        : parseRenderWorkers(args.renderWorkers, '"renderWorkers"'),
+    reuseContexts:
+      args.reuseContexts === undefined
+        ? undefined
+        : parseBooleanOption(args.reuseContexts, '"reuseContexts"'),
+    cache: args.cache === undefined ? undefined : parseBooleanOption(args.cache, '"cache"'),
+    timingBudgetMs:
+      args.timingBudgetMs === undefined
+        ? undefined
+        : parseTimingBudgetMs(args.timingBudgetMs, '"timingBudgetMs"'),
     storageState: typeof args.storageState === 'string' ? args.storageState : undefined,
     screenshots,
   });
@@ -330,6 +347,10 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     reducedMotion: options.reducedMotion,
     plugins: options.plugins,
     workers: options.workers,
+    renderWorkers: options.renderWorkers,
+    reuseContexts: options.reuseContexts,
+    cache: options.cache,
+    timingBudgetMs: options.timingBudgetMs,
     storageState: options.storageState,
     screenshotDir: screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
@@ -373,11 +394,13 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
       ? 'incomplete'
       : loadErrors.length === result.renders.length && result.renders.length > 0
         ? 'error'
-        : newErrors > 0
+        : result.timing?.budget?.exceeded
           ? 'fail'
-          : loadErrors.length > 0
-            ? 'incomplete'
-            : 'pass';
+          : newErrors > 0
+            ? 'fail'
+            : loadErrors.length > 0
+              ? 'incomplete'
+              : 'pass';
 
   const shown = [...newFindings, ...result.findings.filter((f) => f.baselined)].slice(0, MAX_FINDINGS_RETURNED);
   // Secret-redacted (v1.7.0): MCP results land in agent transcripts.

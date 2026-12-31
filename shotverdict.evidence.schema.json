@@ -162,6 +162,88 @@
               "slowestMs"
             ]
           }
+        },
+        "renderWorkers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "reuseContexts": {
+          "type": "boolean"
+        },
+        "contexts": {
+          "type": "object",
+          "properties": {
+            "created": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reused": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "created",
+            "reused"
+          ]
+        },
+        "cache": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "hits": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "misses": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "entries": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "hits",
+            "misses",
+            "entries",
+            "bytes"
+          ]
+        },
+        "budget": {
+          "type": "object",
+          "properties": {
+            "limitMs": {
+              "type": "number"
+            },
+            "totalMs": {
+              "type": "number"
+            },
+            "exceeded": {
+              "type": "boolean"
+            },
+            "overByMs": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "limitMs",
+            "totalMs",
+            "exceeded",
+            "overByMs"
+          ]
         }
       },
       "additionalProperties": false,
@@ -171,7 +253,7 @@
         "renders",
         "routes"
       ],
-      "description": "Wall-clock timing summary (v1.7.0)."
+      "description": "Wall-clock timing summary (v1.7.0; renderWorkers/reuseContexts/contexts/cache/budget added v2.0.0)."
     },
     "securityProfile": {
       "enum": [
@@ -333,6 +415,88 @@
                   "slowestMs"
                 ]
               }
+            },
+            "renderWorkers": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "reuseContexts": {
+              "type": "boolean"
+            },
+            "contexts": {
+              "type": "object",
+              "properties": {
+                "created": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reused": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "created",
+                "reused"
+              ]
+            },
+            "cache": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "hits": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "misses": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "entries": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "enabled",
+                "hits",
+                "misses",
+                "entries",
+                "bytes"
+              ]
+            },
+            "budget": {
+              "type": "object",
+              "properties": {
+                "limitMs": {
+                  "type": "number"
+                },
+                "totalMs": {
+                  "type": "number"
+                },
+                "exceeded": {
+                  "type": "boolean"
+                },
+                "overByMs": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "limitMs",
+                "totalMs",
+                "exceeded",
+                "overByMs"
+              ]
             }
           },
           "additionalProperties": false,
@@ -342,7 +506,7 @@
             "renders",
             "routes"
           ],
-          "description": "Wall-clock timing summary (v1.7.0)."
+          "description": "Wall-clock timing summary (v1.7.0; renderWorkers/reuseContexts/contexts/cache/budget added v2.0.0)."
         }
       },
       "additionalProperties": true,

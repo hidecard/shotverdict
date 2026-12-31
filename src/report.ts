@@ -104,11 +104,25 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
       `  Timing: ${(t.totalMs / 1000).toFixed(1)}s total, ${t.renders.count} render(s) ` +
         `(avg ${t.renders.averageMs}ms, slowest ${t.renders.slowestMs}ms)` +
         (t.workers > 1 ? `, ${t.workers} workers` : '') +
+        (t.renderWorkers && t.renderWorkers > 1 ? `, ${t.renderWorkers} render-workers` : '') +
+        (t.contexts && t.contexts.reused > 0
+          ? `, contexts ${t.contexts.created} created/${t.contexts.reused} reused`
+          : '') +
+        (t.cache?.enabled
+          ? `, asset cache ${t.cache.hits} hit(s)/${t.cache.misses} miss(es)`
+          : '') +
         (slowest && t.routes.length > 1
           ? `; slowest route ${slowest.routeName || slowest.route} (${slowest.slowestMs}ms render)`
           : '') +
         '.'
     );
+    if (t.budget) {
+      lines.push(
+        t.budget.exceeded
+          ? `  Timing budget: EXCEEDED — ${t.budget.totalMs}ms vs ${t.budget.limitMs}ms budget (${t.budget.overByMs}ms over).`
+          : `  Timing budget: within budget — ${t.budget.totalMs}ms of ${t.budget.limitMs}ms.`
+      );
+    }
   }
   if (result.storybook) {
     const sb = result.storybook;
@@ -280,12 +294,15 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
   }
   if (options.sarifFile) lines.push(`SARIF: ${options.sarifFile}`);
   const failingErrors = options.baselineFile || options.wroteBaselineFile ? newErrors : summary.errors;
+  const budgetExceeded = Boolean(result.timing?.budget?.exceeded);
   lines.push(
     incomplete > 0
       ? result.flutter
         ? `Result: INCOMPLETE (${incomplete} golden(s) could not be checked — undecodable PNG, malformed semantics, or semantics without a PNG; not clean)`
         : `Result: INCOMPLETE (${incomplete} render(s) looked like a block/error/intercept page, not the app — not checked, not clean)`
-      : options.wroteBaselineFile
+      : budgetExceeded
+        ? `Result: FAIL (timing budget exceeded: ${result.timing?.budget?.totalMs}ms vs ${result.timing?.budget?.limitMs}ms budget${failingErrors > 0 ? '; error-severity findings also present' : ''})`
+        : options.wroteBaselineFile
         ? 'Result: PASS (baseline recorded; no findings counted against this run)'
         : failingErrors > 0
           ? options.baselineFile
@@ -426,8 +443,14 @@ export function htmlReport(rawResult: RunResult): string {
     sections.push(
       `<section><h2>Timing</h2><p>Total ${(t.totalMs / 1000).toFixed(1)}s wall-clock, ` +
         `${t.renders.count} render(s), average ${t.renders.averageMs}ms, slowest ${t.renders.slowestMs}ms` +
-        `${t.workers > 1 ? `, ${t.workers} workers (routes in parallel)` : ''}. ` +
+        `${t.workers > 1 ? `, ${t.workers} workers (routes in parallel)` : ''}` +
+        `${t.renderWorkers && t.renderWorkers > 1 ? `, ${t.renderWorkers} render-workers (renders in parallel)` : ''}` +
+        `${t.contexts ? `; browser contexts ${t.contexts.created} created, ${t.contexts.reused} reused` : ''}` +
+        `${t.cache?.enabled ? `; asset cache ${t.cache.hits} hit(s), ${t.cache.misses} miss(es), ${t.cache.entries} entr${t.cache.entries === 1 ? 'y' : 'ies'} (${formatBytes(t.cache.bytes)})` : ''}. ` +
         `Render durations include navigation, checks and screenshots.</p>` +
+        (t.budget
+          ? `<p class="${t.budget.exceeded ? 'load-error' : 'clean'}">Timing budget: ${t.budget.exceeded ? `EXCEEDED — ${t.budget.totalMs}ms vs ${t.budget.limitMs}ms budget (${t.budget.overByMs}ms over)` : `within budget — ${t.budget.totalMs}ms of ${t.budget.limitMs}ms`}.</p>`
+          : '') +
         `<table><tr><td><strong>Route</strong></td><td><strong>Renders</strong></td><td><strong>Total</strong></td><td><strong>Average</strong></td><td><strong>Slowest</strong></td></tr>${routeRows}</table></section>`
     );
   }

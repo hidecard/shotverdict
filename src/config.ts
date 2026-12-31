@@ -92,6 +92,14 @@ export interface ResolvedOptions {
   storageState?: string;
   /** Route-level parallelism (1 = sequential). */
   workers: number;
+  /** Within-route render parallelism (v2.0.0; 1 = sequential). */
+  renderWorkers: number;
+  /** Pool/reuse browser contexts (v2.0.0; weaker isolation, opt-in). */
+  reuseContexts: boolean;
+  /** In-memory static-asset cache (v2.0.0; opt-in). */
+  cache: boolean;
+  /** Whole-run timing budget ms (v2.0.0); exceeding it fails the run. */
+  timingBudgetMs?: number;
   /** Annotated screenshot crops (false = --no-screenshots). */
   screenshots: boolean;
   /** Extra routes from --route flags (paths or absolute URLs). */
@@ -344,7 +352,34 @@ export function parseWorkers(value: unknown, source: string): number {
   if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > 16) {
     throw new Error(
       `Invalid ${source} "${String(value)}": expected a whole number of workers between 1 and 16 ` +
-        '(routes checked concurrently; 1 = sequential).'
+        '(1 = sequential; peak concurrent pages is workers x renderWorkers).'
+    );
+  }
+  return n;
+}
+
+/** Within-route render parallelism (v2.0.0): same 1-16 range as workers. */
+export function parseRenderWorkers(value: unknown, source: string): number {
+  return parseWorkers(value, source);
+}
+
+/** Boolean performance toggles (v2.0.0): reuseContexts / cache. */
+export function parseBooleanOption(value: unknown, source: string): boolean {
+  if (typeof value === 'boolean') return value;
+  throw new Error(`Invalid ${source} "${String(value)}": expected true or false.`);
+}
+
+/**
+ * Whole-run timing budget (v2.0.0, `--timing-budget <ms>` / config
+ * `"timingBudgetMs"`): a positive whole number of milliseconds.
+ * Exceeding it fails the run even when every check passes.
+ */
+export function parseTimingBudgetMs(value: unknown, source: string): number {
+  const n = typeof value === 'string' ? Number(value) : value;
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > 3600000) {
+    throw new Error(
+      `Invalid ${source} "${String(value)}": expected a whole number of milliseconds ` +
+        'between 1 and 3600000 (e.g. 60000 for a 60s whole-run budget).'
     );
   }
   return n;
@@ -681,6 +716,30 @@ export function resolveOptions(
         : config.workers !== undefined
           ? parseWorkers(config.workers, '"workers" in config')
           : 1,
+    renderWorkers:
+      cliOverrides.renderWorkers !== undefined
+        ? parseRenderWorkers(cliOverrides.renderWorkers, '--render-workers')
+        : config.renderWorkers !== undefined
+          ? parseRenderWorkers(config.renderWorkers, '"renderWorkers" in config')
+          : 1,
+    reuseContexts:
+      cliOverrides.reuseContexts !== undefined
+        ? parseBooleanOption(cliOverrides.reuseContexts, '--reuse-contexts')
+        : config.reuseContexts !== undefined
+          ? parseBooleanOption(config.reuseContexts, '"reuseContexts" in config')
+          : false,
+    cache:
+      cliOverrides.cache !== undefined
+        ? parseBooleanOption(cliOverrides.cache, '--cache')
+        : config.cache !== undefined
+          ? parseBooleanOption(config.cache, '"cache" in config')
+          : false,
+    timingBudgetMs:
+      cliOverrides.timingBudgetMs !== undefined
+        ? parseTimingBudgetMs(cliOverrides.timingBudgetMs, '--timing-budget')
+        : config.timingBudgetMs !== undefined
+          ? parseTimingBudgetMs(config.timingBudgetMs, '"timingBudgetMs" in config')
+          : undefined,
     screenshots:
       cliOverrides.screenshots !== undefined
         ? Boolean(cliOverrides.screenshots)
