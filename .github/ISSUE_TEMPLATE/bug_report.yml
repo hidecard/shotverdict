@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a false positive, false negative, crash, or other bug in ShotVerdict
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. For security vulnerabilities, do not open a public issue — see SECURITY.md and report privately via GitHub security advisories.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did ShotVerdict report (or miss), and what did you expect instead? Note the check involved (overflow, clipping, contrast, tap-target, overlap, invisible-text, ...) if known.
+      placeholder: "e.g. contrast check flagged the footer text on phone-dark, but it is readable..."
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: The smallest page, fixture, or URL that reproduces the problem, plus the exact command you ran.
+      placeholder: "npx shotverdict http://localhost:3000 --out .shotverdict"
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output and evidence
+      description: Paste the relevant report output and attach the annotated screenshot if you can share it.
+  - type: input
+    id: version
+    attributes:
+      label: ShotVerdict version
+      placeholder: "e.g. 1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Node.js version and operating system.
+      placeholder: "e.g. Node 20, macOS 15"
+    validations:
+      required: true
