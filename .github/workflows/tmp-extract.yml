@@ -1,5 +1,7 @@
 name: tmp-extract
-"on": workflow_dispatch
+"on":
+  push:
+    branches: [release-v1.2.0]
 permissions:
   contents: write
 jobs:
