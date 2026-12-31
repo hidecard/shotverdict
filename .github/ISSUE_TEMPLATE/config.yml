@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: GitHub Discussions
+    url: https://github.com/hidecard/shotverdict/discussions
+    about: Ask questions, share what you scanned, and discuss ideas before opening an issue.
+  - name: Security vulnerabilities
+    url: https://github.com/hidecard/shotverdict/security
+    about: Report security issues privately via GitHub security advisories — see SECURITY.md. Please do not open a public issue.
