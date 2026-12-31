@@ -2,14 +2,16 @@
 import * as path from 'path';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
 import { applyBaseline, loadBaselineFile, writeBaselineFile } from './baseline';
-import { loadConfigFile, parseBrowserEngine, parseExpandPercent, parseFontScale, parseFailOn, parseMaxStories, parseViewportFlag, resolveOptions } from './config';
+import { loadConfigFile, parseBrowserEngine, parseExpandPercent, parseFontScale, parseFailOn, parseMaxStories, parseNetworkPolicyName, parseSecurityProfile, parseViewportFlag, resolveOptions } from './config';
+import { runInit } from './init';
+import { assertUrlAllowed } from './network';
 import { runFlutterChecks } from './flutter';
 import { runMcpServer } from './mcp';
 import { runChecks } from './runner';
 import { discoverStories } from './storybook';
 import { terminalSummary, writeReport } from './report';
 import { writeSarifFile } from './sarif';
-import type { BrowserEngine, CheckTarget, RunResult, StorybookInfo, Theme, Viewport } from './types';
+import type { BrowserEngine, CheckTarget, NetworkPolicyName, RunResult, SecurityProfile, StorybookInfo, Theme, Viewport } from './types';
 
 function help(): string {
   return `${PRODUCT_NAME} v${VERSION} — visual QA for AI-built apps.
@@ -25,6 +27,13 @@ Usage:
                                        which browser engines (chromium,
                                        firefox, webkit) are installed and
                                        actually launch, with install fixes
+  ${CLI_NAME} init [url] [--force]     Scaffold ${CONFIG_FILE} (with
+                                       $schema, security profile,
+                                       sensitive routes, network policy,
+                                       ignore example), a GitHub Actions
+                                       workflow, and a .gitignore entry
+                                       for the report directory. Existing
+                                       files are kept unless --force
   ${CLI_NAME} mcp [--config <path>]    MCP server over stdio for coding
                                        agents (tools: shotverdict_check,
                                        shotverdict_doctor)
@@ -75,6 +84,34 @@ Options:
                       positional URL
   --max-stories <n>   Cap stories checked in Storybook mode
                       (default 50); truncation is reported, never silent
+  --security-profile <profile>
+                      Passive-security severity profile: relaxed
+                      (headers info, HSTS off), balanced (default),
+                      strict (headers/cookies/SRI/cache error), or
+                      owasp-baseline (strict + weak-value rules: CSP
+                      'unsafe-inline', short HSTS, weak Referrer).
+                      Config: "security": { "profile": "...",
+                      "sensitiveRoutes": ["/account", "/admin/*"] }
+                      (sensitive routes must send Cache-Control:
+                      no-store). severityOverrides win over profile
+  --security-only     Only the passive security checks, one render
+                      per route (no layout/focus/console checks).
+                      Prints a security summary + external resource
+                      inventory. Config: "securityOnly": true
+  --network-policy <policy>
+                      SSRF guard for target URLs: allow-private
+                      (default; localhost/private targets allowed
+                      for local dev) or public-only (localhost,
+                      private and link-local targets refused, exit
+                      2; subresource fetches to them blocked too).
+                      Cloud metadata hosts 169.254.169.254 and
+                      metadata.google.internal are ALWAYS blocked
+                      unless listed in config network.allowedHosts.
+                      Config: "network": { "allowPrivateAddresses":
+                      false, "allowedHosts": [], "blockedHosts": [] }.
+                      Limit: host checks are lexical; a public
+                      hostname resolving/rebinding to a private IP
+                      (DNS rebinding) is not detected
   --no-screenshots    Skip annotated screenshot crops (faster)
   --help              Show this help
 
@@ -101,12 +138,18 @@ WCAG AA contrast per theme, tap targets <44x44 on phone, overlapping
 interactive elements, broken/stretched images, no visible focus
 indicator when tabbing (focus-visible, warn), tofu/missing glyphs and
 line-height clipping for complex scripts (Myanmar, Thai, Khmer, Lao,
-Arabic, Devanagari, Ethiopic), console errors. Security checks (once
-per route): missing/weak response headers (CSP, nosniff, Referrer-
-Policy, framing, HSTS on https; warn), mixed content and insecure
-forms (error), target=_blank without noopener, inline handlers /
-javascript: URLs, cookie flags on https (warn). Flutter mode: tap
-targets, tappable overlap, missing labels, estimated text overflow,
+Arabic, Devanagari, Ethiopic), console errors. Passive security checks
+(once per route): missing/weak response headers (CSP, nosniff, Referrer-
+Policy, framing, HSTS on https; warn), Permissions-Policy (missing or
+camera/mic/geolocation/payment/usb granted to *), COOP, CORP, SRI on
+external script/stylesheet, Cache-Control: no-store on configured
+sensitive routes, mixed content and insecure forms (error),
+target=_blank without noopener, inline handlers / javascript: URLs,
+cookie flags on https (warn). SECURITY SCOPE: passive only — main-
+document headers, cookie flags and the rendered DOM. NOT a penetration
+test: no endpoint probing, no authentication/authorization testing, no
+SQL-injection or XSS execution testing. Flutter mode: tap targets,
+tappable overlap, missing labels, estimated text overflow,
 blank/near-blank goldens.
 
 Outputs: terminal summary, <out>/report.html, <out>/evidence.json,
@@ -136,6 +179,10 @@ Config (${CONFIG_FILE}):
     "browser": "chromium",
     "storybook": "http://localhost:6006",
     "maxStories": 50,
+    "security": { "profile": "balanced", "sensitiveRoutes": ["/account", "/admin/*"] },
+    "securityOnly": false,
+    "network": { "allowPrivateAddresses": true, "allowedHosts": [], "blockedHosts": [] },
+    "ignore": [{ "check": "sri", "selector": "#cdn-script", "reason": "Vendor pins this file; hash rotates weekly (ticket 123)" }],
     "outputDir": "shotverdict-report"
   }
 `;
@@ -158,6 +205,9 @@ interface CliArgs {
   browser?: BrowserEngine;
   storybook?: string;
   maxStories?: number;
+  securityProfile?: SecurityProfile;
+  securityOnly?: boolean;
+  networkPolicy?: NetworkPolicyName;
   screenshots: boolean;
 }
 
@@ -218,6 +268,15 @@ function parseArgs(argv: string[]): CliArgs {
         break;
       case '--max-stories':
         args.maxStories = parseMaxStories(next(), '--max-stories');
+        break;
+      case '--security-profile':
+        args.securityProfile = parseSecurityProfile(next(), '--security-profile');
+        break;
+      case '--security-only':
+        args.securityOnly = true;
+        break;
+      case '--network-policy':
+        args.networkPolicy = parseNetworkPolicyName(next(), '--network-policy');
         break;
       case '--no-screenshots':
         args.screenshots = false;
@@ -451,6 +510,36 @@ async function main(argv: string[]): Promise<number> {
     console.log(`  Proxy: ${doctor.proxy || 'none (direct)'}`);
     return engines.chromium && engines.chromium.ok ? 0 : 2;
   }
+  if (command === 'init') {
+    let initUrl: string | undefined;
+    let force = false;
+    for (const arg of rest) {
+      if (arg === '--force') force = true;
+      else if (arg === '--help' || arg === '-h') {
+        console.log(help());
+        return 0;
+      } else if (arg.startsWith('-')) {
+        console.error(`Unknown option for init: ${arg}\n\n${help()}`);
+        return 2;
+      } else if (!initUrl) {
+        initUrl = /^https?:\/\//i.test(arg) ? arg : 'http://' + arg;
+      } else {
+        console.error(`Unexpected extra argument for init: ${arg}\n\n${help()}`);
+        return 2;
+      }
+    }
+    const result = runInit(process.cwd(), { url: initUrl, force });
+    for (const file of result.written) console.log(`Wrote ${file}`);
+    for (const file of result.skipped) {
+      console.log(`Kept existing ${file} (use --force to overwrite)`);
+    }
+    console.log(
+      `Next: start your app, then run: ${CLI_NAME} check` +
+        (initUrl ? ` ${initUrl}` : '') +
+        `  (config: ${CONFIG_FILE})`
+    );
+    return 0;
+  }
   if (command === 'flutter') {
     return runFlutterCommand(rest);
   }
@@ -486,12 +575,16 @@ async function main(argv: string[]): Promise<number> {
     browser: args.browser,
     storybook: args.storybook,
     maxStories: args.maxStories,
+    securityProfile: args.securityProfile,
+    securityOnly: args.securityOnly,
+    networkPolicy: args.networkPolicy,
   });
   const outputDir = path.resolve(options.outputDir);
 
   let targets: Array<string | CheckTarget> = options.targets;
   let storybookInfo: StorybookInfo | undefined;
   if (options.storybook) {
+    assertUrlAllowed(options.storybook, options.networkPolicy);
     const discovery = await discoverStories(options.storybook, {
       maxStories: options.maxStories,
       proxy: options.proxy,
@@ -518,6 +611,11 @@ async function main(argv: string[]): Promise<number> {
     expandPercent: options.expandPercent,
     fontScale: options.fontScale,
     proxy: options.proxy,
+    securityProfile: options.securityProfile,
+    securityOnly: options.securityOnly,
+    sensitiveRoutes: options.sensitiveRoutes,
+    ignoreRules: options.ignoreRules,
+    networkPolicy: options.networkPolicy,
     screenshotDir: args.screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
 

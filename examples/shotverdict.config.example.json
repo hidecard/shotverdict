@@ -1,4 +1,5 @@
 {
+  "$schema": "../shotverdict.config.schema.json",
   "baseUrl": "http://localhost:3000",
   "ignoreSelectors": [
     ".marquee",
@@ -37,5 +38,26 @@
   "sarif": "shotverdict.sarif",
   "browser": "chromium",
   "maxStories": 50,
-  "fontScale": 130
+  "fontScale": 130,
+  "security": {
+    "profile": "balanced",
+    "sensitiveRoutes": [
+      "/account",
+      "/admin/*",
+      "*checkout*"
+    ]
+  },
+  "securityOnly": false,
+  "network": {
+    "allowPrivateAddresses": true,
+    "allowedHosts": [],
+    "blockedHosts": []
+  },
+  "ignore": [
+    {
+      "check": "sri",
+      "selector": "#cdn-script",
+      "reason": "Vendor pins this file and rotates the hash weekly (example \u2014 replace with your real reason)"
+    }
+  ]
 }

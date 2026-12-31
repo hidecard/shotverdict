@@ -1,7 +1,8 @@
 import * as path from 'path';
 import { applyBaseline, loadBaselineFile } from './baseline';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
-import { findConfigFile, loadConfigFile, parseBrowserEngine, parseFontScale, parseMaxStories, parseViewportFlag, resolveOptions } from './config';
+import { findConfigFile, loadConfigFile, parseBrowserEngine, parseFontScale, parseMaxStories, parseNetworkPolicyName, parseSecurityProfile, parseViewportFlag, resolveOptions } from './config';
+import { assertUrlAllowed } from './network';
 import { resolveProxy } from './proxy';
 import { writeReport } from './report';
 import { engineStatuses, runChecks } from './runner';
@@ -35,8 +36,10 @@ export const MCP_TOOLS = [
       'in light + dark, checks overflow, clipped/overflowing text, WCAG AA contrast, tap targets, ' +
       'overlap, broken/stretched images, no visible focus indicator when tabbing (focus-visible), ' +
       'tofu glyphs, line-height clipping and console errors, plus ' +
-      'once-per-route security checks (response headers, mixed content, insecure forms, ' +
-      'target=_blank without noopener, inline handlers/javascript: URLs, cookie flags). ' +
+      'once-per-route PASSIVE security checks (response headers incl. Permissions-Policy/COOP/CORP, ' +
+      'mixed content, insecure forms, target=_blank without noopener, inline handlers/javascript: URLs, ' +
+      'cookie flags, SRI on external script/stylesheet, Cache-Control on sensitive routes). ' +
+      'Passive only — not a pentest: no endpoint probing, auth testing or SQLi/XSS execution. ' +
       'Returns a findings summary with selectors, measured values, fix hints and evidence file paths. ' +
       'Verdict "incomplete" means a render loaded a block/error/intercept page instead of the app ' +
       '(no title, very few elements, tiny text) and was not checked — never treat it as clean; ' +
@@ -72,6 +75,9 @@ export const MCP_TOOLS = [
         browser: { type: 'string', enum: ['chromium', 'firefox', 'webkit'], description: 'Browser engine to render with. Default chromium. The engine must be installed (npx playwright install <engine>; on Linux --with-deps). shotverdict_doctor reports which engines launch.' },
         storybook: { type: 'string', description: 'Storybook base URL, e.g. http://localhost:6006. Discovers stories from index.json (Storybook 7+, stories.json fallback for v6) and checks each story iframe; route names are story title/name. Do not combine with url.' },
         maxStories: { type: 'number', description: 'Cap stories checked in Storybook mode. Default 50. Truncation is reported in the result, never silent.' },
+        securityProfile: { type: 'string', enum: ['relaxed', 'balanced', 'strict', 'owasp-baseline'], description: 'Passive-security severity profile. relaxed=headers info/HSTS off, balanced=default, strict=headers/cookies/SRI/cache error, owasp-baseline=strict+weak-value rules. Default from config security.profile or balanced.' },
+        securityOnly: { type: 'boolean', description: 'Only passive security checks, one render per route (no layout/focus/console).' },
+        networkPolicy: { type: 'string', enum: ['public-only', 'allow-private'], description: 'SSRF guard: public-only refuses localhost/private/link-local targets; allow-private (default) allows local dev. Cloud metadata hosts are always blocked unless config network.allowedHosts lists them.' },
         outDir: { type: 'string', description: 'Report directory for report.html/evidence.json/screenshots. Default shotverdict-report.' },
         screenshots: { type: 'boolean', description: 'Write annotated screenshot crops (default true).' },
       },
@@ -167,12 +173,22 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     storybook: storybookArg,
     maxStories:
       args.maxStories === undefined ? undefined : parseMaxStories(args.maxStories, '"maxStories"'),
+    securityProfile:
+      args.securityProfile === undefined
+        ? undefined
+        : parseSecurityProfile(args.securityProfile, '"securityProfile"'),
+    securityOnly: args.securityOnly === undefined ? undefined : Boolean(args.securityOnly),
+    networkPolicy:
+      args.networkPolicy === undefined
+        ? undefined
+        : parseNetworkPolicyName(args.networkPolicy, '"networkPolicy"'),
   });
   const outputDir = path.resolve(options.outputDir);
 
   let targets: Array<string | CheckTarget> = options.targets;
   let storybookInfo: StorybookInfo | undefined;
   if (options.storybook) {
+    assertUrlAllowed(options.storybook, options.networkPolicy);
     const discovery = await discoverStories(options.storybook, {
       maxStories: options.maxStories,
       proxy: options.proxy,
@@ -192,6 +208,11 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     expandPercent: options.expandPercent,
     fontScale: options.fontScale,
     proxy: options.proxy,
+    securityProfile: options.securityProfile,
+    securityOnly: options.securityOnly,
+    sensitiveRoutes: options.sensitiveRoutes,
+    ignoreRules: options.ignoreRules,
+    networkPolicy: options.networkPolicy,
     screenshotDir: screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
 
@@ -239,6 +260,10 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     browser: result.browser,
     ...(storybookInfo ? { storybook: storybookInfo } : {}),
     summary: result.summary,
+    securityProfile: result.securityProfile,
+    securityOnly: result.securityOnly,
+    networkPolicy: result.networkPolicy,
+    externalResources: result.externalResources,
     newErrors,
     newWarnings,
     ...(baselineInfo ? { baseline: baselineInfo } : {}),
@@ -254,6 +279,8 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
       ...(f.expansionPercent ? { expansionPercent: f.expansionPercent } : {}),
       ...(f.fontScale ? { fontScale: f.fontScale } : {}),
       selector: f.selector,
+      ...(f.confidence ? { confidence: f.confidence } : {}),
+      ...(f.source ? { source: f.source } : {}),
       message: f.message,
       measured: f.measured,
       fixHint: f.fixHint,

@@ -601,6 +601,8 @@ export async function runFlutterChecks(dir: string, options: FlutterOptions = {}
       const finding: Finding = {
         ...rawFinding,
         severity: override || rawFinding.severity,
+        confidence: rawFinding.confidence || (rawFinding.check === 'text-overflow' ? 'medium' : 'high'),
+        source: rawFinding.source || (rawFinding.check === 'blank-image' ? 'golden-image' : 'flutter-semantics'),
         id: 'f' + ++findingSeq,
         route: render.route,
         routeName: render.routeName,
@@ -739,6 +741,9 @@ export async function runFlutterChecks(dir: string, options: FlutterOptions = {}
       infos: findings.filter((f) => f.severity === 'info').length,
       incomplete: renders.filter((r) => r.incomplete).length,
       byCheck,
+      ignored: 0,
+      security: { errors: 0, warnings: 0, infos: 0, total: 0 },
+      externalResources: { total: 0, origins: 0 },
     },
   };
 }

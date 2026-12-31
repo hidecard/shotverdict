@@ -10,7 +10,7 @@ with no Myanmar/Thai/Arabic system fonts):
    "clean Myanmar" page renders real glyphs everywhere.
 2. NotoThaiSub / NotoKhmerSub — subsets of Noto Sans Thai / Noto Sans
    Khmer (OFL) covering exactly the Thai/Khmer text in
-   fixtures/clean-thai-khmer.html (contributed in PR #5), so the
+   fixtures/thai-khmer-clean.html (contributed in PR #5), so the
    clean Thai/Khmer page renders real glyphs everywhere.
 3. TofuBox — a DejaVu Sans subset (permissive license) whose cmap maps
    Myanmar/Thai/Arabic/Devanagari/Ethiopic/Khmer/Lao codepoints (and

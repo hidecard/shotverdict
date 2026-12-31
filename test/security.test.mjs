@@ -26,6 +26,9 @@ const SECURE_HEADERS = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'X-Frame-Options': 'SAMEORIGIN',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
 };
 
 // Local server serving the security fixtures with controlled headers:
@@ -87,12 +90,17 @@ const SECURITY = [
   'unsafe-target-blank',
   'inline-script',
   'insecure-cookie',
+  'permissions-policy',
+  'coop',
+  'corp',
+  'sri',
+  'cache-control',
 ];
 const securityFindings = (result) => result.findings.filter((f) => SECURITY.includes(f.check));
 
 // ---------- pure header / cookie checks ----------
 
-test('checkResponseHeaders: https with no headers warns on all five, warn severity', () => {
+test('checkResponseHeaders: https with no headers warns on all eight, warn severity', () => {
   const findings = checkResponseHeaders('https://example.com/', {});
   assert.deepEqual(
     findings.map((f) => f.measured.header),
@@ -102,17 +110,21 @@ test('checkResponseHeaders: https with no headers warns on all five, warn severi
       'referrer-policy',
       'x-frame-options',
       'strict-transport-security',
+      'permissions-policy',
+      'cross-origin-opener-policy',
+      'cross-origin-resource-policy',
     ]
   );
-  assert.ok(findings.every((f) => f.check === 'security-header' && f.severity === 'warn'));
+  assert.ok(findings.every((f) => f.severity === 'warn'));
   assert.ok(findings.every((f) => f.selector === 'response header: ' + f.measured.header));
+  assert.ok(findings.every((f) => f.confidence === 'high' && f.source === 'response-header'));
   assert.ok(findings.every((f) => f.fixHint && f.measured.present === 'missing'));
 });
 
 test('checkResponseHeaders: http skips HSTS; full headers are silent; frame-ancestors alone passes framing', () => {
   const httpFindings = checkResponseHeaders('http://example.com/', {});
   assert.ok(!httpFindings.some((f) => f.measured.header === 'strict-transport-security'));
-  assert.equal(httpFindings.length, 4);
+  assert.equal(httpFindings.length, 7);
 
   assert.deepEqual(checkResponseHeaders('https://example.com/', SECURE_HEADERS), []);
 
@@ -139,6 +151,9 @@ test('checkResponseHeaders: weak values count as not protecting', () => {
       'x-content-type-options',
       'x-frame-options',
       'strict-transport-security',
+      'permissions-policy',
+      'cross-origin-opener-policy',
+      'cross-origin-resource-policy',
     ]
   );
   assert.match(findings[0].message, /Report-Only/);
@@ -176,10 +191,16 @@ test('broken security fixture: every DOM check fires once per route across 4 ren
   const byCheck = {};
   for (const f of sec) byCheck[f.check] = (byCheck[f.check] || 0) + 1;
   // Once per route, not once per render: header warnings x4 headers
-  // (http: no HSTS), 2 insecure forms, 1 blank target, 2 inline scripts.
-  // Mixed content + cookie flags are https-only, so silent here.
+  // (http: no HSTS) + permissions-policy/coop/corp, 2 insecure forms,
+  // 1 blank target, 2 inline scripts, 2 SRI (external http script +
+  // stylesheet without integrity). Mixed content + cookie flags are
+  // https-only, so silent here.
   assert.deepEqual(byCheck, {
     'security-header': 4,
+    'permissions-policy': 1,
+    coop: 1,
+    corp: 1,
+    sri: 2,
     'insecure-form': 2,
     'unsafe-target-blank': 1,
     'inline-script': 2,
@@ -314,24 +335,24 @@ test('SARIF carries security rules with levels and the security tag', () => {
   assert.equal(rules['security-header'].defaultConfiguration.level, 'warning');
   assert.equal(rules['mixed-content'].defaultConfiguration.level, 'error');
   assert.ok(rules['security-header'].properties.tags.includes('security'));
-  assert.equal(run.tool.driver.version, '1.2.0');
+  assert.equal(run.tool.driver.version, '1.3.0');
 });
 
-test('version 1.2.0 and the security checks are documented on every surface', async () => {
+test('version 1.3.0 and the security checks are documented on every surface', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.2.0');
+  assert.equal(pkg.version, '1.3.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '1.2.0');
+  assert.equal(lock.version, '1.3.0');
   for (const file of ['README.md', 'docs/index.html', 'skills/shotverdict/SKILL.md']) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
-    assert.ok(text.includes('1.2.0'), `${file} mentions 1.2.0`);
+    assert.ok(text.includes('1.3.0'), `${file} mentions 1.3.0`);
     assert.ok(!text.includes('1.0.0'), `${file} has no stale 1.0.0`);
     for (const check of SECURITY) {
       assert.ok(text.includes(check), `${file} documents ${check}`);
     }
   }
   const docs = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
-  assert.ok(docs.includes('The 20 checks'), 'docs EN check count is 20');
-  assert.ok(docs.includes('စစ်ဆေးမှု ၂၀ မျိုး'), 'docs MM check count is 20');
+  assert.ok(docs.includes('The 25 checks'), 'docs EN check count is 25');
+  assert.ok(docs.includes('စစ်ဆေးမှု ၂၅ မျိုး'), 'docs MM check count is 25');
   assert.ok(!docs.includes('13 checks') && !docs.includes('၁၃'), 'no stale 13-check count in docs');
 });

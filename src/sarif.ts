@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { fingerprintFinding, routePath } from './baseline';
 import { PRODUCT_NAME, VERSION } from './branding';
+import { isSecurityCheck } from './security';
 import type { CheckId, Finding, RunResult, Severity } from './types';
 import { CHECK_LABELS } from './types';
 
@@ -39,6 +40,11 @@ const CHECK_DESCRIPTIONS: Record<CheckId, string> = {
   'unsafe-target-blank': 'A target=_blank link has no rel=noopener (or noreferrer).',
   'inline-script': 'An element carries an inline on* event handler or a javascript: URL.',
   'insecure-cookie': 'A cookie set over https is missing Secure, HttpOnly and/or SameSite.',
+  'permissions-policy': 'The main document has no Permissions-Policy header, or grants camera/microphone/geolocation/payment/usb to every origin (*).',
+  coop: 'The main document has no Cross-Origin-Opener-Policy header, or sends unsafe-none (same-origin-allow-popups under owasp-baseline).',
+  corp: 'The main document has no Cross-Origin-Resource-Policy header, or sends cross-origin.',
+  sri: 'An external (cross-origin) script or stylesheet loads without a valid Subresource Integrity hash.',
+  'cache-control': 'A configured sensitive route does not send Cache-Control: no-store, so private responses may be cached.',
   'missing-label': 'A tappable Flutter semantics node has no label, text, hint or tooltip for assistive technology.',
   'blank-image': 'A Flutter golden image is blank or near-blank (one dominant colour), so the screen rendered nothing.',
   'focus-visible': 'A focusable element shows no visible outline or box-shadow change when tabbed to, so a keyboard user cannot see where focus is.',
@@ -62,6 +68,11 @@ const DEFAULT_LEVEL: Record<CheckId, 'error' | 'warning'> = {
   'unsafe-target-blank': 'warning',
   'inline-script': 'warning',
   'insecure-cookie': 'warning',
+  'permissions-policy': 'warning',
+  coop: 'warning',
+  corp: 'warning',
+  sri: 'warning',
+  'cache-control': 'warning',
   'missing-label': 'error',
   'blank-image': 'error',
   'focus-visible': 'warning',
@@ -90,7 +101,7 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
     fullDescription: { text: CHECK_DESCRIPTIONS[check] },
     help: { text: CHECK_DESCRIPTIONS[check] },
     defaultConfiguration: { level: DEFAULT_LEVEL[check] },
-    properties: { tags: ['visual-qa', 'shotverdict', check, ...(['security-header','mixed-content','insecure-form','unsafe-target-blank','inline-script','insecure-cookie'].includes(check) ? ['security'] : [])] },
+    properties: { tags: ['visual-qa', 'shotverdict', check, ...(isSecurityCheck(check) ? ['security', 'passive-security'] : [])] },
   }));
 
   const results = result.findings.map((finding: Finding) => {
@@ -122,6 +133,8 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
         theme: finding.theme,
         selector: finding.selector,
         severity: finding.severity,
+        ...(finding.confidence ? { confidence: finding.confidence } : {}),
+        ...(finding.source ? { source: finding.source } : {}),
         measured: finding.measured,
         fixHint: finding.fixHint,
         ...(finding.expansionPercent ? { expansionPercent: finding.expansionPercent } : {}),
@@ -159,6 +172,12 @@ export function buildSarif(result: RunResult): Record<string, unknown> {
             properties: {
               target: result.target,
               browser: result.browser || 'chromium',
+              ...(result.securityProfile ? { securityProfile: result.securityProfile } : {}),
+              ...(result.securityOnly !== undefined ? { securityOnly: result.securityOnly } : {}),
+              ...(result.networkPolicy ? { networkPolicy: result.networkPolicy } : {}),
+              ...(result.summary.ignored !== undefined ? { ignored: result.summary.ignored } : {}),
+              ...(result.summary.security ? { security: result.summary.security } : {}),
+              ...(result.externalResources ? { externalResources: result.externalResources } : {}),
               ...(result.storybook ? { storybook: result.storybook } : {}),
               ...(result.flutter ? { flutter: result.flutter } : {}),
               routes: result.summary.routes,

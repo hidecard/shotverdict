@@ -31,7 +31,7 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v1.2.0</span>
+    <span class="ver">v1.3.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -48,7 +48,7 @@
     <a href="#problem">The problem</a>
     <a href="#getting-started">Getting started</a>
     <a href="#how-it-works">How it works</a>
-    <a href="#checks">The 20 checks</a>
+    <a href="#checks">The 25 checks</a>
     <a href="#usage">Usage / CLI</a>
     <a href="#config">Configuration</a>
     <a href="#complex-scripts">Complex scripts</a>
@@ -68,7 +68,7 @@
     <a href="#problem">ပြဿနာ</a>
     <a href="#getting-started">စတင်အသုံးပြုနည်း</a>
     <a href="#how-it-works">ဘယ်လိုအလုပ်လုပ်သလဲ</a>
-    <a href="#checks">စစ်ဆေးမှု ၂၀ မျိုး</a>
+    <a href="#checks">စစ်ဆေးမှု ၂၅ မျိုး</a>
     <a href="#usage">အသုံးပြုနည်း / CLI</a>
     <a href="#config">Configuration</a>
     <a href="#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
@@ -93,7 +93,7 @@
       <a href="#problem">The problem</a>
       <a href="#getting-started">Getting started</a>
       <a href="#how-it-works">How it works</a>
-      <a href="#checks">The 20 checks</a>
+      <a href="#checks">The 25 checks</a>
       <a href="#usage">Usage / CLI</a>
       <a href="#config">Configuration</a>
       <a href="#complex-scripts">Complex scripts</a>
@@ -114,7 +114,7 @@
       <a href="#problem">ပြဿနာ</a>
       <a href="#getting-started">စတင်အသုံးပြုနည်း</a>
       <a href="#how-it-works">ဘယ်လိုအလုပ်လုပ်သလဲ</a>
-      <a href="#checks">စစ်ဆေးမှု ၂၀ မျိုး</a>
+      <a href="#checks">စစ်ဆေးမှု ၂၅ မျိုး</a>
       <a href="#usage">အသုံးပြုနည်း / CLI</a>
       <a href="#config">Configuration</a>
       <a href="#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
@@ -140,11 +140,11 @@ npx playwright install chromium   # one-time browser download
 npx shotverdict check http://localhost:3000</code></pre>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#getting-started">Get started</a>
-      <a class="btn btn-ghost" href="#checks">See the 20 checks</a>
+      <a class="btn btn-ghost" href="#checks">See the 25 checks</a>
       <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
     </div>
     <div class="tiles">
-      <div class="tile"><div class="num">20</div><div class="lbl">checks: overflow, clipping, contrast, tap targets, focus indicator, images, tofu glyphs, security headers, mixed content, insecure forms, Flutter labels and blank goldens</div></div>
+      <div class="tile"><div class="num">25</div><div class="lbl">checks: overflow, clipping, contrast, tap targets, focus indicator, images, tofu glyphs, security headers, mixed content, insecure forms, Flutter labels and blank goldens</div></div>
       <div class="tile"><div class="num">4</div><div class="lbl">renders of every route: phone + desktop, light + dark</div></div>
       <div class="tile"><div class="num">7</div><div class="lbl">complex scripts checked for missing glyphs and clipped marks</div></div>
       <div class="tile"><div class="num">0</div><div class="lbl">cloud, API keys or accounts — screenshots never leave your machine</div></div>
@@ -199,7 +199,7 @@ npx playwright install chromium   # one-time browser download</code></pre>
       <li>
         <h3>Run the check</h3>
         <pre data-lang="bash"><code>npx shotverdict check http://localhost:3000</code></pre>
-        <p>ShotVerdict renders the page 4 times (phone/desktop × light/dark), runs the 12 layout/script checks on each render, and runs the 6 security checks once per route.</p>
+        <p>ShotVerdict renders the page 4 times (phone/desktop × light/dark), runs the 12 layout/script checks on each render, and runs the 11 passive security checks once per route.</p>
       </li>
       <li>
         <h3>Read the report</h3>
@@ -260,8 +260,8 @@ Result: FAIL (error-severity findings present)</code></pre>
   </section>
 
   <section id="checks">
-    <h2>The 20 checks</h2>
-    <p>Twelve layout/script checks run on every web render (<code>focus-visible</code> tabs on the normal render only — the indicator does not depend on text length or root font size); six security checks run <strong>once per route</strong> (they do not depend on viewport or theme, so they are not repeated across the 4 renders, and identical header warnings are deduplicated across Storybook story iframes). Flutter mode reuses <code>tap-target</code>, <code>overlap</code> and <code>text-overflow</code> on semantics nodes and adds <code>missing-label</code> and <code>blank-image</code> — 20 in total. The table is the short version; below it, each check is explained in plain words: what it catches, when it triggers, and how to fix it.</p>
+    <h2>The 25 checks</h2>
+    <p>Twelve layout/script checks run on every web render (<code>focus-visible</code> tabs on the normal render only — the indicator does not depend on text length or root font size); eleven passive security checks run <strong>once per route</strong> (they do not depend on viewport or theme, so they are not repeated across the 4 renders, and identical header warnings are deduplicated across Storybook story iframes). Flutter mode reuses <code>tap-target</code>, <code>overlap</code> and <code>text-overflow</code> on semantics nodes and adds <code>missing-label</code> and <code>blank-image</code> — 25 in total. The table is the short version; below it, each check is explained in plain words: what it catches, when it triggers, and how to fix it.</p>
     <div class="table-wrap"><table>
       <thead><tr><th>Check</th><th>What it catches</th><th>Default severity</th></tr></thead>
       <tbody>
@@ -283,10 +283,16 @@ Result: FAIL (error-severity findings present)</code></pre>
         <tr><td><a class="cell-link" href="#check-unsafe-target-blank"><code>unsafe-target-blank</code></a></td><td>Security: target="_blank" link without rel="noopener"</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-inline-script"><code>inline-script</code></a></td><td>Security: inline on* event handler or javascript: URL</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-insecure-cookie"><code>insecure-cookie</code></a></td><td>Security: cookie set over https without Secure / HttpOnly / SameSite</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-permissions-policy"><code>permissions-policy</code></a></td><td>Security: no Permissions-Policy, or camera/microphone/geolocation/payment/usb granted to every origin (*)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-coop"><code>coop</code></a></td><td>Security: no Cross-Origin-Opener-Policy, or unsafe-none</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-corp"><code>corp</code></a></td><td>Security: no Cross-Origin-Resource-Policy, or cross-origin</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-sri"><code>sri</code></a></td><td>Security: external script/stylesheet without a valid integrity hash (SRI)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-cache-control"><code>cache-control</code></a></td><td>Security: configured sensitive route without Cache-Control: no-store</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-missing-label"><code>missing-label</code></a></td><td>Flutter: tappable element with no label for a screen reader</td><td><span class="sev sev-error">error</span></td></tr>
         <tr><td><a class="cell-link" href="#check-blank-image"><code>blank-image</code></a></td><td>Flutter: golden screenshot is blank or near-blank</td><td><span class="sev sev-error">error</span></td></tr>
       </tbody>
     </table></div>
+    <p><strong>Security scope: passive web security QA, not a penetration test.</strong> The eleven security checks read the main document's response headers, its cookie flags and the rendered DOM of pages you tell ShotVerdict to load. They do not probe other endpoints, test authentication/authorization, or test for SQL injection / XSS execution. A clean run means “none of these passive problems”, not “this app is secure”. Profiles (<code>--security-profile relaxed|balanced|strict|owasp-baseline</code>), <code>--security-only</code>, per-finding <code>ignore</code> with a required reason, and the SSRF network policy (<code>--network-policy public-only</code>; cloud metadata <code>169.254.169.254</code> / <code>metadata.google.internal</code> always blocked) are explained after the check list below.</p>
     <p>Every check has test pages in the repo: a deliberately broken page it must catch, and clean pages it must stay silent on (security fixtures are served by a local test server with real response headers, broken and clean). False alarms kill QA tools, so “stays silent on clean pages” is part of the test suite, not a promise.</p>
 
     <article class="check" id="check-horizontal-overflow">
@@ -416,6 +422,50 @@ Result: FAIL (error-severity findings present)</code></pre>
       <p><strong>How to fix:</strong> set cookies with <code>Secure; HttpOnly; SameSite=Lax</code> (<code>SameSite=Strict</code> for sensitive session cookies). A cookie that must be script-readable or cross-site on purpose can be baselined — with the reason stated.</p>
     </article>
 
+    <article class="check" id="check-permissions-policy">
+      <h3><code>permissions-policy</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> powerful browser features — camera, microphone, location, payment, USB — are not fenced in, or are granted to every origin including embedded third-party frames.</p>
+      <p><strong>When it triggers:</strong> the main document sends no <code>Permissions-Policy</code> header, or grants <code>camera</code>/<code>microphone</code>/<code>geolocation</code>/<code>payment</code>/<code>usb</code> to <code>*</code>. A broad grant stays warn even in the <code>relaxed</code> profile.</p>
+      <p><strong>How to fix:</strong> send e.g. <code>Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()</code>, allowing a feature only for the origins that need it.</p>
+    </article>
+
+    <article class="check" id="check-coop">
+      <h3><code>coop</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> a cross-origin page that opens yours keeps a window reference to it.</p>
+      <p><strong>When it triggers:</strong> no <code>Cross-Origin-Opener-Policy</code> header, or <code>unsafe-none</code> (<code>same-origin-allow-popups</code> passes except under <code>owasp-baseline</code>).</p>
+      <p><strong>How to fix:</strong> send <code>Cross-Origin-Opener-Policy: same-origin</code>.</p>
+    </article>
+
+    <article class="check" id="check-corp">
+      <h3><code>corp</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> other origins may embed this response as a subresource.</p>
+      <p><strong>When it triggers:</strong> no <code>Cross-Origin-Resource-Policy</code> header, or <code>cross-origin</code> (<code>same-origin</code>/<code>same-site</code> pass).</p>
+      <p><strong>How to fix:</strong> send <code>Cross-Origin-Resource-Policy: same-origin</code> (or <code>same-site</code> for sibling subdomains).</p>
+    </article>
+
+    <article class="check" id="check-sri">
+      <h3><code>sri</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> a script or stylesheet from another origin (a CDN) loads unchecked — if that file is compromised or changed, it runs in your page as-is.</p>
+      <p><strong>When it triggers:</strong> an external <code>&lt;script src&gt;</code> or stylesheet <code>&lt;link&gt;</code> has no valid <code>integrity="sha256/384/512-…"</code> hash. Same-origin files are not flagged.</p>
+      <p><strong>How to fix:</strong> add <code>integrity</code> + <code>crossorigin="anonymous"</code>, or self-host the file.</p>
+    </article>
+
+    <article class="check" id="check-cache-control">
+      <h3><code>cache-control</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> a private page (account, admin, checkout) may be stored in a browser or shared cache.</p>
+      <p><strong>When it triggers:</strong> the route matches config <code>security.sensitiveRoutes</code> (substring, or glob with <code>*</code>: <code>"/account"</code>, <code>"/admin/*"</code>, <code>"*checkout*"</code>) and the response does not send <code>Cache-Control: no-store</code>. Opt-in: no patterns, no check.</p>
+      <p><strong>How to fix:</strong> send <code>Cache-Control: no-store</code> on sensitive routes.</p>
+    </article>
+
+    <article class="check" id="security-profiles">
+      <h3>Security profiles, <code>--security-only</code>, ignore, network policy, init</h3>
+      <p><strong>Profiles</strong> (<code>--security-profile</code>, config <code>security.profile</code>): <code>relaxed</code> = headers info + HSTS off (local dev); <code>balanced</code> = default; <code>strict</code> = headers/cookies/SRI/cache error (gate CI); <code>owasp-baseline</code> = strict + weak-value rules (CSP <code>'unsafe-inline'</code>/<code>'unsafe-eval'</code>, HSTS under one year or no <code>includeSubDomains</code>, weak Referrer-Policy, COOP allow-popups, <code>SameSite=None</code>). <code>severityOverrides</code> win over the profile. Findings carry <code>confidence</code> and <code>source</code> in evidence, report and SARIF.</p>
+      <p><strong><code>--security-only</code></strong> runs only the eleven passive security checks, one render per route. Every web run prints a security summary and an <strong>external resource inventory</strong> (cross-origin subresources, origins, SRI present?) in terminal, report and <code>evidence.json</code>.</p>
+      <p><strong>Per-finding ignore:</strong> config <code>ignore: [{ "check": "sri", "selector": "#cdn-script", "reason": "…" }]</code> suppresses one accepted finding. The <code>reason</code> is required — a rule without one is a config error (exit 2) — and the ignored count is reported, never silently dropped.</p>
+      <p><strong>Network policy (SSRF guard):</strong> <code>--network-policy allow-private</code> is the default (localhost/private targets allowed for local dev). <code>public-only</code> refuses localhost/private/link-local targets before the browser launches (exit 2) and blocks such subresource fetches too. Cloud metadata <code>169.254.169.254</code> and <code>metadata.google.internal</code> are always blocked unless listed in config <code>network.allowedHosts</code> (<code>blockedHosts</code> always wins; exact hosts or <code>*.suffix</code>). Honest limit: host checks are lexical — <strong>DNS rebinding</strong> (a public hostname resolving to a private IP) is not detected; scan untrusted targets in a network sandbox.</p>
+      <p><strong><code>shotverdict init [url] [--force]</code></strong> scaffolds <code>shotverdict.config.json</code> (with <code>$schema</code>), <code>.github/workflows/shotverdict.yml</code> and a <code>.gitignore</code> entry; existing files are kept unless <code>--force</code>. The config JSON schema ships as <code>shotverdict.config.schema.json</code>.</p>
+    </article>
+
     <article class="check" id="check-missing-label">
       <h3><code>missing-label</code> <span class="sev sev-error">error</span></h3>
       <p><strong>In plain words:</strong> a tappable Flutter element has no name. A screen reader announces it as an unnamed button, so blind users cannot tell what it does. (Flutter mode only — see <a href="#flutter">Flutter</a>.)</p>
@@ -455,6 +505,9 @@ shotverdict check https://staging.example.com --proxy http://proxy:3128
 shotverdict check http://localhost:3000 --browser firefox   # chromium (default) | firefox | webkit
 shotverdict check --storybook http://localhost:6006         # check every Storybook story
 shotverdict flutter ./shotverdict-goldens                   # Flutter goldens + semantics
+shotverdict check https://example.com --security-only --security-profile strict
+shotverdict check https://staging.example.com --network-policy public-only
+shotverdict init http://localhost:3000                      # scaffold config + workflow
 shotverdict doctor                                          # which engines launch here?
 shotverdict mcp                                            # MCP server (stdio)</code></pre>
     <p>Behind a proxy? <code>--proxy http://proxy:3128</code> (or <code>socks5://…</code>) routes the browser through it. Precedence: <code>--proxy</code> flag &gt; <code>"proxy"</code> in config &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>. <code>localhost</code>, <code>127.0.0.1</code> and <code>NO_PROXY</code> hosts always bypass it, so local dev-server checks are never intercepted. Credentials in the proxy URL are never printed or written to a report.</p>
@@ -826,7 +879,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.2.0
+      - uses: hidecard/shotverdict@v1.3.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -841,7 +894,7 @@ jobs:
     <p><strong>The idea:</strong> send ShotVerdict findings to GitHub code scanning, so they appear in the Security tab next to your other scanning results.</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>This writes <strong>SARIF 2.1.0</strong>: one rule per check type, one result per finding, with viewport/theme/selector/measured values in <code>properties</code> and a stable fingerprint for deduplication. Baselined findings are included as suppressed, not dropped. In GitHub Actions, upload it like this:</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.2.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.3.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -916,7 +969,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.2.0
+      - uses: hidecard/shotverdict@v1.3.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1057,11 +1110,11 @@ jobs:
     </details>
     <details>
       <summary>Is the security check a penetration test?</summary>
-      <p>No — honestly not. It reads the main document's response headers and the rendered DOM: missing/weak security headers, mixed content, insecure forms, target="_blank" without noopener, inline handlers / javascript: URLs, and cookie flags. It does not probe other endpoints, test authentication, check subresource headers, or judge whether a present CSP is strict. A clean security section means "none of these six problems", not "this app is secure". Header warnings are <span class="sev sev-warn">warn</span> by default; raise <code>security-header</code> to <code>error</code> in <code>severityOverrides</code> to gate CI on them. Hosts that cannot set headers (GitHub Pages) will warn — baseline that knowingly.</p>
+      <p>No — honestly not. It is passive: it reads the main document's response headers, cookie flags and the rendered DOM (eleven checks: headers, Permissions-Policy, COOP, CORP, SRI, sensitive-route Cache-Control, mixed content, insecure forms, target="_blank" without noopener, inline handlers / javascript: URLs, cookie flags). It does not probe other endpoints, test authentication/authorization, or test SQL injection / XSS execution; CSP strictness is judged only under <code>owasp-baseline</code>. A clean security section means "none of these eleven passive problems", not "this app is secure". Header warnings are <span class="sev sev-warn">warn</span> by default; use <code>--security-profile strict</code> to gate CI on them. Hosts that cannot set headers (GitHub Pages) will warn — baseline that knowingly. The SSRF network policy (<code>--network-policy public-only</code>) refuses private targets and always blocks cloud metadata hosts, but DNS rebinding is not detected.</p>
     </details>
     <details>
       <summary>What is on the roadmap?</summary>
-      <p>V0.2 (complex-script checks, text expansion, GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy support, false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit renders, Storybook mode), V1.0 (Flutter goldens + semantics), V1.1 (web security checks) and V1.2 (focus-visible check, font-scale renders, baseline-in-CI example, clean Thai/Khmer fixture contributed by @itshussainsprojects in PR #5) are done.</p>
+      <p>V0.2 (complex-script checks, text expansion, GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy support, false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit renders, Storybook mode), V1.0 (Flutter goldens + semantics), V1.1 (web security checks), V1.2 (focus-visible check, font-scale renders, baseline-in-CI example, clean Thai/Khmer fixture contributed by @itshussainsprojects in PR #5) and V1.3 (passive security QA: profiles relaxed/balanced/strict/owasp-baseline, permissions-policy/coop/corp/sri/cache-control, --security-only + external inventory, per-finding ignore with required reason, confidence/source, SSRF network policy, init command, config JSON schema; 25 checks) are done.</p>
     </details>
 
     <h3>Development</h3>
@@ -1069,7 +1122,7 @@ jobs:
 npx playwright install chromium
 npm run build
 npm test        # builds, serves fixtures locally, runs the full suite</code></pre>
-    <p>Fixtures live in <code>fixtures/</code> (<code>broken-*.html</code>, <code>clean*.html</code>, <code>clean-thai-khmer.html</code>, fake Storybooks in <code>fixtures/storybook/</code> and <code>fixtures/storybook-v6/</code>; Flutter goldens/semantics are generated in the tests, clean and broken); tests in <code>test/</code> prove each check catches its broken fixture and stays silent on the clean ones, and run Firefox/WebKit for real when those engines launch. This documentation site is plain HTML/CSS/JS in <code>docs/</code> — zero build step, zero external CDN or fonts — and is itself checked with ShotVerdict, in English and Myanmar.</p>
+    <p>Fixtures live in <code>fixtures/</code> (<code>broken-*.html</code>, <code>clean*.html</code>, <code>thai-khmer-clean.html</code>, fake Storybooks in <code>fixtures/storybook/</code> and <code>fixtures/storybook-v6/</code>; Flutter goldens/semantics are generated in the tests, clean and broken); tests in <code>test/</code> prove each check catches its broken fixture and stays silent on the clean ones, and run Firefox/WebKit for real when those engines launch. This documentation site is plain HTML/CSS/JS in <code>docs/</code> — zero build step, zero external CDN or fonts — and is itself checked with ShotVerdict, in English and Myanmar.</p>
   </section>
   </main>
 
@@ -1084,11 +1137,11 @@ npx playwright install chromium   # browser ကို တစ်ကြိမ်�
 npx shotverdict check http://localhost:3000</code></pre>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#getting-started">စတင်အသုံးပြုရန်</a>
-      <a class="btn btn-ghost" href="#checks">စစ်ဆေးမှု ၂၀ မျိုးကို ကြည့်ရန်</a>
+      <a class="btn btn-ghost" href="#checks">စစ်ဆေးမှု ၂၅ မျိုးကို ကြည့်ရန်</a>
       <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
     </div>
     <div class="tiles">
-      <div class="tile"><div class="num">20</div><div class="lbl">စစ်ဆေးမှု — overflow, clipping, contrast, tap target, focus အမှတ်အသား, ပုံများ, tofu အကွက်, လုံခြုံရေး header များ, mixed content, မလုံခြုံသော form များ, Flutter label နှင့် blank golden စသည်တို့</div></div>
+      <div class="tile"><div class="num">25</div><div class="lbl">စစ်ဆေးမှု — overflow, clipping, contrast, tap target, focus အမှတ်အသား, ပုံများ, tofu အကွက်, လုံခြုံရေး header များ, mixed content, မလုံခြုံသော form များ, Flutter label နှင့် blank golden စသည်တို့</div></div>
       <div class="tile"><div class="num">4</div><div class="lbl">route တိုင်းကို render လုပ်သည့်အကြိမ် — ဖုန်း + desktop, light + dark</div></div>
       <div class="tile"><div class="num">7</div><div class="lbl">ပျောက်နေသော အက္ခရာနှင့် ပြတ်နေသော အမှတ်အသားများကို စစ်ဆေးသည့် ရှုပ်ထွေးသော အက္ခရာစနစ်</div></div>
       <div class="tile"><div class="num">0</div><div class="lbl">cloud, API key, account — screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ</div></div>
@@ -1142,7 +1195,7 @@ npx playwright install chromium   # browser ကို တစ်ကြိမ်�
       <li>
         <h3>စစ်ဆေးမှုကို run ပါ</h3>
         <pre data-lang="bash"><code>npx shotverdict check http://localhost:3000</code></pre>
-        <p>ShotVerdict က စာမျက်နှာကို ၄ ကြိမ် render လုပ်ပြီး (ဖုန်း/desktop × light/dark) render တိုင်းမှာ layout/script စစ်ဆေးမှု ၁၂ မျိုး run ကာ၊ လုံခြုံရေး စစ်ဆေးမှု ၆ မျိုးကို route တစ်ခုအတွက် တစ်ကြိမ်သာ run ပါတယ်။</p>
+        <p>ShotVerdict က စာမျက်နှာကို ၄ ကြိမ် render လုပ်ပြီး (ဖုန်း/desktop × light/dark) render တိုင်းမှာ layout/script စစ်ဆေးမှု ၁၂ မျိုး run ကာ၊ လုံခြုံရေး စစ်ဆေးမှု ၁၁ မျိုးကို route တစ်ခုအတွက် တစ်ကြိမ်သာ run ပါတယ်။</p>
       </li>
       <li>
         <h3>အစီရင်ခံစာကို ဖတ်ပါ</h3>
@@ -1203,8 +1256,9 @@ Result: FAIL (error-severity findings present)</code></pre>
   </section>
 
   <section id="mm-checks">
-    <h2>စစ်ဆေးမှု ၂၀ မျိုး</h2>
-    <p>Layout/script စစ်ဆေးမှု ၁၂ မျိုးက web render တိုင်းမှာ run ပြီး (<code>focus-visible</code> က ပုံမှန် render မှာပဲ tab နှိပ်စမ်းပါတယ် — အမှတ်အသားက စာအရှည် ဒါမှမဟုတ် root font size ပေါ် မမူတည်လို့ပါ)၊ လုံခြုံရေး စစ်ဆေးမှု ၆ မျိုးက <strong>route တစ်ခုအတွက် တစ်ကြိမ်သာ</strong> run ပါတယ် (viewport/theme ပေါ် မမူတည်လို့ render ၄ ခုမှာ ထပ်မပြပါ၊ Storybook story iframe များကြား တူညီတဲ့ header သတိပေးချက်တွေကိုလည်း တစ်ခုတည်းအဖြစ် ပေါင်းပါတယ်)။ Flutter mode က <code>tap-target</code>, <code>overlap</code>, <code>text-overflow</code> ကို semantics node တွေပေါ်မှာ ပြန်သုံးပြီး <code>missing-label</code> နဲ့ <code>blank-image</code> ကို ထည့်ပါတယ် — စုစုပေါင်း ၂၀ မျိုးပါ။ ဇယားက အကျဉ်းချုပ်ပါ။ အောက်မှာတော့ စစ်ဆေးမှုတစ်ခုချင်းစီကို ရှင်းရှင်းလင်းလင်း ရှင်းပြထားပါတယ် — ဘာကို ဖမ်းလဲ၊ ဘယ်အချိန်မှာ ပေါ်လဲ၊ ဘယ်လိုပြင်ရမလဲ ဆိုတာပါ။</p>
+    <h2>စစ်ဆေးမှု ၂၅ မျိုး</h2>
+    <p>Layout/script စစ်ဆေးမှု ၁၂ မျိုးက web render တိုင်းမှာ run ပြီး (<code>focus-visible</code> က ပုံမှန် render မှာပဲ tab နှိပ်စမ်းပါတယ် — အမှတ်အသားက စာအရှည် ဒါမှမဟုတ် root font size ပေါ် မမူတည်လို့ပါ)၊ လုံခြုံရေး စစ်ဆေးမှု ၁၁ မျိုးက <strong>route တစ်ခုအတွက် တစ်ကြိမ်သာ</strong> run ပါတယ် (viewport/theme ပေါ် မမူတည်လို့ render ၄ ခုမှာ ထပ်မပြပါ၊ Storybook story iframe များကြား တူညီတဲ့ header သတိပေးချက်တွေကိုလည်း တစ်ခုတည်းအဖြစ် ပေါင်းပါတယ်)။ Flutter mode က <code>tap-target</code>, <code>overlap</code>, <code>text-overflow</code> ကို semantics node တွေပေါ်မှာ ပြန်သုံးပြီး <code>missing-label</code> နဲ့ <code>blank-image</code> ကို ထည့်ပါတယ် — စုစုပေါင်း ၂၅ မျိုးပါ။ ဇယားက အကျဉ်းချုပ်ပါ။ အောက်မှာတော့ စစ်ဆေးမှုတစ်ခုချင်းစီကို ရှင်းရှင်းလင်းလင်း ရှင်းပြထားပါတယ် — ဘာကို ဖမ်းလဲ၊ ဘယ်အချိန်မှာ ပေါ်လဲ၊ ဘယ်လိုပြင်ရမလဲ ဆိုတာပါ။</p>
+    <p><strong>လုံခြုံရေး အတိုင်းအတာ — passive web security QA ပါ၊ penetration test မဟုတ်ပါ။</strong> လုံခြုံရေး စစ်ဆေးမှု ၁၁ မျိုးက main document ရဲ့ response header များ၊ cookie flag များနဲ့ သင် load လုပ်ခိုင်းတဲ့ စာမျက်နှာတွေရဲ့ render လုပ်ထားတဲ့ DOM ကိုသာ ဖတ်ပါတယ်။ တခြား endpoint တွေကို မ probe ပါ၊ authentication/authorization ကို မစမ်းပါ၊ SQL injection / XSS execution ကိုလည်း မစမ်းပါ။ သန့်ရှင်းတဲ့ run ဆိုတာ “ဒီ passive ပြဿနာတွေ မရှိဘူး” လို့ ဆိုလိုတာပါ၊ “ဒီ app လုံခြုံတယ်” လို့ မဟုတ်ပါ။ Profile များ (<code>--security-profile relaxed|balanced|strict|owasp-baseline</code>)၊ <code>--security-only</code>၊ reason မဖြစ်မနေ လိုအပ်တဲ့ တွေ့ရှိချက်တစ်ခုချင်း <code>ignore</code>၊ SSRF network policy (<code>--network-policy public-only</code>၊ cloud metadata <code>169.254.169.254</code> / <code>metadata.google.internal</code> အမြဲပိတ်) တို့ကို အောက်က စစ်ဆေးမှုစာရင်းအပြီး ရှင်းပြထားပါတယ်။</p>
     <div class="table-wrap"><table>
       <thead><tr><th>စစ်ဆေးမှု</th><th>ဘာကို ဖမ်းလဲ</th><th>ပုံမှန် ပြင်းထန်မှုအဆင့်</th></tr></thead>
       <tbody>
@@ -1226,6 +1280,11 @@ Result: FAIL (error-severity findings present)</code></pre>
         <tr><td><a class="cell-link" href="#check-unsafe-target-blank"><code>unsafe-target-blank</code></a></td><td>လုံခြုံရေး — rel="noopener" မပါတဲ့ target="_blank" link</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-inline-script"><code>inline-script</code></a></td><td>လုံခြုံရေး — inline on* event handler ဒါမှမဟုတ် javascript: URL</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-insecure-cookie"><code>insecure-cookie</code></a></td><td>လုံခြုံရေး — https မှာ Secure / HttpOnly / SameSite မပါဘဲ set ထားတဲ့ cookie</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#mm-check-permissions-policy"><code>permissions-policy</code></a></td><td>လုံခြုံရေး — Permissions-Policy မရှိခြင်း၊ ဒါမှမဟုတ် camera/microphone/geolocation/payment/usb ကို origin တိုင်းကို (*) ခွင့်ပြုထားခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#mm-check-coop"><code>coop</code></a></td><td>လုံခြုံရေး — Cross-Origin-Opener-Policy မရှိခြင်း၊ ဒါမှမဟုတ် unsafe-none</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#mm-check-corp"><code>corp</code></a></td><td>လုံခြုံရေး — Cross-Origin-Resource-Policy မရှိခြင်း၊ ဒါမှမဟုတ် cross-origin</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#mm-check-sri"><code>sri</code></a></td><td>လုံခြုံရေး — integrity hash မပါတဲ့ ပြင်ပ script/stylesheet (SRI)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#mm-check-cache-control"><code>cache-control</code></a></td><td>လုံခြုံရေး — သတ်မှတ်ထားတဲ့ sensitive route မှာ Cache-Control: no-store မရှိခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-missing-label"><code>missing-label</code></a></td><td>Flutter — screen reader အတွက် label မရှိသော tappable element</td><td><span class="sev sev-error">error</span></td></tr>
         <tr><td><a class="cell-link" href="#check-blank-image"><code>blank-image</code></a></td><td>Flutter — golden screenshot က blank ဒါမှမဟုတ် near-blank ဖြစ်နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
       </tbody>
@@ -1357,6 +1416,50 @@ Result: FAIL (error-severity findings present)</code></pre>
       <p><strong>ရှင်းရှင်းပြောရရင် —</strong> https နဲ့ set ထားတဲ့ cookie မှာ သူ့ကို https-only ထားဖို့၊ page script က ဖတ်မရအောင် လုပ်ဖို့၊ cross-site request တွေကနေ ဖယ်ထားဖို့ flag တွေ ပျောက်နေပါတယ်။</p>
       <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> https document ပေါ်က <code>Set-Cookie</code> မှာ <code>Secure</code>၊ <code>HttpOnly</code> နှင့်/သို့မဟုတ် <code>SameSite</code> ပျောက်နေတဲ့အခါပါ — cookie တစ်ခုအတွက် သတိပေးချက်တစ်ခု၊ ပျောက်နေတဲ့ flag တွေကို အမည်တပ် ဖော်ပြပါတယ်။ Cookie တန်ဖိုးကို အစီရင်ခံစာထဲ ဘယ်တော့မှ မဖတ်ပါ။</p>
       <p><strong>ဘယ်လိုပြင်မလဲ —</strong> cookie တွေကို <code>Secure; HttpOnly; SameSite=Lax</code> နဲ့ set ပါ (sensitive session cookie အတွက် <code>SameSite=Strict</code>)။ Script က ဖတ်ရမယ့် ဒါမှမဟုတ် cross-site ပို့ရမယ့် cookie ကို အကြောင်းပြချက် ဖော်ပြပြီး baseline လုပ်နိုင်ပါတယ်။</p>
+    </article>
+
+    <article class="check" id="mm-check-permissions-policy">
+      <h3><code>permissions-policy</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> camera, microphone, location, payment, USB လို အားကောင်းတဲ့ browser feature တွေကို ကာရံမထားဘူး၊ ဒါမှမဟုတ် embedded third-party frame တွေ အပါအဝင် origin တိုင်းကို ခွင့်ပြုထားပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> main document က <code>Permissions-Policy</code> header မပို့တဲ့အခါ၊ ဒါမှမဟုတ် <code>camera</code>/<code>microphone</code>/<code>geolocation</code>/<code>payment</code>/<code>usb</code> ကို <code>*</code> ခွင့်ပြုထားတဲ့အခါပါ။ ကျယ်ပြန့်တဲ့ ခွင့်ပြုချက်က <code>relaxed</code> profile မှာတောင် warn အဖြစ်ပဲ ကျန်ပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> ဥပမာ <code>Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()</code> ပို့ပါ။ Feature တစ်ခုကို လိုအပ်တဲ့ origin တွေအတွက်သာ ခွင့်ပြုပါ။</p>
+    </article>
+
+    <article class="check" id="mm-check-coop">
+      <h3><code>coop</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> သင့်စာမျက်နှာကို ဖွင့်တဲ့ cross-origin စာမျက်နှာက window reference ကို ဆက်ကိုင်ထားပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> <code>Cross-Origin-Opener-Policy</code> header မရှိတဲ့အခါ၊ ဒါမှမဟုတ် <code>unsafe-none</code> ဖြစ်တဲ့အခါပါ (<code>owasp-baseline</code> ကလွဲလို့ <code>same-origin-allow-popups</code> က အောင်ပါတယ်)။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> <code>Cross-Origin-Opener-Policy: same-origin</code> ပို့ပါ။</p>
+    </article>
+
+    <article class="check" id="mm-check-corp">
+      <h3><code>corp</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> တခြား origin တွေက ဒီ response ကို subresource အဖြစ် embed လုပ်နိုင်ပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> <code>Cross-Origin-Resource-Policy</code> header မရှိတဲ့အခါ၊ ဒါမှမဟုတ် <code>cross-origin</code> ဖြစ်တဲ့အခါပါ (<code>same-origin</code>/<code>same-site</code> က အောင်ပါတယ်)။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> <code>Cross-Origin-Resource-Policy: same-origin</code> ပို့ပါ (sibling subdomain တွေအတွက် <code>same-site</code>)။</p>
+    </article>
+
+    <article class="check" id="mm-check-sri">
+      <h3><code>sri</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> တခြား origin (CDN) က script ဒါမှမဟုတ် stylesheet က စစ်ဆေးမှုမရှိဘဲ load ဖြစ်နေပါတယ် — အဲဒီဖိုင် ထိခိုက်ခံရရင် ဒါမှမဟုတ် ပြောင်းသွားရင် သင့်စာမျက်နှာထဲမှာ ဒီအတိုင်း run ပါမယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> ပြင်ပ <code>&lt;script src&gt;</code> ဒါမှမဟုတ် stylesheet <code>&lt;link&gt;</code> မှာ မှန်ကန်တဲ့ <code>integrity="sha256/384/512-…"</code> hash မပါတဲ့အခါပါ။ Same-origin ဖိုင်တွေကို မဖမ်းပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> <code>integrity</code> + <code>crossorigin="anonymous"</code> ထည့်ပါ၊ ဒါမှမဟုတ် ဖိုင်ကို ကိုယ်တိုင် host လုပ်ပါ။</p>
+    </article>
+
+    <article class="check" id="mm-check-cache-control">
+      <h3><code>cache-control</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> private စာမျက်နှာ (account, admin, checkout) ကို browser ဒါမှမဟုတ် shared cache ထဲမှာ သိမ်းထားနိုင်ပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> route က config <code>security.sensitiveRoutes</code> နဲ့ ကိုက်ညီပြီး (substring၊ ဒါမှမဟုတ် <code>*</code> ပါတဲ့ glob — <code>"/account"</code>, <code>"/admin/*"</code>, <code>"*checkout*"</code>) response က <code>Cache-Control: no-store</code> မပို့တဲ့အခါပါ။ ကိုယ်တိုင် ဖွင့်မှသာ — pattern မရှိရင် စစ်ဆေးမှု မရှိပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> sensitive route တွေမှာ <code>Cache-Control: no-store</code> ပို့ပါ။</p>
+    </article>
+
+    <article class="check" id="mm-security-profiles">
+      <h3>Security profile များ၊ <code>--security-only</code>၊ ignore၊ network policy၊ init</h3>
+      <p><strong>Profile များ</strong> (<code>--security-profile</code>, config <code>security.profile</code>) — <code>relaxed</code> = header တွေ info + HSTS ပိတ် (local dev အတွက်)၊ <code>balanced</code> = ပုံမှန်၊ <code>strict</code> = header/cookie/SRI/cache error (CI gate အတွက်)၊ <code>owasp-baseline</code> = strict + အားနည်းတဲ့ တန်ဖိုးစည်းမျဉ်းများ (CSP <code>'unsafe-inline'</code>/<code>'unsafe-eval'</code>၊ တစ်နှစ်အောက် HSTS ဒါမှမဟုတ် <code>includeSubDomains</code> မပါခြင်း၊ အားနည်းတဲ့ Referrer-Policy၊ COOP allow-popups၊ <code>SameSite=None</code>)။ <code>severityOverrides</code> က profile ထက် အရင်အကျုံးဝင်ပါတယ်။ တွေ့ရှိချက်တွေမှာ <code>confidence</code> နဲ့ <code>source</code> ကို evidence၊ report နဲ့ SARIF မှာ ဖော်ပြပါတယ်။</p>
+      <p><strong><code>--security-only</code></strong> က passive လုံခြုံရေး စစ်ဆေးမှု ၁၁ မျိုးကိုသာ route တစ်ခုအတွက် render တစ်ခုနဲ့ run ပါတယ်။ Web run တိုင်းမှာ လုံခြုံရေး အကျဉ်းချုပ်နဲ့ <strong>ပြင်ပ resource စာရင်း</strong> (cross-origin subresource များ၊ origin များ၊ SRI ပါ/မပါ) ကို terminal၊ report နဲ့ <code>evidence.json</code> မှာ ပြပါတယ်။</p>
+      <p><strong>တွေ့ရှိချက်တစ်ခုချင်း ignore —</strong> config <code>ignore: [{ "check": "sri", "selector": "#cdn-script", "reason": "…" }]</code> က လက်ခံထားတဲ့ တွေ့ရှိချက်တစ်ခုကို ဖျောက်ပေးပါတယ်။ <code>reason</code> က မဖြစ်မနေ လိုအပ်ပါတယ် — မပါရင် config error (exit 2) ဖြစ်ပြီး၊ ignore လုပ်ထားတဲ့ အရေအတွက်ကို အစီရင်ခံပါတယ်၊ တိတ်တဆိတ် မပျောက်ပါ။</p>
+      <p><strong>Network policy (SSRF guard) —</strong> <code>--network-policy allow-private</code> က ပုံမှန်ပါ (local dev အတွက် localhost/private target တွေ ခွင့်ပြုပါတယ်)။ <code>public-only</code> က localhost/private/link-local target တွေကို browser မစခင် ငြင်းပယ်ပြီး (exit 2) အဲဒီလို subresource fetch တွေကိုလည်း ပိတ်ပါတယ်။ Cloud metadata <code>169.254.169.254</code> နဲ့ <code>metadata.google.internal</code> ကို config <code>network.allowedHosts</code> မှာ စာရင်းမသွင်းထားရင် အမြဲပိတ်ပါတယ် (<code>blockedHosts</code> က အမြဲအနိုင်ရပြီး၊ exact host ဒါမှမဟုတ် <code>*.suffix</code> သုံးနိုင်ပါတယ်)။ ရိုးသားတဲ့ ကန့်သတ်ချက် — host စစ်ဆေးမှုက စာသားအရသာ ဖြစ်ပြီး <strong>DNS rebinding</strong> (public hostname က private IP ကို resolve ဖြစ်ခြင်း) ကို မဖမ်းနိုင်ပါ။ မယုံကြည်ရတဲ့ target တွေကို network sandbox ထဲမှာ စစ်ပါ။</p>
+      <p><strong><code>shotverdict init [url] [--force]</code></strong> က <code>shotverdict.config.json</code> (<code>$schema</code> ပါ)၊ <code>.github/workflows/shotverdict.yml</code> နဲ့ <code>.gitignore</code> entry ကို ဖန်တီးပေးပါတယ်။ ရှိပြီးသား ဖိုင်တွေကို <code>--force</code> မပါရင် မပြောင်းပါ။ Config JSON schema က <code>shotverdict.config.schema.json</code> အဖြစ် ပါလာပါတယ်။</p>
     </article>
 
     <article class="check" id="mm-check-missing-label">
@@ -1763,7 +1866,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.2.0
+      - uses: hidecard/shotverdict@v1.3.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # တွေ့ရှိချက်အသစ်တွေပဲ fail
@@ -1779,7 +1882,7 @@ jobs:
     <p><strong>အယူအဆ —</strong> ShotVerdict တွေ့ရှိချက်တွေကို GitHub code scanning ဆီ ပို့ပါ။ ဒါဆို သင့် တခြား scanning ရလဒ်တွေနဲ့အတူ Security tab မှာ ပေါ်လာပါမယ်။</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>ဒါက <strong>SARIF 2.1.0</strong> ကို ရေးပါတယ် — စစ်ဆေးမှုအမျိုးအစားတိုင်းအတွက် rule တစ်ခု၊ တွေ့ရှိချက်တိုင်းအတွက် ရလဒ်တစ်ခု၊ viewport/theme/selector/တိုင်းတာထားသော တန်ဖိုးများ <code>properties</code> ထဲမှာ၊ ထပ်နေတာတွေ ဖယ်ဖို့ တည်ငြိမ်တဲ့ fingerprint နဲ့အတူပါ။ Baseline ထဲက တွေ့ရှိချက်တွေကို ချန်မထားဘဲ suppressed အဖြစ် ထည့်ထားပါတယ်။ GitHub Actions မှာ ဒီလို upload လုပ်ပါ —</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.2.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.3.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1854,7 +1957,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.2.0
+      - uses: hidecard/shotverdict@v1.3.0
         with:
           url: http://localhost:3000
           expand: '40'        # ရွေးချယ်နိုင် — စာ 40% ပိုရှည်တာကိုပါ စစ်ပါ
@@ -1994,11 +2097,11 @@ jobs:
     </details>
     <details>
       <summary>လုံခြုံရေး စစ်ဆေးမှုက penetration test လား?</summary>
-      <p>မဟုတ်ပါ — ရိုးရိုးသားသား မဟုတ်ပါ။ Main document ရဲ့ response header တွေနဲ့ render လုပ်ထားတဲ့ DOM ကို ဖတ်တာပါ — ပျောက်နေတဲ့/အားနည်းတဲ့ လုံခြုံရေး header များ၊ mixed content၊ မလုံခြုံသော form များ၊ noopener မပါတဲ့ target="_blank"၊ inline handler / javascript: URL များ၊ cookie flag များပါ။ တခြား endpoint တွေကို မ probe ပါ၊ authentication ကို မစမ်းပါ၊ subresource header တွေကို မစစ်ပါ၊ ရှိနေတဲ့ CSP က တင်းကျပ်လား မဆုံးဖြတ်ပါ။ သန့်ရှင်းတဲ့ လုံခြုံရေး အပိုင်းဆိုတာ "ဒီ ပြဿနာ ၆ မျိုး မရှိဘူး" လို့ ဆိုလိုတာပါ၊ "ဒီ app လုံခြုံတယ်" လို့ မဟုတ်ပါ။ Header သတိပေးချက်တွေက ပုံမှန်အားဖြင့် <span class="sev sev-warn">warn</span> ပါ။ CI ကို အဲဒါတွေပေါ် gate လုပ်ဖို့ <code>severityOverrides</code> ထဲမှာ <code>security-header</code> ကို <code>error</code> မြှင့်ပါ။ Header သတ်မှတ်မရတဲ့ host (GitHub Pages) တွေက သတိပေးပါမယ် — အဲဒါကို သိသိနဲ့ baseline လုပ်ပါ။</p>
+      <p>မဟုတ်ပါ — ရိုးရိုးသားသား မဟုတ်ပါ။ Main document ရဲ့ response header တွေနဲ့ render လုပ်ထားတဲ့ DOM ကို ဖတ်တာပါ — ပျောက်နေတဲ့/အားနည်းတဲ့ လုံခြုံရေး header များ၊ mixed content၊ မလုံခြုံသော form များ၊ noopener မပါတဲ့ target="_blank"၊ inline handler / javascript: URL များ၊ cookie flag များပါ။ တခြား endpoint တွေကို မ probe ပါ၊ authentication/authorization ကို မစမ်းပါ၊ SQL injection / XSS execution ကိုလည်း မစမ်းပါ။ CSP တင်းကျပ်မှုကို <code>owasp-baseline</code> မှာသာ ဆုံးဖြတ်ပါတယ်။ သန့်ရှင်းတဲ့ လုံခြုံရေး အပိုင်းဆိုတာ "ဒီ passive ပြဿနာ ၁၁ မျိုး မရှိဘူး" လို့ ဆိုလိုတာပါ၊ "ဒီ app လုံခြုံတယ်" လို့ မဟုတ်ပါ။ Header သတိပေးချက်တွေက ပုံမှန်အားဖြင့် <span class="sev sev-warn">warn</span> ပါ။ CI ကို အဲဒါတွေပေါ် gate လုပ်ဖို့ <code>severityOverrides</code> ထဲမှာ <code>security-header</code> ကို <code>error</code> မြှင့်ပါ။ Header သတ်မှတ်မရတဲ့ host (GitHub Pages) တွေက သတိပေးပါမယ် — အဲဒါကို သိသိနဲ့ baseline လုပ်ပါ။</p>
     </details>
     <details>
       <summary>Roadmap မှာ ဘာရှိလဲ?</summary>
-      <p>V0.2 (ရှုပ်ထွေးသော အက္ခရာစနစ် စစ်ဆေးမှုများ၊ စာအရှည် ချဲ့စမ်းသပ်မှု၊ GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy ထောက်ပံ့မှု၊ false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit render များ၊ Storybook mode), V1.0 (Flutter golden + semantics)၊ V1.1 (web လုံခြုံရေး စစ်ဆေးမှုများ) နှင့် V1.2 (focus-visible စစ်ဆေးမှု၊ font-scale render များ၊ CI ထဲမှာ baseline ဥပမာ၊ @itshussainsprojects က PR #5 မှာ ပံ့ပိုးထားတဲ့ သန့်ရှင်းတဲ့ Thai/Khmer fixture) ပြီးပါပြီ။</p>
+      <p>V0.2 (ရှုပ်ထွေးသော အက္ခရာစနစ် စစ်ဆေးမှုများ၊ စာအရှည် ချဲ့စမ်းသပ်မှု၊ GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy ထောက်ပံ့မှု၊ false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit render များ၊ Storybook mode), V1.0 (Flutter golden + semantics)၊ V1.1 (web လုံခြုံရေး စစ်ဆေးမှုများ)၊ V1.2 (focus-visible စစ်ဆေးမှု၊ font-scale render များ၊ CI ထဲမှာ baseline ဥပမာ၊ @itshussainsprojects က PR #5 မှာ ပံ့ပိုးထားတဲ့ သန့်ရှင်းတဲ့ Thai/Khmer fixture) နှင့် V1.3 (passive security QA — profile များ relaxed/balanced/strict/owasp-baseline၊ permissions-policy/coop/corp/sri/cache-control၊ --security-only + ပြင်ပ resource စာရင်း၊ reason လိုအပ်တဲ့ တွေ့ရှိချက်တစ်ခုချင်း ignore၊ confidence/source၊ SSRF network policy၊ init command၊ config JSON schema၊ စစ်ဆေးမှု ၂၅ မျိုး) ပြီးပါပြီ။</p>
     </details>
 
     <h3>ဖွံ့ဖြိုးတိုးတက်ရေး</h3>
@@ -2006,14 +2109,14 @@ jobs:
 npx playwright install chromium
 npm run build
 npm test        # build လုပ်၊ fixture များကို local serve လုပ်၊ suite အပြည့်အစုံ run</code></pre>
-    <p>Fixture တွေက <code>fixtures/</code> (<code>broken-*.html</code>, <code>clean*.html</code>၊ <code>clean-thai-khmer.html</code>၊ <code>fixtures/storybook/</code> နှင့် <code>fixtures/storybook-v6/</code> ထဲက အတု Storybook များ၊ Flutter golden/semantics တွေကို test တွေထဲမှာ သန့်ရှင်းတာရော ပျက်တာရော generate လုပ်ပါတယ်) ထဲမှာ ရှိပါတယ်။ <code>test/</code> ထဲက test တွေက စစ်ဆေးမှုတိုင်း သူ့ ပျက်နေတဲ့ fixture ကို ဖမ်းမိပြီး သန့်ရှင်းတာတွေမှာ တိတ်နေကြောင်း သက်သေပြပြီး၊ Firefox/WebKit launch ဖြစ်ရင် တကယ် run ပါတယ်။ ဒီ documentation site က <code>docs/</code> ထဲက plain HTML/CSS/JS ပါ — build step သုည၊ ပြင်ပ CDN ဒါမှမဟုတ် font သုည — ပြီးတော့ English နဲ့ မြန်မာ နှစ်မျိုးလုံးမှာ ShotVerdict နဲ့ပဲ စစ်ဆေးထားပါတယ်။</p>
+    <p>Fixture တွေက <code>fixtures/</code> (<code>broken-*.html</code>, <code>clean*.html</code>၊ <code>thai-khmer-clean.html</code>၊ <code>fixtures/storybook/</code> နှင့် <code>fixtures/storybook-v6/</code> ထဲက အတု Storybook များ၊ Flutter golden/semantics တွေကို test တွေထဲမှာ သန့်ရှင်းတာရော ပျက်တာရော generate လုပ်ပါတယ်) ထဲမှာ ရှိပါတယ်။ <code>test/</code> ထဲက test တွေက စစ်ဆေးမှုတိုင်း သူ့ ပျက်နေတဲ့ fixture ကို ဖမ်းမိပြီး သန့်ရှင်းတာတွေမှာ တိတ်နေကြောင်း သက်သေပြပြီး၊ Firefox/WebKit launch ဖြစ်ရင် တကယ် run ပါတယ်။ ဒီ documentation site က <code>docs/</code> ထဲက plain HTML/CSS/JS ပါ — build step သုည၊ ပြင်ပ CDN ဒါမှမဟုတ် font သုည — ပြီးတော့ English နဲ့ မြန်မာ နှစ်မျိုးလုံးမှာ ShotVerdict နဲ့ပဲ စစ်ဆေးထားပါတယ်။</p>
   </section>
   </main>
 </div>
 
 <footer>
   <div class="footer-inner" data-lang-panel="en">
-    <p><strong>ShotVerdict v1.2.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v1.3.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
@@ -2022,7 +2125,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
     </nav>
   </div>
   <div class="footer-inner" data-lang-panel="mm" lang="my" hidden>
-    <p><strong>ShotVerdict v1.2.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <p><strong>ShotVerdict v1.3.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
     <nav class="footer-links" aria-label="အောက်ခြေ">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

@@ -3,8 +3,20 @@ import * as path from 'path';
 import { CONFIG_FILE, DEFAULT_REPORT_DIR } from './branding';
 import { resolveProxy } from './proxy';
 import type { ProxyInput, ProxySettings } from './proxy';
-import type { BrowserEngine, ShotVerdictConfig, Theme, Viewport } from './types';
-import { BROWSER_ENGINES } from './types';
+import { parseNetworkPolicyName, resolveNetworkPolicy } from './network';
+import type { ResolvedNetworkPolicy } from './network';
+import type {
+  BrowserEngine,
+  IgnoreRule,
+  NetworkPolicyName,
+  SecurityProfile,
+  ShotVerdictConfig,
+  Theme,
+  Viewport,
+} from './types';
+import { BROWSER_ENGINES, SECURITY_PROFILES } from './types';
+
+export { parseNetworkPolicyName };
 import { DEFAULT_MAX_STORIES, storybookBaseUrl } from './storybook';
 import { DEFAULT_THEMES, DEFAULT_VIEWPORTS } from './types';
 
@@ -41,6 +53,16 @@ export interface ResolvedOptions {
   storybook?: string;
   /** Cap on stories checked in Storybook mode. Default 50. */
   maxStories: number;
+  /** Passive-security severity profile. Default "balanced". */
+  securityProfile: SecurityProfile;
+  /** Run only the security checks, one render per route. */
+  securityOnly: boolean;
+  /** Route patterns that must send Cache-Control: no-store. */
+  sensitiveRoutes: string[];
+  /** Per-finding ignore rules (each with a required reason). */
+  ignoreRules: IgnoreRule[];
+  /** Effective SSRF network policy (default allow-private). */
+  networkPolicy: ResolvedNetworkPolicy;
 }
 
 export function parseExpandPercent(value: unknown, source: string): number {
@@ -88,6 +110,72 @@ export function parseMaxStories(value: unknown, source: string): number {
     );
   }
   return Math.floor(n);
+}
+
+export function parseSecurityProfile(value: unknown, source: string): SecurityProfile {
+  if (typeof value === 'string' && (SECURITY_PROFILES as string[]).includes(value)) {
+    return value as SecurityProfile;
+  }
+  throw new Error(
+    `Invalid ${source} "${String(value)}": expected "relaxed", "balanced", "strict" or "owasp-baseline".`
+  );
+}
+
+/**
+ * Validate config `ignore` rules. A rule without a written `reason`
+ * is a config error (exit 2): suppressions must stay auditable, so
+ * "just hide it" is not expressible.
+ */
+export function parseIgnoreRules(value: unknown): IgnoreRule[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    throw new Error(
+      'Invalid "ignore" in config: expected an array of { "check", "selector", "reason" } rules.'
+    );
+  }
+  return value.map((rule, index) => {
+    const where = `"ignore"[${index}] in config`;
+    if (typeof rule !== 'object' || rule === null || Array.isArray(rule)) {
+      throw new Error(`Invalid ${where}: expected an object { "check", "selector", "reason" }.`);
+    }
+    const record = rule as Record<string, unknown>;
+    const check = record.check;
+    const selector = record.selector;
+    const reason = record.reason;
+    const route = record.route;
+    if (typeof check !== 'string' || !check.trim()) {
+      throw new Error(`Invalid ${where}: "check" must be a check id (or "*").`);
+    }
+    if (typeof selector !== 'string' || !selector.trim()) {
+      throw new Error(`Invalid ${where}: "selector" must be the finding selector (or "*").`);
+    }
+    if (typeof reason !== 'string' || !reason.trim()) {
+      throw new Error(
+        `Invalid ${where}: "reason" is required — every ignored finding needs a written reason ` +
+          '(why this finding is accepted), so suppressions stay auditable.'
+      );
+    }
+    if (route !== undefined && (typeof route !== 'string' || !route.trim())) {
+      throw new Error(`Invalid ${where}: "route" must be a route substring/glob when present.`);
+    }
+    return {
+      check: check.trim(),
+      selector: selector.trim(),
+      reason: reason.trim(),
+      ...(route !== undefined ? { route: (route as string).trim() } : {}),
+    };
+  });
+}
+
+export function parseSensitiveRoutes(value: unknown): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.some((v) => typeof v !== 'string' || !v.trim())) {
+    throw new Error(
+      'Invalid "security.sensitiveRoutes" in config: expected an array of route patterns, ' +
+        'e.g. ["/account", "/admin/*", "*checkout*"].'
+    );
+  }
+  return value.map((v) => (v as string).trim());
 }
 
 export function loadConfigFile(explicitPath?: string, cwd: string = process.cwd()): ShotVerdictConfig {
@@ -145,7 +233,10 @@ export function resolveTargets(cliUrl: string | undefined, config: ShotVerdictCo
 export function resolveOptions(
   cliUrl: string | undefined,
   config: ShotVerdictConfig,
-  cliOverrides: Partial<Omit<ResolvedOptions, 'proxy'>> & { proxy?: ProxyInput } = {},
+  cliOverrides: Partial<Omit<ResolvedOptions, 'proxy' | 'networkPolicy'>> & {
+    proxy?: ProxyInput;
+    networkPolicy?: NetworkPolicyName;
+  } = {},
   env: Record<string, string | undefined> = process.env
 ): ResolvedOptions {
   const viewports =
@@ -219,6 +310,19 @@ export function resolveOptions(
         : config.maxStories !== undefined
           ? parseMaxStories(config.maxStories, '"maxStories" in config')
           : DEFAULT_MAX_STORIES,
+    securityProfile:
+      cliOverrides.securityProfile !== undefined
+        ? parseSecurityProfile(cliOverrides.securityProfile, '--security-profile')
+        : config.security?.profile !== undefined
+          ? parseSecurityProfile(config.security.profile, '"security.profile" in config')
+          : 'balanced',
+    securityOnly:
+      cliOverrides.securityOnly !== undefined
+        ? Boolean(cliOverrides.securityOnly)
+        : Boolean(config.securityOnly),
+    sensitiveRoutes: parseSensitiveRoutes(config.security?.sensitiveRoutes),
+    ignoreRules: parseIgnoreRules(config.ignore),
+    networkPolicy: resolveNetworkPolicy(config, cliOverrides.networkPolicy),
   };
 }
 
