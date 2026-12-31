@@ -1,6 +1,6 @@
 ---
 name: shotverdict
-description: Visual QA gate for web and Flutter UI work (ShotVerdict v1.3.0, CLI or MCP). Run ShotVerdict before claiming any page, component, or layout change is done; fix every error-severity finding and re-run until clean. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, no visible focus indicator when tabbing (focus-visible), tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion and font-scale renders, console errors, and passive web security checks (response headers incl. Permissions-Policy/COOP/CORP, SRI, sensitive-route Cache-Control, mixed content, insecure forms, target=_blank without noopener, inline handlers/javascript: URLs, cookie flags; profiles relaxed/balanced/strict/owasp-baseline, --security-only, SSRF --network-policy public-only). Passive only — not a pentest: no endpoint probing, auth testing or SQLi/XSS execution. Chromium/Firefox/WebKit engines, Storybook story checks, and Flutter golden + semantics checks (tap targets, tappable overlap, missing-label, estimated text overflow, blank-image).
+description: Visual QA gate for web and Flutter UI work (ShotVerdict v1.4.0, CLI or MCP). HARD RULE: run ShotVerdict before claiming any page, component, or layout change is done; error count must be 0 (exit 0 / MCP verdict pass) and you must report the counts — never claim UI done from a screenshot alone. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, no visible focus indicator when tabbing (focus-visible), tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion, font-scale and Arabic-RTL/Devanagari script-stress renders (--stress-scripts, bidi-overflow check), interactive scenarios (config click/hover/fill, labelled renders), auto-fix suggestions (suggestedFix css/diff on every finding; MCP shotverdict_suggest_fix, shotverdict_security_summary with third-party risk score, shotverdict_diff_baseline), console errors, and passive web security checks (response headers incl. Permissions-Policy/COOP/CORP, SRI, sensitive-route Cache-Control, mixed content, insecure forms, target=_blank without noopener, inline handlers/javascript: URLs, cookie flags; profiles relaxed/balanced/strict/owasp-baseline, --security-only, SSRF --network-policy public-only). Passive only — not a pentest: no endpoint probing, auth testing or SQLi/XSS execution. Chromium/Firefox/WebKit engines, Storybook story checks, and Flutter golden + semantics checks (tap targets, tappable overlap, missing-label, estimated text overflow, blank-image).
 ---
 
 # ShotVerdict: prove the UI, don't eyeball it
@@ -11,12 +11,33 @@ route at phone (390x844) and desktop (1280x800), light and dark, and reports
 deterministic layout defects with selectors, measured values, and annotated
 screenshot crops.
 
-## The rule
+## The rule (hard gate, no exceptions)
 
-**Before you say UI work is done, run ShotVerdict, fix every error, and
-re-run until it exits 0.** Do not claim "looks good" from a single screenshot
-while ShotVerdict reports errors. Warnings should be fixed or explicitly
-reported to the user with a reason.
+**Before you claim any UI work is done — page, component, layout, theme,
+responsive fix, Storybook story, Flutter screen — you MUST:**
+
+1. **Run ShotVerdict** against the running app (CLI `check`/`flutter`,
+   or the `shotverdict_check` MCP tool) covering the changed routes/
+   stories/screens. A screenshot, a build passing, or "it looks right
+   in my head" is not a substitute.
+2. **Error count must be 0**: CLI exit `0`, MCP verdict `"pass"`.
+   Fix every error-severity finding and re-run until then. Each
+   finding carries `suggestedFix {css?, diff?, note?}` — review and
+   adapt it (the selector is the rendered element, not necessarily
+   your source rule); never apply it blindly, and never edit the
+   report/evidence, loosen a threshold, or blanket-ignore to pass.
+3. **Report the counts** in your completion message: routes/stories/
+   goldens checked, renders, and error/warning counts before → after
+   (e.g. "ShotVerdict: 3 routes x 12 renders, errors 5 → 0, warnings
+   2 (named below)"). If warnings remain, name each one and why it is
+   accepted. If a render is INCOMPLETE or the tool could not run
+   (engine missing, server down), say so plainly — that work is
+   **not verified**, not done.
+
+Do not claim "looks good" / "done" while ShotVerdict reports errors,
+and do not skip the run because the change was "small" or "CSS only" —
+those are exactly the changes that break phone/dark/complex-script
+renders.
 
 ## How to run
 
@@ -41,6 +62,9 @@ npx shotverdict check http://localhost:3000 --browser webkit
 
 # Storybook: check every story iframe (cap with --max-stories, default 50):
 npx shotverdict check --storybook http://localhost:6006
+
+# Script stress: Arabic-RTL + Devanagari sample-text renders:
+npx shotverdict check http://localhost:3000 --stress-scripts
 
 # Which engines are installed and actually launch on this machine?
 npx shotverdict doctor
@@ -72,6 +96,25 @@ npx shotverdict flutter ./shotverdict-goldens
   report that the engine is unverified); do not claim that engine was
   checked. `shotverdict doctor` shows installed vs actually-launching
   per engine — a downloaded WebKit without OS libraries does not launch.
+- **Scenarios** (config `scenarios`, MCP `scenarios`): interactive
+  states as extra labelled renders per route/story —
+  `[{ "name": "menu open", "routes": ["/"], "actions": [{ "type":
+  "click", "selector": "#menu-button" }, { "type": "hover",
+  "selector": ".card" }, { "type": "fill", "selector": "#search",
+  "value": "shoes" }] }]`. Actions run after load, before checks;
+  findings/renders carry `scenario`. `routes` (substring/glob vs route
+  URL or story name) limits a scenario; without it a missing selector
+  marks that render INCOMPLETE (exit 2) — never a silent base-state
+  pass. Use scenarios for menus/modals/hover/filled states instead of
+  declaring interaction UI unverified. Scenarios do not combine with
+  expand/font-scale/stress passes; security/console/focus run on the
+  base render only.
+- **Script stress** (`--stress-scripts`, config `stressScripts`, MCP
+  `stressScripts`): extra renders with visible text replaced by
+  Arabic (`dir=rtl`) and Devanagari sample text at similar length,
+  labelled `stressScript`. Catches tofu, line-clipping,
+  `bidi-overflow` and fixed-box overflow in those scripts. The sample
+  is a stress fixture, not a translation.
 - **Storybook mode** (`--storybook <url>`): stories are discovered from
   `index.json` (Storybook 7+, docs entries skipped) or `stories.json`
   (v6), each story iframe is checked, and findings carry the story
@@ -110,11 +153,18 @@ npx shotverdict flutter ./shotverdict-goldens
 
 If the `shotverdict_check` MCP tool is available, call it instead of
 shelling out: `shotverdict_check({ url, routes?, viewports?, themes?,
-expand?, fontScale?, proxy?, browser?, storybook?, maxStories?, securityProfile?, securityOnly?, networkPolicy? })` returns a verdict (`pass`/`fail`/`incomplete`/`error`;
+expand?, fontScale?, scenarios?, stressScripts?, proxy?, browser?, storybook?, maxStories?, securityProfile?, securityOnly?, networkPolicy? })` returns a verdict (`pass`/`fail`/`incomplete`/`error`;
 `incomplete` includes a block/error page loaded instead of the app — never
 treat it as clean),
-findings with selectors/measured values/fix hints, and evidence paths.
-Fix every error and re-call until verdict is `pass`. If the tool errors
+findings with selectors/measured values/fix hints/`suggestedFix`, a
+`securitySummary` (incl. third-party risk score), and evidence paths.
+Fix every error and re-call until verdict is `pass` with error count
+0, then report the counts. Companion tools (no page load):
+`shotverdict_suggest_fix({ finding })` or `({ check, selector,
+measured })` for one finding's css/diff; `shotverdict_security_summary
+({ evidencePath })` for security counts + external inventory +
+third-party risk; `shotverdict_diff_baseline({ baselinePath,
+evidencePath })` for new/baselined/stale counts against a baseline. If the tool errors
 or the browser will not launch, call `shotverdict_doctor` and report
 what it says (Node/Playwright, chromium/firefox/webkit installed +
 launching, config status). The app must
@@ -126,18 +176,22 @@ Register it with `npx shotverdict mcp` (stdio) if it is not configured.
 1. Run ShotVerdict against the running app.
 2. Read `shotverdict-report/evidence.json` — it is structured for you:
    each finding has `check`, `severity`, `route`, `viewport`, `theme`,
-   `selector`, `measured` values, `fixHint`, and `screenshot` (annotated crop).
+   `selector`, `measured` values, `fixHint`, `suggestedFix`
+   (`css`/`diff`/`note` starting fix — review, adapt to your source
+   rule, do not paste blindly), and `screenshot` (annotated crop).
+   Scenario/stress findings also carry `scenario`/`stressScript`.
 3. Fix errors in the source. Use the measured values: e.g. an element
    overflowing by 172px, text needing 267px in a 110px button, contrast
    2:1 where 4.5:1 is required. Fix the cause, not the symptom.
 4. Re-run. Repeat until exit 0. A fix at phone width can break desktop and
    vice versa; the 4-render matrix catches that — trust it over spot checks.
-5. Report the final result honestly: routes checked, renders, error/warning
-   counts before and after. If warnings remain, name them.
+5. Report the final result honestly (required): routes/stories/goldens
+   checked, renders, error count 0 confirmed, warning counts before
+   and after. If warnings remain, name them. No counts = not done.
 
 ## What it checks
 
-25 checks in total. Per web render: `horizontal-overflow` (with the
+26 checks in total. Per web render: `horizontal-overflow` (with the
 culprit element), `text-clipped`, `text-overflow` (button/card),
 `contrast` (WCAG AA, per theme), `tap-target` (<44x44 on phone),
 `overlap` (interactive elements), `broken-image`, `stretched-image`,
@@ -146,7 +200,8 @@ warn; real Tab presses, first 50 focusable elements, normal render
 only),
 `tofu-glyph` (complex-script characters rendering as □ because no font
 in the stack has them), `line-clipping` (stacked Myanmar/Thai marks
-taller than the line box), `console-error`. Once per route, the eleven
+taller than the line box), `bidi-overflow` (RTL text overflowing its
+container, error), `console-error`. Once per route, the eleven
 passive security checks: `security-header` (main-document CSP / nosniff /
 Referrer-Policy / framing / HSTS-on-https missing or weak, warn),
 `permissions-policy` (missing, or camera/microphone/geolocation/payment/
@@ -190,7 +245,11 @@ execution, and a clean run is not "this app is secure".
 Complex-script fixes: a `tofu-glyph` error means ship a real webfont for
 that script (e.g. Noto Sans Myanmar / Padauk) — do not rely on system
 fallback, which user devices may not have. A `line-clipping` warning
-means raise line-height for that text (1.6–1.8 for Myanmar/Thai).
+means raise line-height for that text (1.6–1.8 for Myanmar/Thai). A
+`bidi-overflow` error means RTL text spills from its box: let it wrap,
+`max-width: 100%`/`min-width: 0`, and use logical CSS properties
+(`margin-inline-start`, `text-align: start`) instead of left/right.
+Every finding's `suggestedFix` already encodes these as css/diff.
 Findings tagged `expansionPercent` come from the `--expand` render:
 the layout breaks when strings get longer, so make nav/buttons wrap,
 shrink, or truncate intentionally instead of overflowing. Findings
@@ -235,9 +294,12 @@ delete a check, loosen a threshold, or add a blanket ignore to pass the gate.
 
 ## Limits to keep in mind
 
-- Load-time state only: open menus/modals and hover states are not exercised.
-  If your change is inside an interaction, still run ShotVerdict for the base
-  page, and verify the interaction separately.
+- Load-time state plus configured scenarios: open menus/modals, hover
+  and filled states are exercised only when a config `scenarios` entry
+  drives them (click/hover/fill). If your change is inside an
+  interaction, add a scenario for it — do not declare it unverified
+  while a scenario could cover it. Multi-step flows beyond
+  click/hover/fill (drag, keyboard sequences, auth) are not covered.
 - Contrast over images/gradients is skipped, not passed. Check hero text
   over photos yourself.
 - Canvas/WebGL content has no DOM geometry; a clean report there is not proof.

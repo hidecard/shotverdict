@@ -1,14 +1,18 @@
 import * as path from 'path';
 import { applyBaseline, loadBaselineFile } from './baseline';
+import { suggestFix } from './fixes';
+import { computeSecuritySummary } from './security';
+import * as fs from 'fs';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
-import { findConfigFile, loadConfigFile, parseBrowserEngine, parseFontScale, parseMaxStories, parseNetworkPolicyName, parseSecurityProfile, parseViewportFlag, resolveOptions } from './config';
+import { findConfigFile, loadConfigFile, parseBrowserEngine, parseFontScale, parseMaxStories, parseNetworkPolicyName, parseScenarios, parseSecurityProfile, parseStressScripts, parseViewportFlag, resolveOptions } from './config';
 import { assertUrlAllowed } from './network';
 import { resolveProxy } from './proxy';
 import { writeReport } from './report';
 import { engineStatuses, runChecks } from './runner';
 import { discoverStories } from './storybook';
 import { writeSarifFile } from './sarif';
-import type { CheckTarget, ShotVerdictConfig, StorybookInfo, Theme, Viewport } from './types';
+import type { CheckTarget, Finding, RouteExternalResources, ShotVerdictConfig, StorybookInfo, Theme, Viewport } from './types';
+import { CHECK_LABELS } from './types';
 
 /**
  * MCP server over stdio (`shotverdict mcp`), implemented directly on
@@ -20,6 +24,13 @@ import type { CheckTarget, ShotVerdictConfig, StorybookInfo, Theme, Viewport } f
  *   evidence paths (report.html / evidence.json / annotated crops).
  * - shotverdict_doctor: node / playwright / browser engines (chromium,
  *   firefox, webkit: installed + actually launches) / config status.
+ * - shotverdict_suggest_fix: auto-fix suggestion (css/diff/note) for
+ *   one finding (check + selector + measured, or a finding object).
+ * - shotverdict_security_summary: passive-security counts, external
+ *   inventory and third-party risk score from an evidence.json (or
+ *   findings/externalResources passed directly). No page is loaded.
+ * - shotverdict_diff_baseline: which findings in an evidence.json are
+ *   new vs baselined vs stale against a baseline file. No page loaded.
  *
  * Requests are handled one at a time, in arrival order, so a long check
  * delays later requests (including ping) until it finishes.
@@ -44,7 +55,8 @@ export const MCP_TOOLS = [
       'Verdict "incomplete" means a render loaded a block/error/intercept page instead of the app ' +
       '(no title, very few elements, tiny text) and was not checked — never treat it as clean; ' +
       'fix reachability/proxy and re-call. ' +
-      'Fix every error-severity finding, then call again until verdict is "pass".',
+      'Every finding carries suggestedFix {css?, diff?, note?} — a reviewable starting fix from the measured values; apply/adapt it, never blindly. ' +
+      'Fix every error-severity finding, then call again until verdict is "pass" (error count 0), and report the counts.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -80,6 +92,31 @@ export const MCP_TOOLS = [
         networkPolicy: { type: 'string', enum: ['public-only', 'allow-private'], description: 'SSRF guard: public-only refuses localhost/private/link-local targets; allow-private (default) allows local dev. Cloud metadata hosts are always blocked unless config network.allowedHosts lists them.' },
         outDir: { type: 'string', description: 'Report directory for report.html/evidence.json/screenshots. Default shotverdict-report.' },
         screenshots: { type: 'boolean', description: 'Write annotated screenshot crops (default true).' },
+        scenarios: {
+          type: 'array',
+          description: 'Interactive-state scenarios: extra labelled renders per route/story with actions applied before checks. Each {name, actions:[{type:"click"|"hover"|"fill", selector, value?}], routes?}. A failed action makes that render incomplete, never silently clean. Overrides config scenarios.',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              routes: { type: 'array', items: { type: 'string' } },
+              actions: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    type: { type: 'string', enum: ['click', 'hover', 'fill'] },
+                    selector: { type: 'string' },
+                    value: { type: 'string' },
+                  },
+                  required: ['type', 'selector'],
+                },
+              },
+            },
+            required: ['name', 'actions'],
+          },
+        },
+        stressScripts: { type: 'boolean', description: 'Also render with visible text replaced by Arabic (dir=rtl) and Devanagari sample text at similar length (script-stress renders labelled stressScript; sample is a stress fixture, not a translation).' },
       },
     },
   },
@@ -95,6 +132,60 @@ export const MCP_TOOLS = [
       properties: {
         configPath: { type: 'string', description: `Path to ${CONFIG_FILE} to look for. Default: ./${CONFIG_FILE}.` },
       },
+    },
+  },
+  {
+    name: 'shotverdict_suggest_fix',
+    description:
+      'Get the auto-fix suggestion for one ShotVerdict finding: {css?, diff?, note?} generated deterministically ' +
+      'from the check, selector and measured values (tap-target min-height/padding, text-overflow overflow-wrap, ' +
+      'line-clipping line-height 1.7+, horizontal/bidi-overflow max-width, contrast colour computed to reach WCAG AA, ' +
+      'security response-header snippet, SRI/rel/form/cookie diffs). Pass either a whole finding object from ' +
+      'shotverdict_check/evidence.json, or check + selector + measured. Review before applying — the selector is ' +
+      'the rendered element, which may not be the source rule; re-run shotverdict_check to prove the fix.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        finding: { type: 'object', description: 'A finding object (check, selector, measured, message?, fixHint?).' },
+        check: { type: 'string', description: 'Check id, e.g. "tap-target" (when not passing finding).' },
+        selector: { type: 'string', description: 'Finding selector.' },
+        measured: { type: 'object', description: 'Measured values from the finding, e.g. {widthPx:28,heightPx:28}.' },
+        message: { type: 'string' },
+        fixHint: { type: 'string' },
+      },
+    },
+  },
+  {
+    name: 'shotverdict_security_summary',
+    description:
+      'Summarize passive-security results WITHOUT loading a page: security finding counts by severity/check, ' +
+      'external-resource inventory (origins, scripts/stylesheets without SRI, iframes, http resources) and the ' +
+      'third-party risk score (0-100, documented formula, a triage signal not a security rating). ' +
+      'Pass evidencePath (a shotverdict evidence.json) or findings + externalResources directly.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        evidencePath: { type: 'string', description: 'Path to evidence.json from a previous run.' },
+        findings: { type: 'array', items: { type: 'object' }, description: 'Findings array (alternative to evidencePath).' },
+        externalResources: { type: 'array', items: { type: 'object' }, description: 'External inventory per route (alternative to evidencePath).' },
+      },
+    },
+  },
+  {
+    name: 'shotverdict_diff_baseline',
+    description:
+      'Diff findings against a ShotVerdict baseline WITHOUT loading a page: counts and lists of new findings ' +
+      '(not in the baseline — these fail), baselined findings (known), and stale baseline entries (fixed since ' +
+      'the baseline was recorded). Pass baselinePath plus evidencePath (evidence.json) or findings directly. ' +
+      'Findings must carry route, viewport, theme and selector (evidence.json findings do).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        baselinePath: { type: 'string', description: 'Path to the baseline file (--write-baseline output).' },
+        evidencePath: { type: 'string', description: 'Path to evidence.json from a previous run.' },
+        findings: { type: 'array', items: { type: 'object' }, description: 'Findings array (alternative to evidencePath).' },
+      },
+      required: ['baselinePath'],
     },
   },
 ];
@@ -182,6 +273,11 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
       args.networkPolicy === undefined
         ? undefined
         : parseNetworkPolicyName(args.networkPolicy, '"networkPolicy"'),
+    scenarios: args.scenarios === undefined ? undefined : parseScenarios(args.scenarios),
+    stressScripts:
+      args.stressScripts === undefined
+        ? undefined
+        : parseStressScripts(args.stressScripts, '"stressScripts"'),
   });
   const outputDir = path.resolve(options.outputDir);
 
@@ -213,6 +309,8 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     sensitiveRoutes: options.sensitiveRoutes,
     ignoreRules: options.ignoreRules,
     networkPolicy: options.networkPolicy,
+    scenarios: options.scenarios,
+    stressScripts: options.stressScripts,
     screenshotDir: screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
 
@@ -238,7 +336,14 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     .map((r) => ({ route: r.route, viewport: r.viewport.name, theme: r.theme, error: r.loadError }));
   const incompleteRenders = result.renders
     .filter((r) => r.incomplete)
-    .map((r) => ({ route: r.route, viewport: r.viewport.name, theme: r.theme, reason: r.incomplete }));
+    .map((r) => ({
+      route: r.route,
+      viewport: r.viewport.name,
+      theme: r.theme,
+      ...(r.scenario ? { scenario: r.scenario } : {}),
+      ...(r.stressScript ? { stressScript: r.stressScript } : {}),
+      reason: r.incomplete,
+    }));
   const newFindings = result.findings.filter((f) => !f.baselined);
   const newErrors = newFindings.filter((f) => f.severity === 'error').length;
   const newWarnings = newFindings.filter((f) => f.severity === 'warn').length;
@@ -264,6 +369,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     securityOnly: result.securityOnly,
     networkPolicy: result.networkPolicy,
     externalResources: result.externalResources,
+    securitySummary: result.summary.securitySummary,
     newErrors,
     newWarnings,
     ...(baselineInfo ? { baseline: baselineInfo } : {}),
@@ -278,12 +384,15 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
       theme: f.theme,
       ...(f.expansionPercent ? { expansionPercent: f.expansionPercent } : {}),
       ...(f.fontScale ? { fontScale: f.fontScale } : {}),
+      ...(f.scenario ? { scenario: f.scenario } : {}),
+      ...(f.stressScript ? { stressScript: f.stressScript } : {}),
       selector: f.selector,
       ...(f.confidence ? { confidence: f.confidence } : {}),
       ...(f.source ? { source: f.source } : {}),
       message: f.message,
       measured: f.measured,
       fixHint: f.fixHint,
+      ...(f.suggestedFix ? { suggestedFix: f.suggestedFix } : {}),
       ...(f.baselined !== undefined ? { baselined: f.baselined } : {}),
       ...(f.screenshot ? { screenshot: path.join(outputDir, f.screenshot) } : {}),
     })),
@@ -296,6 +405,162 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
       screenshotsDir: screenshots ? path.join(outputDir, 'screenshots') : null,
       ...(sarifPath ? { sarif: sarifPath } : {}),
     },
+  };
+}
+
+export function mcpSuggestFix(args: Record<string, unknown>): Record<string, unknown> {
+  const finding = isRecord(args.finding) ? args.finding : undefined;
+  const check = String(finding?.check ?? args.check ?? '');
+  if (!check) {
+    throw new Error('Pass "finding" (with check/selector/measured) or "check" + "selector" + "measured".');
+  }
+  if (!(check in CHECK_LABELS)) {
+    throw new Error(
+      `Unknown check "${check}". Known checks: ${Object.keys(CHECK_LABELS).join(', ')}.`
+    );
+  }
+  const selector = String(finding?.selector ?? args.selector ?? '');
+  const measuredRaw = finding?.measured ?? args.measured;
+  const measured: Record<string, number | string> = {};
+  if (isRecord(measuredRaw)) {
+    for (const [key, value] of Object.entries(measuredRaw)) {
+      if (typeof value === 'number' || typeof value === 'string') measured[key] = value;
+    }
+  }
+  const suggestedFix = suggestFix({
+    check,
+    selector,
+    measured,
+    message: typeof (finding?.message ?? args.message) === 'string' ? String(finding?.message ?? args.message) : undefined,
+    fixHint: typeof (finding?.fixHint ?? args.fixHint) === 'string' ? String(finding?.fixHint ?? args.fixHint) : undefined,
+  });
+  return {
+    check,
+    selector,
+    measured,
+    suggestedFix: suggestedFix || null,
+    note: 'Review before applying: the selector is the rendered element, which may not be the source rule that styles it. Re-run shotverdict_check afterwards and require error count 0.',
+  };
+}
+
+interface EvidenceDoc {
+  findings?: unknown;
+  externalResources?: unknown;
+  summary?: unknown;
+  securitySummary?: unknown;
+  [key: string]: unknown;
+}
+
+function loadEvidence(args: Record<string, unknown>): EvidenceDoc | undefined {
+  const evidencePath = stringArg(args, 'evidencePath');
+  if (!evidencePath) return undefined;
+  const resolved = path.resolve(evidencePath);
+  if (!fs.existsSync(resolved)) throw new Error(`evidence.json not found: ${resolved}`);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fs.readFileSync(resolved, 'utf8'));
+  } catch (err) {
+    throw new Error(`Could not parse ${resolved}: ${(err as Error).message}`);
+  }
+  if (!isRecord(parsed)) throw new Error(`${resolved} must contain a JSON object (evidence.json).`);
+  return parsed as EvidenceDoc;
+}
+
+function findingsArg(
+  args: Record<string, unknown>,
+  evidence: EvidenceDoc | undefined
+): Array<Record<string, unknown>> {
+  const raw = args.findings !== undefined ? args.findings : evidence?.findings;
+  if (!Array.isArray(raw)) {
+    throw new Error('Pass "evidencePath" (evidence.json) or a "findings" array.');
+  }
+  return raw.filter(isRecord);
+}
+
+export function mcpSecuritySummary(args: Record<string, unknown>): Record<string, unknown> {
+  const evidence = loadEvidence(args);
+  const findings = findingsArg(args, evidence) as Array<{
+    check: string;
+    severity: string;
+    measured?: Record<string, number | string>;
+  }>;
+  const externalRaw =
+    args.externalResources !== undefined ? args.externalResources : evidence?.externalResources;
+  const externalResources = (Array.isArray(externalRaw) ? externalRaw : []) as RouteExternalResources[];
+  const summary = computeSecuritySummary(findings, externalResources);
+  return {
+    securitySummary: summary,
+    thirdPartyRisk: summary.thirdPartyRisk,
+    scope:
+      'Passive security only (main-document headers, cookie flags, rendered DOM) — not a pentest. ' +
+      'The third-party risk score is a documented triage signal, not a security rating.',
+  };
+}
+
+export function mcpDiffBaseline(args: Record<string, unknown>): Record<string, unknown> {
+  const baselinePath = stringArg(args, 'baselinePath');
+  if (!baselinePath) throw new Error('"baselinePath" is required.');
+  const evidence = loadEvidence(args);
+  const rawFindings = findingsArg(args, evidence);
+  const findings: Finding[] = rawFindings.map((raw, index) => {
+    const viewport = isRecord(raw.viewport) ? raw.viewport : undefined;
+    if (
+      typeof raw.check !== 'string' ||
+      typeof raw.route !== 'string' ||
+      typeof raw.selector !== 'string' ||
+      (raw.theme !== 'light' && raw.theme !== 'dark') ||
+      !viewport ||
+      typeof viewport.name !== 'string' ||
+      !(Number(viewport.width) > 0) ||
+      !(Number(viewport.height) > 0)
+    ) {
+      throw new Error(
+        `findings[${index}] is missing check/route/viewport{name,width,height}/theme/selector — ` +
+          'pass evidence.json findings (evidencePath) so baseline fingerprints can be computed.'
+      );
+    }
+    // Clone: applyBaseline tags findings, never mutate the caller's copy.
+    return {
+      ...(raw as unknown as Finding),
+      viewport: {
+        name: viewport.name,
+        width: Number(viewport.width),
+        height: Number(viewport.height),
+      },
+    };
+  });
+  const baseline = loadBaselineFile(baselinePath);
+  const outcome = applyBaseline(findings, baseline);
+  const brief = (f: Finding): Record<string, unknown> => ({
+    check: f.check,
+    severity: f.severity,
+    route: f.route,
+    ...(f.routeName ? { routeName: f.routeName } : {}),
+    viewport: f.viewport,
+    theme: f.theme,
+    ...(f.expansionPercent ? { expansionPercent: f.expansionPercent } : {}),
+    ...(f.fontScale ? { fontScale: f.fontScale } : {}),
+    ...(f.scenario ? { scenario: f.scenario } : {}),
+    ...(f.stressScript ? { stressScript: f.stressScript } : {}),
+    selector: f.selector,
+    message: f.message,
+  });
+  return {
+    baselinePath: path.resolve(baselinePath),
+    baselineEntries: baseline.entries.reduce((n, e) => n + e.count, 0),
+    totalFindings: findings.length,
+    newFindings: outcome.newFindings.length,
+    newErrors: outcome.newFindings.filter((f) => f.severity === 'error').length,
+    newWarnings: outcome.newFindings.filter((f) => f.severity === 'warn').length,
+    baselinedFindings: outcome.baselinedFindings.length,
+    staleEntries: outcome.staleCount,
+    verdict: outcome.newFindings.some((f) => f.severity === 'error') ? 'fail' : 'pass',
+    new: outcome.newFindings.slice(0, MAX_FINDINGS_RETURNED).map(brief),
+    baselined: outcome.baselinedFindings.slice(0, MAX_FINDINGS_RETURNED).map(brief),
+    ...(outcome.newFindings.length > MAX_FINDINGS_RETURNED ||
+    outcome.baselinedFindings.length > MAX_FINDINGS_RETURNED
+      ? { note: `Lists capped at ${MAX_FINDINGS_RETURNED}; counts above are complete.` }
+      : {}),
   };
 }
 
@@ -408,8 +673,10 @@ export async function handleMcpMessage(
         serverInfo: { name: CLI_NAME, title: PRODUCT_NAME, version: VERSION },
         instructions:
           'Call shotverdict_check with the URL of the running app before claiming UI work is done. ' +
-          'Fix every error-severity finding and re-check until verdict is "pass". ' +
-          'Use shotverdict_doctor if checks cannot run.',
+          'Fix every error-severity finding (each carries a suggestedFix css/diff to review and adapt) ' +
+          'and re-check until verdict is "pass" with error count 0; report routes/renders and error/warning counts. ' +
+          'Use shotverdict_suggest_fix for one finding, shotverdict_security_summary / ' +
+          'shotverdict_diff_baseline on an evidence.json, and shotverdict_doctor if checks cannot run.',
       });
     }
     case 'ping':
@@ -420,14 +687,27 @@ export async function handleMcpMessage(
       const params = isRecord(message.params) ? message.params : {};
       const name = params.name;
       const args = isRecord(params.arguments) ? params.arguments : {};
-      if (name !== 'shotverdict_check' && name !== 'shotverdict_doctor') {
+      const knownTools = [
+        'shotverdict_check',
+        'shotverdict_doctor',
+        'shotverdict_suggest_fix',
+        'shotverdict_security_summary',
+        'shotverdict_diff_baseline',
+      ];
+      if (typeof name !== 'string' || !knownTools.includes(name)) {
         return respond(toolResult({ error: `Unknown tool: ${String(name)}` }, true));
       }
       try {
         const payload =
           name === 'shotverdict_check'
             ? await mcpCheck(args, defaultConfigPath)
-            : await mcpDoctor(args, defaultConfigPath);
+            : name === 'shotverdict_doctor'
+              ? await mcpDoctor(args, defaultConfigPath)
+              : name === 'shotverdict_suggest_fix'
+                ? mcpSuggestFix(args)
+                : name === 'shotverdict_security_summary'
+                  ? mcpSecuritySummary(args)
+                  : mcpDiffBaseline(args);
         return respond(toolResult(payload));
       } catch (err) {
         return respond(toolResult({ error: (err as Error).message }, true));
@@ -443,7 +723,7 @@ export async function handleMcpMessage(
 
 /** Run the stdio MCP server until stdin closes. */
 export function runMcpServer(defaultConfigPath?: string): Promise<void> {
-  process.stderr.write(`${PRODUCT_NAME} MCP server v${VERSION} (stdio). Tools: shotverdict_check, shotverdict_doctor.\n`);
+  process.stderr.write(`${PRODUCT_NAME} MCP server v${VERSION} (stdio). Tools: shotverdict_check, shotverdict_doctor, shotverdict_suggest_fix, shotverdict_security_summary, shotverdict_diff_baseline.\n`);
   return new Promise((resolve) => {
     let buffer = '';
     let queue: Promise<void> = Promise.resolve();

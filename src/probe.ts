@@ -242,6 +242,36 @@ export function probe(options: ProbeOptions): RawFinding[] {
   }
 
   // ------------------------------------------------------------------
+  // Check 10 (v1.4.0): bidi-overflow — RTL text overflowing its box.
+  // Precomputed so the generic text-overflow check can defer to this
+  // precise diagnosis (same element, better fix: logical properties).
+  // An element counts when its computed direction is rtl or its direct
+  // text contains RTL-script characters (Hebrew/Arabic blocks), its
+  // content is wider than its box, and it is not intentionally
+  // scrollable or ellipsized.
+  // ------------------------------------------------------------------
+  const RTL_TEXT_RE = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+  const bidiOverflowByElement = new Map<HTMLElement, number>();
+  for (const el of visible) {
+    const text = directText(el);
+    if (!text) continue;
+    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') continue;
+    const style = getComputedStyle(el);
+    if (style.display === 'inline') continue;
+    if (style.direction !== 'rtl' && !RTL_TEXT_RE.test(text)) continue;
+    if (style.overflowX === 'auto' || style.overflowX === 'scroll') continue;
+    const ellipsis =
+      style.textOverflow === 'ellipsis' &&
+      (style.overflowX === 'hidden' || style.overflowX === 'clip') &&
+      style.whiteSpace === 'nowrap';
+    if (ellipsis) continue;
+    const overflowPx = el.scrollWidth - el.clientWidth;
+    if (el.clientWidth > 0 && overflowPx > 3) {
+      bidiOverflowByElement.set(el, overflowPx);
+    }
+  }
+
+  // ------------------------------------------------------------------
   // Check 1: horizontal page overflow + culprit element
   // ------------------------------------------------------------------
   const innerWidth = window.innerWidth;
@@ -378,7 +408,12 @@ export function probe(options: ProbeOptions): RawFinding[] {
     const hOverflow = el.scrollWidth - el.clientWidth;
     const buttonOrCard = isButtonOrCard(el);
 
-    if (buttonOrCard && (vOverflow > 3 || (hOverflow > 3 && style.overflowX !== 'auto' && style.overflowX !== 'scroll'))) {
+    if (
+      buttonOrCard &&
+      (vOverflow > 3 || (hOverflow > 3 && style.overflowX !== 'auto' && style.overflowX !== 'scroll')) &&
+      // RTL horizontal overflow is reported as bidi-overflow instead.
+      !(bidiOverflowByElement.has(el) && vOverflow <= 3)
+    ) {
       push({
         check: 'text-overflow',
         severity: 'error',
@@ -843,6 +878,32 @@ export function probe(options: ProbeOptions): RawFinding[] {
       fixHint:
         'Raise line-height for complex-script text (1.6-1.8 is a safe range for Myanmar/Thai), ' +
         'and avoid overflow: hidden on the text container.',
+      bbox: bboxOf(el),
+    });
+  }
+
+  for (const [el, overflowPx] of bidiOverflowByElement) {
+    const text = directText(el);
+    const style = getComputedStyle(el);
+    push({
+      check: 'bidi-overflow',
+      severity: 'error',
+      selector: selectorFor(el),
+      message:
+        'RTL text "' + text.slice(0, 60) + '" overflows its container by ' +
+        round(overflowPx) + 'px (content ' + el.scrollWidth + 'px, box ' +
+        el.clientWidth + 'px, direction ' + style.direction + '). In RTL layout ' +
+        'the overflow spills on the left, where it is easily missed in LTR testing.',
+      measured: {
+        clientWidth: el.clientWidth,
+        scrollWidth: el.scrollWidth,
+        overflowPx: round(overflowPx),
+        direction: style.direction,
+        text: text.slice(0, 80),
+      },
+      fixHint:
+        'Let the text wrap (white-space: normal, overflow-wrap: anywhere), give the box max-width: 100% / min-width: 0, ' +
+        'and use logical CSS properties (margin-inline-start, text-align: start) instead of left/right.',
       bbox: bboxOf(el),
     });
   }

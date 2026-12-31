@@ -36,7 +36,10 @@ Usage:
                                        files are kept unless --force
   ${CLI_NAME} mcp [--config <path>]    MCP server over stdio for coding
                                        agents (tools: shotverdict_check,
-                                       shotverdict_doctor)
+                                       shotverdict_doctor,
+                                       shotverdict_suggest_fix,
+                                       shotverdict_security_summary,
+                                       shotverdict_diff_baseline)
 
 Options:
   --config <path>     Config file (default: ./${CONFIG_FILE} if present)
@@ -112,7 +115,28 @@ Options:
                       Limit: host checks are lexical; a public
                       hostname resolving/rebinding to a private IP
                       (DNS rebinding) is not detected
+  --stress-scripts    Also render every route with visible text
+                      replaced by Arabic (dir=rtl) and Devanagari
+                      sample text at similar length (script-stress
+                      renders, labelled in report/evidence). Catches
+                      tofu, line-clipping, bidi-overflow and fixed-box
+                      overflow in those scripts. The sample is a
+                      stress fixture, not a translation; length is
+                      held near the original. Config:
+                      "stressScripts": true
   --no-screenshots    Skip annotated screenshot crops (faster)
+
+Interactive scenarios (config only): "scenarios": [{ "name": "menu
+open", "actions": [{ "type": "click", "selector": "#menu-button" },
+{ "type": "hover", "selector": ".card" }, { "type": "fill",
+"selector": "#search", "value": "shoes" }], "routes": ["/"] }] adds
+labelled renders per route/story (viewport x theme, normal text)
+with the actions applied before checks — open menus/modals, hover
+and filled states. "routes" (substring/glob vs route URL or story
+name) limits a scenario; without it, it applies everywhere and a
+missing selector marks that render INCOMPLETE (exit 2), never a
+silent base-state pass. Scenarios do not combine with
+--expand/--font-scale/--stress-scripts passes.
   --help              Show this help
 
 Flutter mode (${CLI_NAME} flutter <dir>):
@@ -133,12 +157,18 @@ Flutter mode (${CLI_NAME} flutter <dir>):
   --sarif, --no-screenshots. Same report/evidence/exit codes as check.
   --version           Show version
 
-Checks: horizontal overflow, clipped text, text overflowing button/card,
-WCAG AA contrast per theme, tap targets <44x44 on phone, overlapping
-interactive elements, broken/stretched images, no visible focus
-indicator when tabbing (focus-visible, warn), tofu/missing glyphs and
-line-height clipping for complex scripts (Myanmar, Thai, Khmer, Lao,
-Arabic, Devanagari, Ethiopic), console errors. Passive security checks
+Checks (26): horizontal overflow, clipped text, text overflowing
+button/card, WCAG AA contrast per theme, tap targets <44x44 on phone,
+overlapping interactive elements, broken/stretched images, no visible
+focus indicator when tabbing (focus-visible, warn), tofu/missing
+glyphs, line-height clipping and bidi-overflow (RTL text overflowing
+its container, error) for complex scripts (Myanmar, Thai, Khmer, Lao,
+Arabic, Devanagari, Ethiopic), console errors. Every finding carries
+suggestedFix {css?, diff?, note?}: a deterministic starting fix from
+the measured values (review before applying; ShotVerdict never
+applies it). The security summary includes a third-party risk score
+(0-100: scripts/stylesheets without SRI, iframes, http resources,
+distinct origins; a triage signal, not a security rating). Passive security checks
 (once per route): missing/weak response headers (CSP, nosniff, Referrer-
 Policy, framing, HSTS on https; warn), Permissions-Policy (missing or
 camera/mic/geolocation/payment/usb granted to *), COOP, CORP, SRI on
@@ -183,6 +213,8 @@ Config (${CONFIG_FILE}):
     "securityOnly": false,
     "network": { "allowPrivateAddresses": true, "allowedHosts": [], "blockedHosts": [] },
     "ignore": [{ "check": "sri", "selector": "#cdn-script", "reason": "Vendor pins this file; hash rotates weekly (ticket 123)" }],
+    "scenarios": [{ "name": "menu open", "actions": [{ "type": "click", "selector": "#menu-button" }], "routes": ["/"] }],
+    "stressScripts": false,
     "outputDir": "shotverdict-report"
   }
 `;
@@ -208,6 +240,7 @@ interface CliArgs {
   securityProfile?: SecurityProfile;
   securityOnly?: boolean;
   networkPolicy?: NetworkPolicyName;
+  stressScripts?: boolean;
   screenshots: boolean;
 }
 
@@ -277,6 +310,9 @@ function parseArgs(argv: string[]): CliArgs {
         break;
       case '--network-policy':
         args.networkPolicy = parseNetworkPolicyName(next(), '--network-policy');
+        break;
+      case '--stress-scripts':
+        args.stressScripts = true;
         break;
       case '--no-screenshots':
         args.screenshots = false;
@@ -578,6 +614,7 @@ async function main(argv: string[]): Promise<number> {
     securityProfile: args.securityProfile,
     securityOnly: args.securityOnly,
     networkPolicy: args.networkPolicy,
+    stressScripts: args.stressScripts,
   });
   const outputDir = path.resolve(options.outputDir);
 
@@ -616,6 +653,8 @@ async function main(argv: string[]): Promise<number> {
     sensitiveRoutes: options.sensitiveRoutes,
     ignoreRules: options.ignoreRules,
     networkPolicy: options.networkPolicy,
+    scenarios: options.scenarios,
+    stressScripts: options.stressScripts,
     screenshotDir: args.screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
 

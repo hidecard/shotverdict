@@ -8,7 +8,9 @@ import type { CheckId, Finding, Theme, Viewport } from './types';
  *
  * A finding's fingerprint is deliberately built only from stable
  * identity — check, route path, viewport, theme, expansion percent,
- * font scale and selector. Measured values (overflow px, contrast ratio, message text,
+ * font scale, scenario, script-stress kind and selector. Baselines
+ * written before scenario/stress renders existed have no such
+ * fields; they describe base renders and still match them. Measured values (overflow px, contrast ratio, message text,
  * severity) drift between runs and are NOT part of the fingerprint, so
  * a known finding that gets slightly worse stays baselined, while a
  * finding on a new element / route / viewport / theme is new.
@@ -31,6 +33,10 @@ export interface BaselineEntry {
   expansionPercent: number;
   /** Root font-size percent of the render (100 = normal render). */
   fontScale: number;
+  /** Scenario name ('' = base render). */
+  scenario: string;
+  /** Script-stress kind ('' = normal text). */
+  stressScript: string;
   selector: string;
   count: number;
 }
@@ -71,6 +77,8 @@ export function fingerprintFinding(finding: Finding): string {
     finding.theme,
     finding.expansionPercent || 0,
     finding.fontScale || 100,
+    finding.scenario || '',
+    finding.stressScript || '',
     finding.selector,
   ]);
 }
@@ -84,6 +92,8 @@ function entryFor(finding: Finding): BaselineEntry {
     theme: finding.theme,
     expansionPercent: finding.expansionPercent || 0,
     fontScale: finding.fontScale || 100,
+    scenario: finding.scenario || '',
+    stressScript: finding.stressScript || '',
     selector: finding.selector,
     count: 0,
   };
@@ -162,6 +172,8 @@ export function parseBaseline(text: string, source: string): BaselineFile {
       // Baselines written before font-scale renders existed have no
       // fontScale field; they describe normal (100%) renders.
       fontScale: Number(e.fontScale) || 100,
+      scenario: typeof e.scenario === 'string' ? e.scenario : '',
+      stressScript: typeof e.stressScript === 'string' ? e.stressScript : '',
       selector: e.selector,
       count,
     };
@@ -176,6 +188,8 @@ export function parseBaseline(text: string, source: string): BaselineFile {
       entry.theme,
       entry.expansionPercent,
       entry.fontScale,
+      entry.scenario,
+      entry.stressScript,
       entry.selector,
     ]);
     return entry;

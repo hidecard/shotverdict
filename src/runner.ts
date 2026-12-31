@@ -4,6 +4,9 @@ import * as path from 'path';
 import { chromium, firefox, webkit } from 'playwright';
 import type { Browser, BrowserType, Page } from 'playwright';
 import { expandText } from './expand';
+import { attachSuggestedFix } from './fixes';
+import { parseScenarios } from './config';
+import { stressScriptText } from './stress';
 import { FOCUS_MAX_ELEMENTS, focusCheckActive, focusSetup, focusTeardown } from './focus';
 import type { FocusActiveResult, FocusSetupResult } from './focus';
 import { assessPageShape } from './guard';
@@ -14,6 +17,7 @@ import { probe } from './probe';
 import {
   checkCookies,
   checkResponseHeaders,
+  computeSecuritySummary,
   externalResourcesProbe,
   isResponseFinding,
   isSecurityCheck,
@@ -31,7 +35,9 @@ import type {
   IgnoreRule,
   NetworkPolicyName,
   RouteExternalResources,
+  Scenario,
   SecurityProfile,
+  StressScript,
   StorybookInfo,
   Finding,
   RawFinding,
@@ -41,7 +47,7 @@ import type {
   Theme,
   Viewport,
 } from './types';
-import { BROWSER_ENGINES, CHECK_LABELS } from './types';
+import { BROWSER_ENGINES, CHECK_LABELS, STRESS_SCRIPTS } from './types';
 
 export interface RunOptions {
   /** URLs to check, or { url, name } targets (Storybook stories). */
@@ -97,6 +103,20 @@ export interface RunOptions {
    * cloud metadata hosts are always blocked unless explicitly allowed.
    */
   networkPolicy?: NetworkPolicyName | ResolvedNetworkPolicy;
+  /**
+   * Interactive-state scenarios: each adds renders (per viewport/theme,
+   * normal text/font) with click/hover/fill actions applied before
+   * checks, labelled `scenario`. A failed action marks the render
+   * INCOMPLETE. Not combined with expand/font-scale/stress passes;
+   * ignored in security-only mode.
+   */
+  scenarios?: Scenario[];
+  /**
+   * Add Arabic-RTL + Devanagari script-stress renders per
+   * viewport/theme (labelled `stressScript`). Ignored in
+   * security-only mode.
+   */
+  stressScripts?: boolean;
   onProgress?: (message: string) => void;
 }
 
@@ -112,6 +132,23 @@ export function ignoreRuleMatches(
     return false;
   }
   return true;
+}
+
+/** True when a scenario applies to this route/story (no routes = all). */
+export function scenarioApplies(
+  scenario: Scenario,
+  route: string,
+  routeName?: string
+): boolean {
+  if (!scenario.routes || scenario.routes.length === 0) return true;
+  return scenario.routes.some(
+    (pattern) =>
+      matchesSensitiveRoute(route, [pattern]) !== undefined ||
+      route.includes(pattern) ||
+      (routeName !== undefined &&
+        (matchesSensitiveRoute(routeName, [pattern]) !== undefined ||
+          routeName.includes(pattern)))
+  );
 }
 
 const MAX_SCREENSHOTS_PER_RENDER = 40;
@@ -314,7 +351,9 @@ async function annotatedScreenshot(
   const fileName =
     slugify(finding.route) + '-' + finding.viewport.name + '-' + finding.theme +
     (finding.expansionPercent ? '-expand' + finding.expansionPercent : '') +
-    (finding.fontScale ? '-font' + finding.fontScale : '') + '-' +
+    (finding.fontScale ? '-font' + finding.fontScale : '') +
+    (finding.scenario ? '-scenario-' + slugify(finding.scenario) : '') +
+    (finding.stressScript ? '-stress-' + finding.stressScript : '') + '-' +
     finding.check + '-' + index + '.png';
   const filePath = path.join(screenshotDir, fileName);
   try {
@@ -500,10 +539,18 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   // stress, so findings can be compared side by side. With both
   // --expand and --font-scale, the combined stress renders too:
   // normal, expanded, font-scaled, expanded+font-scaled.
-  const passes: Array<{ expand?: number; fontScale?: number }> = [{ expand: undefined, fontScale: undefined }];
-  if (expandPercent) passes.push({ expand: expandPercent, fontScale: undefined });
-  if (fontScale) passes.push({ expand: undefined, fontScale });
-  if (expandPercent && fontScale) passes.push({ expand: expandPercent, fontScale });
+  const scenarios = securityOnly ? [] : parseScenarios(options.scenarios);
+  const stressScripts = !securityOnly && Boolean(options.stressScripts);
+  interface Pass {
+    expand?: number;
+    fontScale?: number;
+    scenario?: Scenario;
+    stressScript?: StressScript;
+  }
+  const basePasses: Pass[] = [{ expand: undefined, fontScale: undefined }];
+  if (expandPercent) basePasses.push({ expand: expandPercent, fontScale: undefined });
+  if (fontScale) basePasses.push({ expand: undefined, fontScale });
+  if (expandPercent && fontScale) basePasses.push({ expand: expandPercent, fontScale });
   try {
     for (const rawTarget of options.targets) {
       const target = typeof rawTarget === 'string' ? rawTarget : rawTarget.url;
@@ -513,16 +560,31 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
       // they run once per route — on its first successful normal
       // render — instead of duplicating across the 4-render matrix.
       let securityEmitted = false;
+      // Scenario/stress passes are additional normal-text renders,
+      // labelled, after the base passes (never combined with them).
+      const passes: Pass[] = [
+        ...basePasses,
+        ...scenarios
+          .filter((scenario) => scenarioApplies(scenario, target, routeName))
+          .map((scenario) => ({ scenario })),
+        ...(stressScripts ? STRESS_SCRIPTS.map((stressScript) => ({ stressScript })) : []),
+      ];
       for (const viewport of viewports) {
         for (const theme of themes) {
           for (const pass of passes) {
             const passExpand = pass.expand;
             const passFontScale = pass.fontScale;
-            const isNormalPass = !passExpand && !passFontScale;
+            const passScenario = pass.scenario;
+            const passStress = pass.stressScript;
+            // Console/security/focus run once, on the plain base
+            // render — scenario/stress renders would duplicate them.
+            const isNormalPass = !passExpand && !passFontScale && !passScenario && !passStress;
             options.onProgress?.(
               `Checking ${routeName || target} (${viewport.name} ${viewport.width}x${viewport.height}, ${theme}` +
                 (passExpand ? `, +${passExpand}% text expansion` : '') +
-                (passFontScale ? `, font scale ${passFontScale}%` : '') + ')'
+                (passFontScale ? `, font scale ${passFontScale}%` : '') +
+                (passScenario ? `, scenario "${passScenario.name}"` : '') +
+                (passStress ? `, script stress ${passStress}` : '') + ')'
             );
             const context = await browser.newContext({
               viewport: { width: viewport.width, height: viewport.height },
@@ -561,6 +623,8 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
               theme,
               expansionPercent: passExpand,
               fontScale: passFontScale,
+              scenario: passScenario?.name,
+              stressScript: passStress,
               findings: [],
             };
             try {
@@ -594,161 +658,196 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
               // proved the Storybook index is reachable.
               render.incomplete = isStory ? undefined : assessPageShape(shape);
               if (!render.incomplete) {
-                if (passFontScale) {
-                  // Scale the root font-size before any check runs, so
-                  // rem/em layout is measured at the larger size a
-                  // user with a raised browser font setting sees.
-                  await page.evaluate((scale: number) => {
-                    const style = document.createElement('style');
-                    style.setAttribute('data-shotverdict-font-scale', String(scale));
-                    style.textContent = 'html { font-size: ' + scale + '% !important; }';
-                    document.head.appendChild(style);
-                  }, passFontScale);
-                  await page.waitForTimeout(100);
-                }
-                if (passExpand) {
-                  await page.evaluate(expandText, passExpand);
-                  await page.waitForTimeout(100);
-                }
-                await autoScroll(page);
-
-                const raw: RawFinding[] = securityOnly
-                  ? []
-                  : await page.evaluate(probe, { ignoreSelectors });
-                // Console errors (plan check 12), de-duplicated. Only in
-                // the normal render: the stress renders reload the
-                // same page and would report them again.
-                if (isNormalPass && !securityOnly) {
-                  const seenConsole = new Set<string>();
-                  for (const message of consoleErrors) {
-                    const trimmed = message.trim().slice(0, 300);
-                    if (!trimmed || seenConsole.has(trimmed)) continue;
-                    seenConsole.add(trimmed);
-                    if (seenConsole.size > 10) break;
-                    raw.push({
-                      check: 'console-error',
-                      severity: 'warn',
-                      selector: 'console',
-                      message: 'Console error during load: ' + trimmed,
-                      measured: { consoleMessage: trimmed },
-                      fixHint: 'Open the browser console on this page and fix the error; it often means a broken script or missing asset.',
-                      confidence: 'high',
-                      source: 'console',
-                    });
+                if (passScenario) {
+                  // Interactive state first, then checks measure the
+                  // state the user actually reached. A failed action
+                  // is INCOMPLETE, never a silent base-state check
+                  // labelled as the scenario.
+                  try {
+                    for (const action of passScenario.actions) {
+                      const locator = page.locator(action.selector).first();
+                      if (action.type === 'click') {
+                        await locator.click({ timeout: 5000 });
+                      } else if (action.type === 'hover') {
+                        await locator.hover({ timeout: 5000 });
+                      } else {
+                        await locator.fill(action.value ?? '', { timeout: 5000 });
+                      }
+                      await page.waitForTimeout(150);
+                    }
+                    await page.waitForTimeout(150);
+                  } catch (err) {
+                    render.incomplete =
+                      `Scenario "${passScenario.name}" could not be applied on this route: ` +
+                      `${(err as Error).message.split('\n')[0]} ` +
+                      'The scenario state was not checked and is not clean. ' +
+                      'Fix the selector, or limit the scenario with "routes" to routes/stories where it exists.';
                   }
                 }
+                if (!render.incomplete) {
+                  if (passFontScale) {
+                    // Scale the root font-size before any check runs, so
+                    // rem/em layout is measured at the larger size a
+                    // user with a raised browser font setting sees.
+                    await page.evaluate((scale: number) => {
+                      const style = document.createElement('style');
+                      style.setAttribute('data-shotverdict-font-scale', String(scale));
+                      style.textContent = 'html { font-size: ' + scale + '% !important; }';
+                      document.head.appendChild(style);
+                    }, passFontScale);
+                    await page.waitForTimeout(100);
+                  }
+                  if (passExpand) {
+                    await page.evaluate(expandText, passExpand);
+                    await page.waitForTimeout(100);
+                  }
+                  if (passStress) {
+                    await page.evaluate(stressScriptText, passStress);
+                    await page.waitForTimeout(100);
+                  }
+                  await autoScroll(page);
 
-                if (isNormalPass && !securityEmitted) {
-                  securityEmitted = true;
-                  // DOM security checks (mixed content, insecure forms,
-                  // target=_blank, inline script) on the rendered DOM.
-                  const domSecurity: RawFinding[] = await page.evaluate(securityProbe, {
-                    ignoreSelectors,
-                  });
-                  raw.push(...domSecurity);
-                  // External-resource inventory (once per route):
-                  // which third-party origins this page loads from.
-                  const inventory: ExternalResource[] = await page
-                    .evaluate(externalResourcesProbe, { ignoreSelectors })
-                    .catch(() => []);
-                  externalResources.push({ route: target, routeName, resources: inventory });
-                  // Response security checks (headers + cookies) from
-                  // the main document response only — subresource
-                  // headers are not judged. Final URL after redirects
-                  // decides the scheme (e.g. http -> https upgrade).
-                  if (mainResponse) {
-                    const finalUrl = mainResponse.url();
-                    const headerMap: Record<string, string> = {};
-                    const setCookies: string[] = [];
-                    for (const header of await mainResponse.headersArray()) {
-                      const name = header.name.toLowerCase();
-                      if (name === 'set-cookie') {
-                        setCookies.push(header.value);
-                      } else {
-                        headerMap[name] = headerMap[name]
-                          ? headerMap[name] + ', ' + header.value
-                          : header.value;
+                  const raw: RawFinding[] = securityOnly
+                    ? []
+                    : await page.evaluate(probe, { ignoreSelectors });
+                  // Console errors (plan check 12), de-duplicated. Only in
+                  // the normal render: the stress renders reload the
+                  // same page and would report them again.
+                  if (isNormalPass && !securityOnly) {
+                    const seenConsole = new Set<string>();
+                    for (const message of consoleErrors) {
+                      const trimmed = message.trim().slice(0, 300);
+                      if (!trimmed || seenConsole.has(trimmed)) continue;
+                      seenConsole.add(trimmed);
+                      if (seenConsole.size > 10) break;
+                      raw.push({
+                        check: 'console-error',
+                        severity: 'warn',
+                        selector: 'console',
+                        message: 'Console error during load: ' + trimmed,
+                        measured: { consoleMessage: trimmed },
+                        fixHint: 'Open the browser console on this page and fix the error; it often means a broken script or missing asset.',
+                        confidence: 'high',
+                        source: 'console',
+                      });
+                    }
+                  }
+
+                  if (isNormalPass && !securityEmitted) {
+                    securityEmitted = true;
+                    // DOM security checks (mixed content, insecure forms,
+                    // target=_blank, inline script) on the rendered DOM.
+                    const domSecurity: RawFinding[] = await page.evaluate(securityProbe, {
+                      ignoreSelectors,
+                    });
+                    raw.push(...domSecurity);
+                    // External-resource inventory (once per route):
+                    // which third-party origins this page loads from.
+                    const inventory: ExternalResource[] = await page
+                      .evaluate(externalResourcesProbe, { ignoreSelectors })
+                      .catch(() => []);
+                    externalResources.push({ route: target, routeName, resources: inventory });
+                    // Response security checks (headers + cookies) from
+                    // the main document response only — subresource
+                    // headers are not judged. Final URL after redirects
+                    // decides the scheme (e.g. http -> https upgrade).
+                    if (mainResponse) {
+                      const finalUrl = mainResponse.url();
+                      const headerMap: Record<string, string> = {};
+                      const setCookies: string[] = [];
+                      for (const header of await mainResponse.headersArray()) {
+                        const name = header.name.toLowerCase();
+                        if (name === 'set-cookie') {
+                          setCookies.push(header.value);
+                        } else {
+                          headerMap[name] = headerMap[name]
+                            ? headerMap[name] + ', ' + header.value
+                            : header.value;
+                        }
+                      }
+                      let documentKey = finalUrl;
+                      try {
+                        const parsed = new URL(finalUrl);
+                        documentKey = parsed.origin + parsed.pathname;
+                      } catch {
+                        /* keep the raw URL as the dedupe key */
+                      }
+                      const responseFindings = [
+                        ...checkResponseHeaders(finalUrl, headerMap, {
+                          profile: securityProfile,
+                          sensitiveRoutes,
+                        }),
+                        ...checkCookies(finalUrl, setCookies, { profile: securityProfile }),
+                      ];
+                      for (const finding of responseFindings) {
+                        const key = JSON.stringify([
+                          documentKey,
+                          finding.check,
+                          finding.selector,
+                          finding.measured,
+                        ]);
+                        if (seenResponseFindings.has(key)) continue;
+                        seenResponseFindings.add(key);
+                        raw.push(finding);
                       }
                     }
-                    let documentKey = finalUrl;
-                    try {
-                      const parsed = new URL(finalUrl);
-                      documentKey = parsed.origin + parsed.pathname;
-                    } catch {
-                      /* keep the raw URL as the dedupe key */
-                    }
-                    const responseFindings = [
-                      ...checkResponseHeaders(finalUrl, headerMap, {
-                        profile: securityProfile,
-                        sensitiveRoutes,
-                      }),
-                      ...checkCookies(finalUrl, setCookies, { profile: securityProfile }),
-                    ];
-                    for (const finding of responseFindings) {
-                      const key = JSON.stringify([
-                        documentKey,
-                        finding.check,
-                        finding.selector,
-                        finding.measured,
-                      ]);
-                      if (seenResponseFindings.has(key)) continue;
-                      seenResponseFindings.add(key);
-                      raw.push(finding);
-                    }
                   }
-                }
 
-                // Focus-visible: tab through focusable elements on
-                // the normal render only — the indicator does not
-                // depend on text length or root font size, and the
-                // stress renders would only duplicate the warnings.
-                if (isNormalPass && !securityOnly && overrides['focus-visible'] !== 'off') {
-                  raw.push(...(await focusVisibleFindings(page, ignoreSelectors)));
-                }
-
-                for (const rawFinding of raw) {
-                  const override = overrides[rawFinding.check];
-                  if (override === 'off') continue;
-                  // Profile maps security severities; explicit
-                  // severityOverrides win over the profile.
-                  const profiled = profileSeverity(rawFinding, securityProfile);
-                  if (profiled === 'off' && !override) continue;
-                  // Per-finding ignore rules (reason required in
-                  // config): suppressed, but counted and reported.
-                  if (ignoreRules.some((rule) => ignoreRuleMatches(rule, rawFinding, target))) {
-                    ignoredCount += 1;
-                    continue;
+                  // Focus-visible: tab through focusable elements on
+                  // the normal render only — the indicator does not
+                  // depend on text length or root font size, and the
+                  // stress renders would only duplicate the warnings.
+                  if (isNormalPass && !securityOnly && overrides['focus-visible'] !== 'off') {
+                    raw.push(...(await focusVisibleFindings(page, ignoreSelectors)));
                   }
-                  const finding: Finding = {
-                    ...rawFinding,
-                    severity: override || (profiled === 'off' ? rawFinding.severity : profiled),
-                    confidence:
-                      rawFinding.confidence ||
-                      (rawFinding.check === 'tofu-glyph' || rawFinding.check === 'line-clipping'
-                        ? 'medium'
-                        : 'high'),
-                    source: rawFinding.source || 'rendered-dom',
-                    id: 'f' + ++findingSeq,
-                    route: target,
-                    routeName,
-                    viewport,
-                    theme,
-                    expansionPercent: passExpand,
-                    fontScale: passFontScale,
-                  };
-                  render.findings.push(finding);
-                }
 
-                if (options.screenshotDir) {
-                  // Header/cookie findings have no element on the page;
-                  // a boxed crop would point at nothing. They carry
-                  // their evidence in measured values instead.
-                  const toShoot = render.findings
-                    .filter((f) => !isResponseFinding(f.check))
-                    .slice(0, MAX_SCREENSHOTS_PER_RENDER);
-                  for (let i = 0; i < toShoot.length; i++) {
-                    const fileName = await annotatedScreenshot(page, toShoot[i], options.screenshotDir, i + 1);
-                    if (fileName) toShoot[i].screenshot = 'screenshots/' + fileName;
+                  for (const rawFinding of raw) {
+                    const override = overrides[rawFinding.check];
+                    if (override === 'off') continue;
+                    // Profile maps security severities; explicit
+                    // severityOverrides win over the profile.
+                    const profiled = profileSeverity(rawFinding, securityProfile);
+                    if (profiled === 'off' && !override) continue;
+                    // Per-finding ignore rules (reason required in
+                    // config): suppressed, but counted and reported.
+                    if (ignoreRules.some((rule) => ignoreRuleMatches(rule, rawFinding, target))) {
+                      ignoredCount += 1;
+                      continue;
+                    }
+                    const finding: Finding = {
+                      ...rawFinding,
+                      severity: override || (profiled === 'off' ? rawFinding.severity : profiled),
+                      confidence:
+                        rawFinding.confidence ||
+                        (rawFinding.check === 'tofu-glyph' || rawFinding.check === 'line-clipping'
+                          ? 'medium'
+                          : 'high'),
+                      source: rawFinding.source || 'rendered-dom',
+                      id: 'f' + ++findingSeq,
+                      route: target,
+                      routeName,
+                      viewport,
+                      theme,
+                      expansionPercent: passExpand,
+                      fontScale: passFontScale,
+                      scenario: passScenario?.name,
+                      stressScript: passStress,
+                    };
+                    attachSuggestedFix(finding);
+                    render.findings.push(finding);
+                  }
+
+                  if (options.screenshotDir) {
+                    // Header/cookie findings have no element on the page;
+                    // a boxed crop would point at nothing. They carry
+                    // their evidence in measured values instead.
+                    const toShoot = render.findings
+                      .filter((f) => !isResponseFinding(f.check))
+                      .slice(0, MAX_SCREENSHOTS_PER_RENDER);
+                    for (let i = 0; i < toShoot.length; i++) {
+                      const fileName = await annotatedScreenshot(page, toShoot[i], options.screenshotDir, i + 1);
+                      if (fileName) toShoot[i].screenshot = 'screenshots/' + fileName;
+                    }
                   }
                 }
               }
@@ -805,6 +904,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
         total: externalResources.reduce((n, r) => n + r.resources.length, 0),
         origins: externalOrigins.size,
       },
+      securitySummary: computeSecuritySummary(findings, externalResources),
     },
   };
 }

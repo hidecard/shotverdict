@@ -28,6 +28,8 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
   const { summary } = result;
   const expansion = result.renders.find((r) => r.expansionPercent)?.expansionPercent;
   const fontScale = result.renders.find((r) => r.fontScale)?.fontScale;
+  const scenarioNames = [...new Set(result.renders.map((r) => r.scenario).filter(Boolean))];
+  const stressKinds = [...new Set(result.renders.map((r) => r.stressScript).filter(Boolean))];
   if (result.flutter) {
     lines.push(
       `${PRODUCT_NAME} checked ${result.flutter.goldens} Flutter golden(s) ` +
@@ -51,6 +53,8 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
         `(phone/desktop x light/dark by default` +
         (expansion ? `, plus +${expansion}% text-expansion renders` : '') +
         (fontScale ? `, plus font-scale ${fontScale}% renders` : '') +
+        (scenarioNames.length ? `, plus scenario renders (${scenarioNames.join(', ')})` : '') +
+        (stressKinds.length ? `, plus script-stress renders (${stressKinds.join(', ')})` : '') +
         `).`
     );
   }
@@ -90,6 +94,17 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
         lines.push(`    ... and ${routeResources.resources.length - 20} more external resource(s) on ${routeResources.route} (see evidence.json).`);
       }
     }
+    const secSummary = summary.securitySummary;
+    if (secSummary) {
+      const risk = secSummary.thirdPartyRisk;
+      lines.push(
+        `  Third-party risk: ${risk.score}/100 (${risk.level})` +
+          (risk.factors.length
+            ? ` — ${risk.factors.map((f) => `${f.factor} x${f.count} (+${f.points})`).join(', ')}.`
+            : ' — no external subresources.') +
+          ' Simple documented score, not a security rating.'
+      );
+    }
     if (summary.ignored) {
       lines.push(
         `  Ignored: ${summary.ignored} finding(s) suppressed by config "ignore" rules (each with a written reason).`
@@ -98,10 +113,10 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
   }
   for (const render of result.renders) {
     if (render.loadError) {
-      lines.push(`  LOAD ERROR ${render.routeName || render.route} (${render.viewport.name}, ${render.theme}): ${render.loadError}`);
+      lines.push(`  LOAD ERROR ${render.routeName || render.route} (${render.viewport.name}, ${render.theme}${render.scenario ? `, scenario "${render.scenario}"` : ''}${render.stressScript ? `, script stress ${render.stressScript}` : ''}): ${render.loadError}`);
     }
     if (render.incomplete) {
-      lines.push(`  INCOMPLETE ${render.routeName || render.route} (${render.viewport.name}, ${render.theme}): ${render.incomplete}`);
+      lines.push(`  INCOMPLETE ${render.routeName || render.route} (${render.viewport.name}, ${render.theme}${render.scenario ? `, scenario "${render.scenario}"` : ''}${render.stressScript ? `, script stress ${render.stressScript}` : ''}): ${render.incomplete}`);
     }
   }
   const loadErrors = result.renders.filter((r) => r.loadError).length;
@@ -128,10 +143,20 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
       lines.push(
         `  [${f.severity}] ${f.check} ${f.routeName || f.route} (${f.viewport.name} ${f.viewport.width}x${f.viewport.height}, ${f.theme}` +
           `${f.expansionPercent ? `, +${f.expansionPercent}% text expansion` : ''}` +
-          `${f.fontScale ? `, font scale ${f.fontScale}%` : ''}) ${f.selector}` +
+          `${f.fontScale ? `, font scale ${f.fontScale}%` : ''}` +
+          `${f.scenario ? `, scenario "${f.scenario}"` : ''}` +
+          `${f.stressScript ? `, script stress ${f.stressScript}` : ''}) ${f.selector}` +
           `${f.baselined ? ' (baselined)' : ''}`
       );
       lines.push(`      ${f.message}`);
+      if (f.suggestedFix && (f.suggestedFix.css || f.suggestedFix.diff)) {
+        const snippet = (f.suggestedFix.css || f.suggestedFix.diff || '')
+          .split('\n')
+          .filter((l) => l.trim() && !l.startsWith('---') && !l.startsWith('+++') && !l.startsWith('@@'))
+          .slice(0, 4)
+          .join(' ');
+        if (snippet) lines.push(`      suggested fix: ${snippet}`);
+      }
     }
     if (result.findings.length > shown.length) {
       lines.push(`  ... and ${result.findings.length - shown.length} more (see report).`);
@@ -194,13 +219,14 @@ function findingCard(f: Finding): string {
       <code>${escapeHtml(f.check)}</code>
     </header>
     <p class="where">${escapeHtml(f.routeName ? `${f.routeName} — ${f.route}` : f.route)} &middot; ${escapeHtml(f.viewport.name)}
-      ${f.viewport.width}x${f.viewport.height} &middot; ${escapeHtml(f.theme)} theme${f.expansionPercent ? ` &middot; +${f.expansionPercent}% text expansion` : ''}${f.fontScale ? ` &middot; font scale ${f.fontScale}%` : ''}</p>
+      ${f.viewport.width}x${f.viewport.height} &middot; ${escapeHtml(f.theme)} theme${f.expansionPercent ? ` &middot; +${f.expansionPercent}% text expansion` : ''}${f.fontScale ? ` &middot; font scale ${f.fontScale}%` : ''}${f.scenario ? ` &middot; scenario &quot;${escapeHtml(f.scenario)}&quot;` : ''}${f.stressScript ? ` &middot; script stress ${escapeHtml(f.stressScript)}` : ''}</p>
     <p><code class="selector">${escapeHtml(f.selector)}</code></p>
     ${f.confidence || f.source ? `<p class="where">Confidence: ${escapeHtml(f.confidence || '—')} &middot; Source: ${escapeHtml(f.source || '—')}</p>` : ''}
     <p>${escapeHtml(f.message)}</p>
     ${shot}
     <table>${measuredRows}</table>
     <p class="fix"><strong>Fix:</strong> ${escapeHtml(f.fixHint)}</p>
+    ${f.suggestedFix && (f.suggestedFix.css || f.suggestedFix.diff) ? `<p class="fix"><strong>Suggested fix</strong> (review before applying):</p><pre class="suggested">${escapeHtml(f.suggestedFix.css || f.suggestedFix.diff || '')}</pre>${f.suggestedFix.note ? `<p class="where">${escapeHtml(f.suggestedFix.note)}</p>` : ''}` : ''}
   </article>`;
 }
 
@@ -224,6 +250,13 @@ export function htmlReport(result: RunResult): string {
         `${result.securityOnly ? ' &middot; security-only mode' : ''} &middot; Network policy: <code>${escapeHtml(result.networkPolicy || 'allow-private')}</code>. ` +
         `${security.total} security finding(s): ${security.errors} error(s), ${security.warnings} warning(s), ${security.infos} info.` +
         `${summary.ignored ? ` ${summary.ignored} finding(s) ignored by config rules (with written reasons).` : ''}</p>` +
+        (summary.securitySummary
+          ? `<p>Third-party risk score: <strong>${summary.securitySummary.thirdPartyRisk.score}/100 (${escapeHtml(summary.securitySummary.thirdPartyRisk.level)})</strong>` +
+            (summary.securitySummary.thirdPartyRisk.factors.length
+              ? ` — ${summary.securitySummary.thirdPartyRisk.factors.map((f) => `${escapeHtml(f.factor)} x${f.count} (+${f.points})`).join(', ')}`
+              : ' — no external subresources') +
+            `. <span class="sub">${escapeHtml(summary.securitySummary.thirdPartyRisk.formula)}. A triage signal, not a security rating.</span></p>`
+          : '') +
         `<p class="sub">Passive checks only: main-document headers, cookie flags and the rendered DOM. ` +
         `Not a penetration test — no endpoint probing, authentication testing, or SQL-injection/XSS execution testing.</p>` +
         `<h3>External resource inventory</h3>` +
@@ -237,7 +270,9 @@ export function htmlReport(result: RunResult): string {
     const title =
       `${render.routeName ? `${render.routeName} (${render.route})` : render.route} — ${render.viewport.name} ${render.viewport.width}x${render.viewport.height}, ${render.theme}` +
       (render.expansionPercent ? `, +${render.expansionPercent}% text expansion` : '') +
-      (render.fontScale ? `, font scale ${render.fontScale}%` : '');
+      (render.fontScale ? `, font scale ${render.fontScale}%` : '') +
+      (render.scenario ? `, scenario "${render.scenario}"` : '') +
+      (render.stressScript ? `, script stress ${render.stressScript}` : '');
     if (render.loadError) {
       sections.push(
         `<section><h2>${escapeHtml(title)}</h2><p class="load-error">Page failed to load: ${escapeHtml(render.loadError)}</p></section>`
@@ -288,6 +323,7 @@ export function htmlReport(result: RunResult): string {
   td { border-top:1px solid var(--border); padding:4px 8px 4px 0; vertical-align:top; word-break:break-word; }
   td:first-child { color:var(--muted); white-space:nowrap; }
   .fix { margin-bottom:0; }
+  pre.suggested { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:10px; overflow-x:auto; font:12.5px/1.5 ui-monospace, monospace; white-space:pre-wrap; word-break:break-word; }
   .clean { color:#16a34a; }
   .load-error { color:#e11d48; }
   .noshot { color:var(--muted); font-size:13px; }
@@ -335,6 +371,9 @@ export function writeReport(
     ...(result.securityOnly !== undefined ? { securityOnly: result.securityOnly } : {}),
     ...(result.networkPolicy ? { networkPolicy: result.networkPolicy } : {}),
     ...(result.externalResources ? { externalResources: result.externalResources } : {}),
+    ...(result.summary.securitySummary
+      ? { securitySummary: result.summary.securitySummary }
+      : {}),
     ...(result.storybook ? { storybook: result.storybook } : {}),
     ...(result.flutter ? { flutter: result.flutter } : {}),
     summary: result.summary,
@@ -345,6 +384,8 @@ export function writeReport(
       theme: r.theme,
       expansionPercent: r.expansionPercent || null,
       fontScale: r.fontScale || null,
+      scenario: r.scenario || null,
+      stressScript: r.stressScript || null,
       findingCount: r.findings.length,
       loadError: r.loadError || null,
       incomplete: r.incomplete || null,

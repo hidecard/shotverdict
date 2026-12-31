@@ -21,14 +21,18 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
-**New in v1.3.0:** passive web security QA grows up — security profiles
-(`relaxed`/`balanced`/`strict`/`owasp-baseline`), five new checks
-(`permissions-policy`, `coop`, `corp`, `sri`, `cache-control` on
-sensitive routes), `--security-only` mode with a security summary +
-external resource inventory, per-finding `ignore` rules with a required
-reason, confidence/source on findings, an SSRF network policy
-(`--network-policy public-only`; cloud metadata always blocked), a
-`shotverdict init` scaffolder, and a config JSON schema. See
+**New in v1.4.0:** every finding carries an **auto-fix suggestion**
+(`suggestedFix {css?, diff?, note?}` from the measured values);
+**interactive scenarios** (config `scenarios`: click/hover/fill actions
+applied per route/story in extra labelled renders — menus, modals,
+hover and filled states); **script-stress renders**
+(`--stress-scripts`: Arabic-RTL + Devanagari sample text) and a new
+`bidi-overflow` check (26 checks in total); three new MCP tools
+(`shotverdict_suggest_fix`, `shotverdict_security_summary`,
+`shotverdict_diff_baseline`); a **third-party risk score** in the
+security summary; and a GitHub Action job summary with result +
+security tables. The agent rule is now a hard gate: run before
+claiming UI done, error count 0, report the counts. See
 [CHANGELOG.md](CHANGELOG.md).
 
 > **Security scope, up front:** ShotVerdict's security checks are
@@ -84,6 +88,7 @@ shotverdict check http://localhost:3000 --viewport phone:390x844 --theme dark
 shotverdict check http://localhost:3000 --ignore ".marquee" --ignore "#cookie-banner"
 shotverdict check http://localhost:3000 --expand 40        # +40% text length (longer translations)
 shotverdict check http://localhost:3000 --font-scale 130   # also render at 130% root font size
+shotverdict check http://localhost:3000 --stress-scripts   # + Arabic-RTL & Devanagari sample-text renders
 shotverdict check http://localhost:3000 --fail-on warn     # warnings fail too (error|warn|never)
 shotverdict check http://localhost:3000 --no-screenshots   # faster, no crops
 shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json  # record known findings, exit 0
@@ -156,6 +161,7 @@ A clean page prints `No findings. Clean.` and exits 0.
 | `stretched-image` | Image rendered out of its natural aspect ratio (object-fit cover/contain respected) | warn |
 | `tofu-glyph` | Complex-script characters rendering as tofu boxes (□) because no font in the stack has the glyph | error |
 | `line-clipping` | Stacked marks (Myanmar kinzi, Thai tone marks…) taller than the line box, clipped or colliding | warn |
+| `bidi-overflow` | RTL text overflowing its container (spills on the left, missed in LTR testing) | error |
 | `console-error` | Console errors and uncaught exceptions during load | warn |
 | `focus-visible` | Focusable element with no visible outline/box-shadow change when tabbed to (first 50 focusable elements, real Tab presses) | warn |
 | `security-header` | Main document missing CSP / `nosniff` / Referrer-Policy / framing protection (HSTS on https), or sending a value that does not protect | warn |
@@ -172,10 +178,10 @@ A clean page prints `No findings. Clean.` and exits 0.
 | `missing-label` | Flutter: tappable semantics node with no label/text/hint/tooltip | error |
 | `blank-image` | Flutter: golden is blank (error) or near-blank (warn) | error/warn |
 
-25 checks in total. The first 12 run on every web render (`focus-visible`
+26 checks in total. The first 13 run on every web render (`focus-visible`
 tabs on the normal render only — the indicator does not depend on text
-length or root font size, so the `--expand`/`--font-scale` stress renders
-do not duplicate it); the 11 passive security
+length or root font size, so the `--expand`/`--font-scale`/scenario/
+script-stress renders do not duplicate it); the 11 passive security
 checks run **once per route** (they do not depend on viewport or theme, so
 they are not repeated across the 4 renders). `tap-target`, `overlap` and
 `text-overflow` also run in Flutter mode, joined by `missing-label` and
@@ -184,6 +190,31 @@ they are not repeated across the 4 renders). `tap-target`, `overlap` and
 Every check ships with fixture pages: an intentionally broken page it must catch,
 and clean pages it must stay silent on across all 4 renders. False positives kill
 QA tools, so the clean-fixture gate is part of the test suite, not a promise.
+
+## Auto-fix suggestions
+
+Every finding (web and Flutter) carries `suggestedFix: { css?, diff?,
+note? }` in `evidence.json`, the MCP result, SARIF properties and the
+HTML report (terminal shows the first lines) — a deterministic starting
+fix generated from the measured values, never applied by ShotVerdict
+itself:
+
+| Check | Suggestion |
+|-------|------------|
+| `tap-target` | `min-width/min-height: 44px` + padding computed from the measured size |
+| `text-overflow` | `white-space: normal; overflow-wrap: anywhere; height: auto` |
+| `text-clipped` | `height: auto` (+ `min-height` from measured scroll height), `line-height: 1.6` |
+| `line-clipping` | `line-height: 1.70` (or more when the measured ink needs it) |
+| `horizontal-overflow` / `bidi-overflow` | `max-width: 100%; min-width: 0` (+ logical properties for RTL) |
+| `contrast` | a computed foreground colour that reaches WCAG AA on the measured background, smallest move from the current colour |
+| security headers / COOP / CORP / Permissions-Policy / Cache-Control | the exact response-header line as a diff |
+| `sri`, `unsafe-target-blank`, `insecure-form`, `mixed-content`, `insecure-cookie`, `inline-script` | HTML/header diff snippets |
+
+Review before applying: the selector is the **rendered element's**
+selector, which may not be the source rule that styles it — adapt the
+declarations to your stylesheet/component, then re-run and require
+error count 0. Agents can fetch one fix on demand with the MCP
+`shotverdict_suggest_fix` tool (below).
 
 ## Complex-script checks
 
@@ -200,6 +231,32 @@ Your AI built it in English. ShotVerdict checks it in every script.
   (canvas `actualBoundingBoxAscent/Descent`) against the computed
   line-height. Myanmar at `line-height: 1.0` needs ~1.35× the font size just
   for the marks; the check flags the shortfall in px and suggests 1.6–1.8.
+- **`bidi-overflow`** (v1.4.0) flags RTL text (computed `direction: rtl`
+  or Arabic/Hebrew characters) whose content is wider than its box and
+  not intentionally scrollable/ellipsized. In RTL layout the overflow
+  spills on the **left**, exactly where LTR-only testing never looks.
+  An RTL button/card is reported once, as `bidi-overflow`, not also as
+  generic `text-overflow`. Fix with wrapping, `max-width: 100%` /
+  `min-width: 0`, and logical CSS properties (`margin-inline-start`,
+  `text-align: start`) instead of left/right.
+
+### Script-stress renders (`--stress-scripts`)
+
+`--stress-scripts` (config `"stressScripts": true`, MCP
+`stressScripts`, Action `stress-scripts: 'true'`) adds two renders per
+route/viewport/theme with visible text **replaced** by Arabic sample
+words (`dir=rtl`, `lang=ar`) and Devanagari/Hindi sample words
+(`lang=hi`) at roughly the original length — pseudo-localization with
+real complex scripts, labelled `stressScript: "arabic-rtl" |
+"devanagari"` in report/evidence. It catches tofu (no font coverage),
+line-clipping, bidi-overflow and fixed-box overflow in those scripts
+before a translation exists. Honest limits: the sample is a stress
+fixture, not a translation (word lengths/shaping differ from real
+copy), length is held near the original (run `--expand` separately for
+longer text), and stress renders do not combine with
+expand/font-scale/scenario passes; security/console/focus run on the
+base render only. Clean/broken fixtures:
+`fixtures/clean-arabic-hindi.html`, `fixtures/broken-bidi.html`.
 
 ## Security checks
 
@@ -289,8 +346,27 @@ a **security summary** (profile, network policy, security finding counts)
 and an **external resource inventory**: every cross-origin subresource
 the page loads (script/link/img/iframe/media), its origin, and whether
 it carries SRI — in the terminal, `report.html` and `evidence.json`
-(`externalResources`). It answers "which third parties does this page
-depend on?" without a network tab.
+(`externalResources`, plus `securitySummary`). It answers "which third
+parties does this page depend on?" without a network tab.
+
+The security summary includes a **third-party risk score** (0–100), a
+simple documented triage signal — not a security rating:
+
+```
+score = min(100,
+  15 per external script without SRI     (cap 45)
++  8 per external stylesheet without SRI (cap 24)
++ 10 per external iframe                 (cap 20)
++ 10 per http:// external resource       (cap 20)
++  2 per distinct external origin        (cap 10))
+levels: 0 none · 1–19 low · 20–49 medium · 50–79 high · 80+ critical
+```
+
+The factors behind the score are listed wherever it is shown
+(terminal, `report.html`, `evidence.json` `securitySummary`, Action
+job summary + `third-party-risk` output, MCP
+`shotverdict_security_summary`). A low score means little unpinned
+third-party surface — it does not mean the page is secure.
 
 ### Per-finding ignore (reason required)
 
@@ -431,6 +507,43 @@ recorded in the terminal summary, `report.html` and `evidence.json`
 (`"browser"`). One run uses one engine — run it once per engine in CI
 (a matrix job per engine works well) to compare rendering.
 
+## Interactive scenarios (click / hover / fill)
+
+Load-time checks cannot see an open menu, a hover card, or a filled
+form. Config `scenarios` (or MCP `scenarios`) adds **extra labelled
+renders** per route/story — viewport × theme, normal text — with
+actions applied after load, before checks:
+
+```json
+"scenarios": [
+  { "name": "menu open", "routes": ["/"],
+    "actions": [{ "type": "click", "selector": "#menu-button" }] },
+  { "name": "search filled",
+    "actions": [{ "type": "fill", "selector": "#search", "value": "shoes" },
+                { "type": "hover", "selector": ".card" }] }
+]
+```
+
+- Action types: `click`, `hover`, `fill` (fill requires a string
+  `value`). Selectors are Playwright locators; the first match is used.
+  Caps: 20 scenarios, 20 actions each; names must be unique (they
+  label renders/findings and are part of the baseline fingerprint).
+- `routes` limits a scenario (substring/glob matched against the route
+  URL **or the Storybook story name**, e.g. `"Button / Primary"`);
+  without it the scenario applies to every route/story.
+- Renders/findings carry `scenario: "<name>"` in the terminal, HTML
+  report, `evidence.json`, SARIF and MCP results; screenshots are
+  named with the scenario.
+- **A failed action is INCOMPLETE (exit 2)**, with the reason — the
+  un-interacted base state is never silently reported as the scenario
+  state. Fix the selector or limit the scenario with `routes`.
+- Scenario renders do not combine with `--expand` / `--font-scale` /
+  `--stress-scripts` passes (each is its own labelled pass), and
+  security/console/focus-visible run on the base render only, so they
+  are not duplicated per scenario.
+- Fixture: `fixtures/interactive-scenario.html` (clean base; click
+  reveals a tiny tap target, hover reveals overflowing text).
+
 ## Storybook mode
 
 Point ShotVerdict at a running (or built-and-served) Storybook and it
@@ -447,7 +560,9 @@ are skipped), falling back to `stories.json` on Storybook 6. Each story
 is rendered at its preview iframe URL
 (`iframe.html?id=<story-id>&viewMode=story`, without the manager
 chrome) at phone + desktop, light + dark, with the same checks (security headers deduplicated across stories) —
-including `--expand`, `--browser`, baselines and SARIF. Findings carry
+including `--expand`, `--stress-scripts`, config `scenarios`
+(actions applied per story; limit with `routes: ["Button / Primary"]`),
+`--browser`, baselines and SARIF. Findings carry
 the story's route name (`Components/Button / Primary`) alongside the
 iframe URL in the terminal, report and `evidence.json`
 (`routeName`, plus a `storybook` block with the discovery source and
@@ -711,12 +826,14 @@ so an agent can call the checks as a tool instead of shelling out and
 parsing terminal output:
 
 - **`shotverdict_check`** — `{ url, routes?, viewports?, themes?, expand?,
-  fontScale?, ignoreSelectors?, configPath?, baseline?, sarif?, proxy?,
-  browser?, storybook?, maxStories?, securityProfile?, securityOnly?,
-  networkPolicy?, outDir?, screenshots? }`.
+  fontScale?, scenarios?, stressScripts?, ignoreSelectors?, configPath?,
+  baseline?, sarif?, proxy?, browser?, storybook?, maxStories?,
+  securityProfile?, securityOnly?, networkPolicy?, outDir?, screenshots? }`.
   Returns a verdict (`pass` / `fail` / `incomplete` / `error` — `incomplete`
-  includes a render that loaded a block/error page instead of the app), the summary
-  counts, findings with selector/measured values/fix hint, and evidence
+  includes a render that loaded a block/error page instead of the app, or a
+  scenario action that could not be applied), the summary counts, a
+  `securitySummary` (with third-party risk score), findings with
+  selector/measured values/fix hint/`suggestedFix`, and evidence
   paths (`report.html`, `evidence.json`, annotated crops). `routes` are
   paths resolved against `url`; `viewports` items are `"phone:390x844"`
   strings or `{name,width,height}` objects.
@@ -725,6 +842,18 @@ parsing terminal output:
   it runs, version, and the exact install command when it cannot), and
   whether a `shotverdict.config.json` was found. Call it first if checks
   cannot run. The same report is available as `shotverdict doctor`.
+- **`shotverdict_suggest_fix`** — `{ finding }` or
+  `{ check, selector, measured }` → the `suggestedFix {css?, diff?,
+  note?}` for that one finding, without loading a page.
+- **`shotverdict_security_summary`** — `{ evidencePath }` or
+  `{ findings, externalResources }` → passive-security counts by
+  severity/check, external inventory, and the third-party risk score
+  with its factors/formula. No page is loaded.
+- **`shotverdict_diff_baseline`** — `{ baselinePath, evidencePath }`
+  (or `findings`) → new / baselined / stale counts and lists against a
+  baseline file, plus a pass/fail verdict on new errors. No page is
+  loaded; findings must carry route/viewport/theme/selector
+  (evidence.json findings do).
 
 Claude Code (`.mcp.json` in your project, or `claude mcp add shotverdict -- npx shotverdict mcp`):
 
@@ -761,7 +890,10 @@ shotverdict check http://localhost:3000 --baseline shotverdict-baseline.json
 ```
 
 A finding's fingerprint is check + route path + viewport + theme +
-expansion percent + font scale + selector — deliberately **not** the measured values,
+expansion percent + font scale + scenario + script-stress kind +
+selector — deliberately **not** the measured values (baselines written
+before v1.4.0 have no scenario/stress fields and still match base
+renders),
 so a known overflow growing from 172px to 201px stays baselined, while a
 new element breaking (or the same check on a new route/viewport/theme)
 is new and fails. The route origin is ignored, so a baseline written
@@ -804,7 +936,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.3.0
+      - uses: hidecard/shotverdict@v1.4.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -845,7 +977,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v1.3.0
+      - uses: hidecard/shotverdict@v1.4.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -874,7 +1006,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.3.0
+      - uses: hidecard/shotverdict@v1.4.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -890,22 +1022,27 @@ jobs:
           # security-profile: strict              # optional: relaxed|balanced|strict|owasp-baseline
           # security-only: 'true'                 # optional: passive security checks only
           # network-policy: public-only           # optional: SSRF guard for public URLs
+          # stress-scripts: 'true'                # optional: Arabic-RTL + Devanagari renders (scenarios come from config)
 ```
 
 Inputs: `url`, `config` (path to `shotverdict.config.json` with routes),
 `expand`, `font-scale`, `fail-on`, `baseline`, `sarif`, `proxy`, `browser` (default
 `chromium`), `storybook`, `max-stories`, `security-profile`,
-`security-only`, `network-policy`, `flutter-dir` (Flutter goldens
+`security-only`, `network-policy`, `stress-scripts`, `flutter-dir` (Flutter goldens
 directory; skips the browser install and the web-only inputs),
 `report-dir` (default
-`shotverdict-report`), `node-version` (default 22). The action installs
+`shotverdict-report`), `node-version` (default 22). Interactive
+scenarios come from the config file (`scenarios`). The action installs
 the Playwright engine named by `browser`. With `baseline` set,
 the `errors`/`warnings` outputs and the job summary count only new
 findings. The action installs ShotVerdict from its own
-checkout, installs the chosen Playwright engine, runs the check, writes a findings
-table to the job summary, and uploads `report.html` + `evidence.json` +
-annotated crops as the `shotverdict-report` artifact — even when the check
-fails. Outputs: `report-dir`, `errors`, `warnings`.
+checkout, installs the chosen Playwright engine, runs the check, writes
+job-summary tables (result counts, findings by check, top findings,
+and a **security summary**: profile, security counts, external
+inventory, third-party risk score with factors), and uploads
+`report.html` + `evidence.json` + annotated crops as the
+`shotverdict-report` artifact — even when the check fails. Outputs:
+`report-dir`, `errors`, `warnings`, `third-party-risk`.
 
 ## Configuration
 
@@ -935,6 +1072,8 @@ Optional `shotverdict.config.json` in the working directory:
   "securityOnly": false,
   "network": { "allowPrivateAddresses": true, "allowedHosts": [], "blockedHosts": [] },
   "ignore": [{ "check": "sri", "selector": "#cdn-script", "reason": "Vendor rotates the hash weekly (ticket 123)" }],
+  "scenarios": [{ "name": "menu open", "routes": ["/"], "actions": [{ "type": "click", "selector": "#menu-button" }] }],
+  "stressScripts": false,
   "outputDir": "shotverdict-report"
 }
 ```
@@ -958,21 +1097,42 @@ Optional `shotverdict.config.json` in the working directory:
   of `baseUrl`/`routes`.
 - `security.profile` / `security.sensitiveRoutes`, `securityOnly`,
   `network` (SSRF guard) and `ignore` (per-finding, reason required)
-  are documented under Security checks. `shotverdict init` scaffolds
+  are documented under Security checks.
+- `scenarios` adds interactive click/hover/fill renders and
+  `stressScripts` adds Arabic-RTL/Devanagari renders (see above). `shotverdict init` scaffolds
   this file with a `$schema` pointing at
   `shotverdict.config.schema.json` for editor validation.
 - `shotverdict flutter` reads the mode-neutral keys from the same config
   (`severityOverrides`, `failOn`, `outputDir`, `baseline`, `sarif`) and
   ignores the web keys.
 
-## Use it with a coding agent
+## Agent workflow
 
-`skills/shotverdict/SKILL.md` ships in this repo: an agent skill that tells
-Claude Code / Codex / Cursor-style agents to run ShotVerdict before claiming
-UI work is done, fix every error, and re-run until clean — reading
-`evidence.json` instead of guessing from a screenshot. Agents with MCP
-support can call the `shotverdict_check` tool instead (see MCP server
-above).
+The rule for coding agents (and humans) shipping UI:
+
+1. **Run ShotVerdict before claiming UI work is done** — every page,
+   component, layout, theme or responsive change, Storybook story, or
+   Flutter screen. A screenshot at one size in one theme is not proof.
+2. **Error count must be 0** (CLI exit 0, MCP verdict `pass`). Fix
+   every error — each finding's `suggestedFix` is the starting point,
+   reviewed and adapted to the source — and re-run until clean. Never
+   edit the report/evidence, loosen a threshold, or blanket-ignore to
+   pass the gate.
+3. **Report the counts** when you report completion: routes/stories/
+   goldens checked, renders, error/warning counts before → after.
+   Name any remaining warnings. INCOMPLETE or could-not-run means
+   **not verified**, not done — say so plainly.
+4. Cover interaction states with config `scenarios` and complex
+   scripts with `--stress-scripts` / `--expand` when the UI will be
+   translated or contains Myanmar/Thai/Arabic/Devanagari text.
+
+`skills/shotverdict/SKILL.md` ships in this repo: an agent skill that
+encodes exactly this hard gate for Claude Code / Codex / Cursor-style
+agents — reading `evidence.json` (incl. `suggestedFix`) instead of
+guessing from a screenshot. Agents with MCP support call
+`shotverdict_check` (plus `shotverdict_suggest_fix` /
+`shotverdict_security_summary` / `shotverdict_diff_baseline`) instead
+of shelling out (see MCP server above).
 
 ## Programmatic use
 
@@ -986,6 +1146,8 @@ const result = await runChecks({
   expandPercent: 40, // optional text-expansion renders
   fontScale: 130, // optional font-scale renders (100-300)
   browser: 'firefox', // optional engine: 'chromium' (default) | 'firefox' | 'webkit'
+  scenarios: [{ name: 'menu open', actions: [{ type: 'click', selector: '#menu-button' }] }], // optional
+  stressScripts: true, // optional: Arabic-RTL + Devanagari renders
   securityProfile: 'strict', // optional: relaxed|balanced|strict|owasp-baseline
   // securityOnly: true, // optional: passive security checks only
   // sensitiveRoutes: ['/account'], // optional: must send Cache-Control: no-store
@@ -1039,9 +1201,20 @@ console.log(flutterResult.flutter, flutterResult.findings);
   resolving/rebinding to a private IP is not detected (the browser
   resolves DNS; addresses are not pinned). Scan untrusted targets in a
   network sandbox.
-- **State is load-time only.** Menus, modals, and hover states that appear after
-  interaction are not exercised yet; the page is auto-scrolled once to trigger
-  lazy loading, then checked at the top.
+- **State is load-time plus configured scenarios.** Menus, modals, hover
+  and filled states are exercised only when a config `scenarios` entry
+  drives them (click/hover/fill, first selector match, 5s per action);
+  drag, keyboard sequences and auth flows are not covered. Otherwise
+  the page is auto-scrolled once to trigger lazy loading, then checked
+  at the top.
+- **Auto-fix suggestions are starting points.** The selector is the
+  rendered element's, which may not be the source rule; declarations
+  are deterministic from measured values, not a design review. Apply,
+  adapt, re-run.
+- **Script stress is pseudo-localization with real scripts**, not
+  translation: sample words at near-original length prove font
+  coverage, line-height and bidi layout headroom, not that real
+  Arabic/Hindi copy fits.
 - **Tofu detection measures this machine's font fallback.** If the check
   runs somewhere with full system fonts, a missing webfont is silently
   covered by fallback and passes — but a user device without those fonts
@@ -1069,11 +1242,10 @@ console.log(flutterResult.flutter, flutterResult.findings);
   engine. WebKit via Playwright is not Safari itself — it catches most
   WebKit rendering differences, not iOS Safari's exact behaviour, fonts
   or device quirks.
-- **Storybook mode checks story iframes as they load.** Story args,
-  play functions and interactions are not exercised, docs pages are
-  skipped, and stories beyond `--max-stories` are not checked (the run
-  says how many). A story that only breaks after interaction still
-  needs its own test.
+- **Storybook mode checks story iframes as they load** (plus any
+  config `scenarios` you point at stories). Story args and play
+  functions are not exercised, docs pages are skipped, and stories
+  beyond `--max-stories` are not checked (the run says how many).
 - **Baseline fingerprints are identity, not severity.** A baselined finding
   that gets worse (bigger overflow, lower contrast) still passes, and a
   selector change (renamed id/class) makes a known finding look new.
@@ -1105,6 +1277,13 @@ console.log(flutterResult.flutter, flutterResult.findings);
 
 ## Roadmap
 
+- **V1.4** ✅ — Auto-fix suggestions (`suggestedFix` css/diff on every
+  finding), interactive scenarios (config click/hover/fill, labelled
+  renders per route/story), script-stress renders (`--stress-scripts`
+  Arabic-RTL + Devanagari) + `bidi-overflow` check, MCP
+  `shotverdict_suggest_fix` / `shotverdict_security_summary` /
+  `shotverdict_diff_baseline`, third-party risk score, Action
+  job-summary result + security tables. 26 checks in total.
 - **V1.3** ✅ — Passive security QA: profiles
   (relaxed/balanced/strict/owasp-baseline), `permissions-policy`,
   `coop`, `corp`, `sri`, sensitive-route `cache-control`,
@@ -1150,7 +1329,8 @@ npm test        # builds, serves fixtures locally, runs the full suite
 ```
 
 Fixtures live in `fixtures/` (`broken-*.html`, `clean*.html`,
-`thai-khmer-clean.html`, plus fake
+`thai-khmer-clean.html`, `clean-arabic-hindi.html`, `broken-bidi.html`,
+`interactive-scenario.html`, plus fake
 Storybooks in `fixtures/storybook/` and `fixtures/storybook-v6/`; Flutter
 goldens/semantics are generated in `test/flutter.test.mjs`, clean and
 broken, so no binary fixtures are committed); tests in

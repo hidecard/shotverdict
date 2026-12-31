@@ -335,24 +335,24 @@ test('SARIF carries security rules with levels and the security tag', () => {
   assert.equal(rules['security-header'].defaultConfiguration.level, 'warning');
   assert.equal(rules['mixed-content'].defaultConfiguration.level, 'error');
   assert.ok(rules['security-header'].properties.tags.includes('security'));
-  assert.equal(run.tool.driver.version, '1.3.0');
+  assert.equal(run.tool.driver.version, '1.4.0');
 });
 
-test('version 1.3.0 and the security checks are documented on every surface', async () => {
+test('version 1.4.0 and the security checks are documented on every surface', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.3.0');
+  assert.equal(pkg.version, '1.4.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '1.3.0');
+  assert.equal(lock.version, '1.4.0');
   for (const file of ['README.md', 'docs/index.html', 'skills/shotverdict/SKILL.md']) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
-    assert.ok(text.includes('1.3.0'), `${file} mentions 1.3.0`);
+    assert.ok(text.includes('1.4.0'), `${file} mentions 1.4.0`);
     assert.ok(!text.includes('1.0.0'), `${file} has no stale 1.0.0`);
     for (const check of SECURITY) {
       assert.ok(text.includes(check), `${file} documents ${check}`);
     }
   }
   const docs = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
-  assert.ok(docs.includes('The 25 checks'), 'docs EN check count is 25');
-  assert.ok(docs.includes('စစ်ဆေးမှု ၂၅ မျိုး'), 'docs MM check count is 25');
-  assert.ok(!docs.includes('13 checks') && !docs.includes('၁၃'), 'no stale 13-check count in docs');
+  assert.ok(docs.includes('The 26 checks'), 'docs EN check count is 26');
+  assert.ok(docs.includes('စစ်ဆေးမှု ၂၆ မျိုး'), 'docs MM check count is 26');
+  assert.ok(docs.includes('Layout/script စစ်ဆေးမှု ၁၃ မျိုး'), 'docs MM layout check count is 13');
 });

@@ -57,7 +57,36 @@
     {
       "check": "sri",
       "selector": "#cdn-script",
-      "reason": "Vendor pins this file and rotates the hash weekly (example \u2014 replace with your real reason)"
+      "reason": "Vendor pins this file and rotates the hash weekly (example — replace with your real reason)"
     }
-  ]
+  ],
+  "scenarios": [
+    {
+      "name": "menu open",
+      "routes": [
+        "/"
+      ],
+      "actions": [
+        {
+          "type": "click",
+          "selector": "#menu-button"
+        }
+      ]
+    },
+    {
+      "name": "search filled",
+      "actions": [
+        {
+          "type": "fill",
+          "selector": "#search",
+          "value": "shoes"
+        },
+        {
+          "type": "hover",
+          "selector": ".card"
+        }
+      ]
+    }
+  ],
+  "stressScripts": false
 }

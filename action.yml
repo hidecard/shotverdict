@@ -3,9 +3,11 @@ description: >-
   Visual QA for AI-built apps: phone + desktop, light + dark.
   Deterministic layout, focus-visible, complex-script and passive web
   security checks (overflow, clipping, contrast, tap targets, tofu
-  glyphs, line-height clipping, security headers incl.
+  glyphs, line-height clipping, bidi-overflow, security headers incl.
   Permissions-Policy/COOP/CORP, SRI, mixed content, insecure forms,
-  cookies; passive only, not a pentest) with an
+  cookies; passive only, not a pentest) with auto-fix suggestions,
+  interactive scenarios and script-stress renders from config, a
+  job-summary table with security + third-party risk summary, an
   annotated HTML report, optional baseline mode and SARIF output.
   No cloud, no API key.
 author: hidecard
@@ -109,6 +111,13 @@ inputs:
       network.allowedHosts lists them.
     required: false
     default: ''
+  stress-scripts:
+    description: >-
+      'true' also renders with visible text replaced by Arabic
+      (dir=rtl) and Devanagari sample text (script-stress renders).
+      Interactive scenarios come from the config file ("scenarios").
+    required: false
+    default: ''
   report-dir:
     description: Directory the HTML report, evidence.json and screenshots are written to.
     required: false
@@ -149,6 +158,9 @@ outputs:
   warnings:
     description: Number of warning-severity findings.
     value: ${{ steps.summary.outputs.warnings }}
+  third-party-risk:
+    description: Third-party risk score 0-100 (documented formula; triage signal, not a security rating).
+    value: ${{ steps.summary.outputs.third-party-risk }}
 
 runs:
   using: composite
@@ -201,6 +213,7 @@ runs:
         SV_SECURITY_PROFILE: ${{ inputs.security-profile }}
         SV_SECURITY_ONLY: ${{ inputs.security-only }}
         SV_NETWORK_POLICY: ${{ inputs.network-policy }}
+        SV_STRESS_SCRIPTS: ${{ inputs.stress-scripts }}
         SV_REPORT_DIR: ${{ inputs.report-dir }}
       run: |
         if [ -n "$SV_FLUTTER_DIR" ]; then
@@ -221,6 +234,7 @@ runs:
         if [ -n "$SV_SECURITY_PROFILE" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--security-profile "$SV_SECURITY_PROFILE"); fi
         if [ "$SV_SECURITY_ONLY" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--security-only); fi
         if [ -n "$SV_NETWORK_POLICY" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--network-policy "$SV_NETWORK_POLICY"); fi
+        if [ "$SV_STRESS_SCRIPTS" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--stress-scripts); fi
         args+=(--fail-on "$SV_FAIL_ON" --out "$SV_REPORT_DIR")
         set +e
         node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"
@@ -240,7 +254,8 @@ runs:
           const path = require("path");
           const evidencePath = path.join(process.env.SV_REPORT_DIR, "evidence.json");
           let lines = ["## ShotVerdict", ""];
-          let errors = 0, warnings = 0;
+          let errors = 0, warnings = 0, risk = 0;
+          const cell = (v) => String(v).replace(/\|/g, "\\|").replace(/\n/g, " ");
           if (fs.existsSync(evidencePath)) {
             const evidence = JSON.parse(fs.readFileSync(evidencePath, "utf8"));
             errors = evidence.baseline ? evidence.baseline.newErrors : evidence.summary.errors;
@@ -266,6 +281,37 @@ runs:
                 ? ` new (${evidence.baseline.baselinedFindings} known finding(s) baselined).`
                 : `.`)
             );
+            lines.push(
+              "", "| Result | Count |", "|---|---:|",
+              `| Errors${evidence.baseline ? " (new)" : ""} | ${errors} |`,
+              `| Warnings${evidence.baseline ? " (new)" : ""} | ${warnings} |`,
+              `| Info | ${evidence.summary.infos} |`,
+              `| Renders | ${evidence.summary.renders} |`,
+              `| Incomplete (not checked) | ${evidence.summary.incomplete} |`
+            );
+            const sec = evidence.securitySummary || evidence.summary.securitySummary;
+            if (sec && !evidence.flutter) {
+              risk = sec.thirdPartyRisk.score;
+              lines.push(
+                "", "### Security (passive — not a pentest)", "",
+                "| Security | Count |", "|---|---:|",
+                `| Profile | ${cell(evidence.securityProfile || "balanced")} |`,
+                `| Security findings | ${sec.total} (${sec.errors} error, ${sec.warnings} warn, ${sec.infos} info) |`,
+                `| External subresources | ${sec.external.total} from ${sec.external.origins} origin(s) |`,
+                `| Scripts without SRI | ${sec.external.scriptsWithoutSri} |`,
+                `| Stylesheets without SRI | ${sec.external.stylesheetsWithoutSri} |`,
+                `| External iframes | ${sec.external.iframes} |`,
+                `| http external resources | ${sec.external.httpResources} |`,
+                `| Third-party risk | **${sec.thirdPartyRisk.score}/100 (${sec.thirdPartyRisk.level})** |`
+              );
+              if (sec.thirdPartyRisk.factors.length) {
+                lines.push("", "| Risk factor | Count | Points |", "|---|---:|---:|");
+                for (const f of sec.thirdPartyRisk.factors) {
+                  lines.push(`| ${cell(f.factor)} | ${f.count} | +${f.points} |`);
+                }
+              }
+              lines.push("", `Risk formula: ${cell(sec.thirdPartyRisk.formula)}. A triage signal, not a security rating.`);
+            }
             const byCheck = Object.entries(evidence.summary.byCheck)
               .sort((a, b) => b[1] - a[1]);
             if (byCheck.length) {
@@ -278,8 +324,10 @@ runs:
               for (const f of shown) {
                 const where = `${f.viewport.name}, ${f.theme}` +
                   (f.expansionPercent ? `, +${f.expansionPercent}% text` : "") +
-                  (f.fontScale ? `, font scale ${f.fontScale}%` : "");
-                lines.push(`| ${f.severity} | \`${f.check}\` | ${where} | \`${f.selector}\` |`);
+                  (f.fontScale ? `, font scale ${f.fontScale}%` : "") +
+                  (f.scenario ? `, scenario "${f.scenario}"` : "") +
+                  (f.stressScript ? `, script stress ${f.stressScript}` : "");
+                lines.push(`| ${f.severity} | \`${f.check}\` | ${cell(where)} | \`${cell(f.selector)}\` |`);
               }
               if (evidence.findings.length > shown.length) {
                 lines.push("", `... and ${evidence.findings.length - shown.length} more in the report artifact.`);
@@ -296,7 +344,7 @@ runs:
           }
           lines.push("", `Full report: download the **shotverdict-report** artifact and open \`report.html\`.`);
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `errors=${errors}\nwarnings=${warnings}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `errors=${errors}\nwarnings=${warnings}\nthird-party-risk=${risk}\n`);
         '
 
     - name: Upload ShotVerdict report

@@ -51,6 +51,10 @@ export function initConfig(url: string): string {
           'Example only — delete this rule. Every ignore rule needs a written reason like this one, or ShotVerdict refuses the config.',
       },
     ],
+    // Interactive states (extra labelled renders, actions before
+    // checks) go in "scenarios" — see README; empty = base renders.
+    scenarios: [],
+    stressScripts: false,
     failOn: 'error',
     outputDir: DEFAULT_REPORT_DIR,
   };
@@ -115,7 +119,7 @@ export function runInit(
   };
 
   writeFile(CONFIG_FILE, initConfig(url));
-  writeFile('.github/workflows/shotverdict.yml', initWorkflow(url));
+  writeFile(path.join('.github', 'workflows', 'shotverdict.yml'), initWorkflow(url));
 
   // .gitignore: append the report dir once; never rewrite the file.
   const gitignorePath = path.join(cwd, '.gitignore');

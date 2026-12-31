@@ -2,8 +2,11 @@ import type {
   CheckId,
   ExternalResource,
   RawFinding,
+  RouteExternalResources,
   SecurityProfile,
+  SecuritySummary,
   Severity,
+  ThirdPartyRisk,
 } from './types';
 
 /**
@@ -871,4 +874,97 @@ export function externalResourcesProbe(options: {
     if (resources.length >= 200) break;
   }
   return resources;
+}
+
+/**
+ * Security summary + third-party risk score (v1.4.0).
+ *
+ * The score is deliberately simple and documented (see ThirdPartyRisk
+ * in types.ts) so it can be explained in one line in a job summary:
+ * it counts what the external inventory already knows — scripts and
+ * stylesheets without SRI, iframes, http resources, distinct origins.
+ * It is a triage signal ("how much third-party surface, how well
+ * pinned"), NOT a security rating and not a substitute for the
+ * findings themselves. When no inventory was collected (e.g. a
+ * findings list handed to the MCP tool), `sri` findings stand in for
+ * the unpinned script/stylesheet counts.
+ */
+export const THIRD_PARTY_RISK_FORMULA =
+  'score = min(100, 15/script without SRI (cap 45) + 8/stylesheet without SRI (cap 24) + ' +
+  '10/iframe (cap 20) + 10/http external resource (cap 20) + 2/distinct external origin (cap 10)); ' +
+  'levels: 0 none, 1-19 low, 20-49 medium, 50-79 high, 80+ critical';
+
+export function thirdPartyRiskLevel(score: number): ThirdPartyRisk['level'] {
+  if (score <= 0) return 'none';
+  if (score < 20) return 'low';
+  if (score < 50) return 'medium';
+  if (score < 80) return 'high';
+  return 'critical';
+}
+
+export function computeSecuritySummary(
+  findings: Array<{ check: string; severity: string; measured?: Record<string, number | string> }>,
+  externalResources: RouteExternalResources[] = []
+): SecuritySummary {
+  const security = findings.filter((f) => isSecurityCheck(f.check));
+  const byCheck: Record<string, number> = {};
+  for (const f of security) byCheck[f.check] = (byCheck[f.check] || 0) + 1;
+
+  const resources = externalResources.flatMap((r) => r.resources);
+  const origins = [...new Set(resources.map((r) => r.origin))].sort();
+  const scripts = resources.filter((r) => r.element === 'script');
+  const stylesheets = resources.filter((r) => r.element === 'link');
+  let scriptsWithoutSri = scripts.filter((r) => !r.integrity).length;
+  let stylesheetsWithoutSri = stylesheets.filter((r) => !r.integrity).length;
+  if (resources.length === 0) {
+    // No inventory: fall back to sri findings (element in measured).
+    for (const f of security) {
+      if (f.check !== 'sri') continue;
+      if (String(f.measured?.element || '') === 'link') stylesheetsWithoutSri += 1;
+      else scriptsWithoutSri += 1;
+    }
+  }
+  const iframes = resources.filter((r) => r.element === 'iframe').length;
+  const httpResources = resources.filter((r) => /^http:/i.test(r.url)).length;
+
+  const factor = (name: string, count: number, per: number, cap: number) => ({
+    factor: name,
+    count,
+    points: Math.min(cap, count * per),
+  });
+  const factors = [
+    factor('external script without SRI', scriptsWithoutSri, 15, 45),
+    factor('external stylesheet without SRI', stylesheetsWithoutSri, 8, 24),
+    factor('external iframe', iframes, 10, 20),
+    factor('http external resource', httpResources, 10, 20),
+    factor('distinct external origin', origins.length, 2, 10),
+  ].filter((f) => f.count > 0);
+  const score = Math.min(
+    100,
+    factors.reduce((n, f) => n + f.points, 0)
+  );
+
+  return {
+    total: security.length,
+    errors: security.filter((f) => f.severity === 'error').length,
+    warnings: security.filter((f) => f.severity === 'warn').length,
+    infos: security.filter((f) => f.severity === 'info').length,
+    byCheck,
+    external: {
+      total: resources.length,
+      origins: origins.length,
+      originList: origins,
+      scripts: scripts.length,
+      scriptsWithoutSri,
+      stylesheetsWithoutSri,
+      iframes,
+      httpResources,
+    },
+    thirdPartyRisk: {
+      score,
+      level: thirdPartyRiskLevel(score),
+      factors,
+      formula: THIRD_PARTY_RISK_FORMULA,
+    },
+  };
 }
