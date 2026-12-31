@@ -5,7 +5,7 @@ import { chromium, firefox, webkit } from 'playwright';
 import type { Browser, BrowserType, Page, Request } from 'playwright';
 import { expandText } from './expand';
 import { attachSuggestedFix } from './fixes';
-import { parseScenarios } from './config';
+import { parseScenarios, parseWorkers } from './config';
 import { stressScriptText } from './stress';
 import { FOCUS_MAX_ELEMENTS, focusCheckActive, focusSetup, focusTeardown } from './focus';
 import type { FocusActiveResult, FocusSetupResult } from './focus';
@@ -34,6 +34,8 @@ import type { ProxyInput, ProxySettings } from './proxy';
 import type {
   BrowserEngine,
   CheckId,
+  FrameworkInfo,
+  TimingSummary,
   CheckTarget,
   ExternalResource,
   IgnoreRule,
@@ -140,6 +142,21 @@ export interface RunOptions {
    * See src/plugin.ts for the full contract.
    */
   plugins?: ShotVerdictPlugin[];
+  /**
+   * Route-level parallelism (v1.7.0, --workers): routes checked
+   * concurrently, 1-16, default 1. Renders within one route stay
+   * sequential so security/network capture stays once-per-route and
+   * render order is deterministic at any worker count.
+   */
+  workers?: number;
+  /**
+   * Playwright storageState JSON path for authenticated checks
+   * (v1.7.0). Loaded into every browser context; contents are
+   * never recorded in the result/evidence.
+   */
+  storageState?: string;
+  /** Framework adapter facts carried into the result/evidence. */
+  framework?: FrameworkInfo;
   onProgress?: (message: string) => void;
 }
 
@@ -532,6 +549,36 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   for (const rawTarget of options.targets) {
     assertUrlAllowed(typeof rawTarget === 'string' ? rawTarget : rawTarget.url, networkPolicy);
   }
+  const workers = options.workers !== undefined ? parseWorkers(options.workers, '"workers" option') : 1;
+  let storageStatePath: string | undefined;
+  if (options.storageState) {
+    storageStatePath = path.resolve(options.storageState);
+    if (!fs.existsSync(storageStatePath)) {
+      throw new Error(
+        `storageState file not found: ${storageStatePath}. ` +
+          'Create one from a logged-in Playwright session (context.storageState({ path })) ' +
+          'and point --storage-state / config "auth.storageState" at it. Treat the file as a secret.'
+      );
+    }
+    let parsedState: unknown;
+    try {
+      parsedState = JSON.parse(fs.readFileSync(storageStatePath, 'utf8'));
+    } catch (err) {
+      throw new Error(`storageState file is not valid JSON: ${storageStatePath} (${(err as Error).message})`);
+    }
+    const state = parsedState as Record<string, unknown>;
+    if (
+      !state || typeof state !== 'object' ||
+      (state.cookies !== undefined && !Array.isArray(state.cookies)) ||
+      (state.origins !== undefined && !Array.isArray(state.origins)) ||
+      (state.cookies === undefined && state.origins === undefined)
+    ) {
+      throw new Error(
+        `storageState file does not look like Playwright storage state (needs "cookies" and/or "origins" arrays): ${storageStatePath}`
+      );
+    }
+  }
+  const runStartedAt = Date.now();
   if (options.screenshotDir) fs.mkdirSync(options.screenshotDir, { recursive: true });
 
   // Resolve once: explicit option, else HTTPS_PROXY/HTTP_PROXY.
@@ -541,7 +588,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
       : resolveProxy(undefined, undefined);
   const engine: BrowserEngine = options.browser || 'chromium';
   const browser = await launchBrowser(proxySettings, process.env, engine);
-  const renders: RenderResult[] = [];
+  let renders: RenderResult[] = [];
   // Header/cookie findings already emitted, keyed by document
   // origin+path + check + selector + measured values. Routes that
   // share a document path (Storybook story iframes differ only by
@@ -581,8 +628,15 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   if (expandPercent) basePasses.push({ expand: expandPercent, fontScale: undefined });
   if (fontScale) basePasses.push({ expand: undefined, fontScale });
   if (expandPercent && fontScale) basePasses.push({ expand: expandPercent, fontScale });
-  try {
-    for (const rawTarget of options.targets) {
+  // One route's full render matrix. Workers run several of these
+  // concurrently (--workers); renders inside a route stay sequential
+  // and results are reassembled in target order, so output order is
+  // identical at any worker count.
+  const processTarget = async (
+    rawTarget: string | CheckTarget
+  ): Promise<RenderResult[]> => {
+    const targetRenders: RenderResult[] = [];
+    {
       const target = typeof rawTarget === 'string' ? rawTarget : rawTarget.url;
       const routeName = typeof rawTarget === 'string' ? undefined : rawTarget.name;
       const isStory = typeof rawTarget !== 'string' && Boolean(rawTarget.story);
@@ -624,6 +678,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                 (passStress ? `, script stress ${passStress}` : '') +
                 (passReducedMotion ? ', reduced motion' : '') + ')'
             );
+            const renderStartedAt = Date.now();
             const context = await browser.newContext({
               viewport: { width: viewport.width, height: viewport.height },
               colorScheme: theme,
@@ -637,6 +692,9 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
               // Playwright/Chromium combinations, which would send
               // local dev-server checks through the proxy.
               ...(proxySettings ? { proxy: proxySettings } : {}),
+              // Authenticated session (cookies/localStorage). The
+              // file contents never enter the result/evidence.
+              ...(storageStatePath ? { storageState: storageStatePath } : {}),
             });
             const page = await context.newPage();
             // SSRF guard for subresources/redirects too: a page must
@@ -755,13 +813,42 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                   // labelled as the scenario.
                   try {
                     for (const action of passScenario.actions) {
-                      const locator = page.locator(action.selector).first();
+                      const timeout = action.timeoutMs ?? 5000;
+                      const locator = action.selector
+                        ? page.locator(action.selector).first()
+                        : undefined;
                       if (action.type === 'click') {
-                        await locator.click({ timeout: 5000 });
+                        await locator!.click({ timeout });
                       } else if (action.type === 'hover') {
-                        await locator.hover({ timeout: 5000 });
-                      } else {
-                        await locator.fill(action.value ?? '', { timeout: 5000 });
+                        await locator!.hover({ timeout });
+                      } else if (action.type === 'fill') {
+                        await locator!.fill(action.value ?? '', { timeout });
+                      } else if (action.type === 'waitForSelector') {
+                        await locator!.waitFor({ state: 'visible', timeout });
+                      } else if (action.type === 'waitForText') {
+                        const textLocator = action.selector
+                          ? page.locator(action.selector).filter({ hasText: action.text }).first()
+                          : page.getByText(action.text as string).first();
+                        await textLocator.waitFor({ state: 'visible', timeout });
+                      } else if (action.type === 'pressKey') {
+                        if (locator) await locator.press(action.key as string, { timeout });
+                        else await page.keyboard.press(action.key as string);
+                      } else if (action.type === 'assertVisible') {
+                        const assertLocator =
+                          action.selector && action.text
+                            ? page.locator(action.selector).filter({ hasText: action.text }).first()
+                            : action.selector
+                              ? locator!
+                              : page.getByText(action.text as string).first();
+                        try {
+                          await assertLocator.waitFor({ state: 'visible', timeout });
+                        } catch {
+                          throw new Error(
+                            `assertVisible failed: ${action.selector ? `selector "${action.selector}"` : ''}` +
+                              `${action.selector && action.text ? ' with ' : ''}` +
+                              `${action.text ? `text "${action.text}"` : ''} is not visible`
+                          );
+                        }
                       }
                       await page.waitForTimeout(150);
                     }
@@ -1025,15 +1112,69 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
             } finally {
               await context.close().catch(() => undefined);
             }
-            renders.push(render);
+            render.durationMs = Date.now() - renderStartedAt;
+            targetRenders.push(render);
           }
         }
       }
     }
+    return targetRenders;
+  };
+  try {
+    const perTarget: RenderResult[][] = options.targets.map(() => []);
+    let nextTargetIndex = 0;
+    const workerCount = Math.min(workers, Math.max(1, options.targets.length));
+    await Promise.all(
+      Array.from({ length: workerCount }, async () => {
+        while (nextTargetIndex < options.targets.length) {
+          const index = nextTargetIndex++;
+          perTarget[index] = await processTarget(options.targets[index]);
+        }
+      })
+    );
+    renders = perTarget.flat();
+    // Parallel workers finish routes out of order; restore target
+    // order for the per-route inventories.
+    const targetOrder = new Map<string, number>();
+    options.targets.forEach((t, i) => {
+      const url = typeof t === 'string' ? t : t.url;
+      if (!targetOrder.has(url)) targetOrder.set(url, i);
+    });
+    const byTargetOrder = (a: { route: string }, b: { route: string }) =>
+      (targetOrder.get(a.route) ?? 0) - (targetOrder.get(b.route) ?? 0);
+    externalResources.sort(byTargetOrder);
+    networkInventory.sort(byTargetOrder);
   } finally {
     await browser.close().catch(() => undefined);
   }
 
+  const timing: TimingSummary = (() => {
+    const durations = renders.map((r) => r.durationMs || 0);
+    const routeMap = new Map<string, { route: string; routeName?: string; list: number[] }>();
+    for (const render of renders) {
+      const key = `${render.routeName || ''}\n${render.route}`;
+      if (!routeMap.has(key)) {
+        routeMap.set(key, { route: render.route, routeName: render.routeName, list: [] });
+      }
+      routeMap.get(key)!.list.push(render.durationMs || 0);
+    }
+    const rollup = (list: number[]) => ({
+      totalMs: Math.round(list.reduce((a, b) => a + b, 0)),
+      averageMs: list.length ? Math.round(list.reduce((a, b) => a + b, 0) / list.length) : 0,
+      slowestMs: list.length ? Math.round(Math.max(...list)) : 0,
+    });
+    return {
+      totalMs: Math.round(Date.now() - runStartedAt),
+      workers,
+      renders: { count: renders.length, ...rollup(durations) },
+      routes: [...routeMap.values()].map((entry) => ({
+        route: entry.route,
+        routeName: entry.routeName,
+        renders: entry.list.length,
+        ...rollup(entry.list),
+      })),
+    };
+  })();
   const findings = renders.flatMap((r) => r.findings);
   const byCheck: Record<string, number> = {};
   for (const f of findings) byCheck[f.check] = (byCheck[f.check] || 0) + 1;
@@ -1048,6 +1189,9 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
     ...(plugins.length > 0 ? { plugins: pluginInfos(plugins) } : {}),
     browser: engine,
     storybook: options.storybook,
+    timing,
+    framework: options.framework,
+    authStorageState: Boolean(storageStatePath),
     securityProfile,
     securityOnly,
     networkPolicy: networkPolicy.name,
@@ -1077,6 +1221,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
       },
       securitySummary: computeSecuritySummary(findings, externalResources),
       network: summarizeNetworkInventory(networkInventory),
+      timing,
     },
   };
 }

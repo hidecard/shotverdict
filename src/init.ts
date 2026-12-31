@@ -1,6 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { CONFIG_FILE, DEFAULT_REPORT_DIR, VERSION } from './branding';
+import { FRAMEWORK_ADAPTERS } from './framework';
+import type { FrameworkName } from './types';
 
 /**
  * `shotverdict init [url] [--force]` — scaffold a project:
@@ -22,11 +24,15 @@ export interface InitResult {
   skipped: string[];
 }
 
-export function initConfig(url: string): string {
-  const config = {
+export function initConfig(
+  url: string,
+  options: { framework?: FrameworkName; routes?: string[] } = {}
+): string {
+  const config: Record<string, unknown> = {
     $schema: CONFIG_SCHEMA_URL,
+    ...(options.framework ? { framework: options.framework } : {}),
     baseUrl: url,
-    routes: ['/'],
+    routes: options.routes && options.routes.length > 0 ? options.routes : ['/'],
     viewports: [
       { name: 'phone', width: 390, height: 844 },
       { name: 'desktop', width: 1280, height: 800 },
@@ -56,6 +62,11 @@ export function initConfig(url: string): string {
     scenarios: [],
     stressScripts: false,
     reducedMotion: false,
+    workers: 1,
+    // Start plan: runs ONLY with the explicit --start confirm flag.
+    // start: { command: 'npm run dev', waitUrl: url, timeoutMs: 60000 },
+    // Authenticated routes: Playwright storageState (treat as secret).
+    // auth: { storageState: 'shotverdict-auth.json' },
     failOn: 'error',
     outputDir: DEFAULT_REPORT_DIR,
   };
@@ -103,9 +114,25 @@ jobs:
 
 export function runInit(
   cwd: string,
-  options: { url?: string; force?: boolean } = {}
+  options: { url?: string; force?: boolean; framework?: FrameworkName } = {}
 ): InitResult {
-  const url = options.url || 'http://localhost:3000';
+  let url = options.url;
+  let routes: string[] | undefined;
+  if (options.framework) {
+    const adapter = FRAMEWORK_ADAPTERS[options.framework];
+    const plan = adapter.startPlan(cwd, url ? { url } : {});
+    url = url || plan.url;
+    // Laravel: seed config routes with the discovered SAFE GET
+    // routes (params/auth/destructive skipped). Generic: config
+    // routes are what discovery reads, so keep the default.
+    if (options.framework === 'laravel') {
+      routes = adapter
+        .discoverRoutes(cwd)
+        .routes.filter((route) => route.safe)
+        .map((route) => route.path);
+    }
+  }
+  url = url || 'http://localhost:3000';
   const written: string[] = [];
   const skipped: string[] = [];
 
@@ -120,8 +147,8 @@ export function runInit(
     written.push(relativePath);
   };
 
-  writeFile(CONFIG_FILE, initConfig(url));
-  writeFile('.github/workflows/shotverdict.yml', initWorkflow(url));
+  writeFile(CONFIG_FILE, initConfig(url, { framework: options.framework, routes }));
+  writeFile(path.join('.github', 'workflows', 'shotverdict.yml'), initWorkflow(url));
 
   // .gitignore: append the report dir once; never rewrite the file.
   const gitignorePath = path.join(cwd, '.gitignore');

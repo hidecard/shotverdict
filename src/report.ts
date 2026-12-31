@@ -1,6 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { PRODUCT_NAME, VERSION } from './branding';
+import { buildEvidence } from './evidence';
+import { redactDeep, redactText } from './redact';
 import type { Finding, PluginInfo, RunResult } from './types';
 import { checkLabel } from './types';
 
@@ -72,6 +74,30 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
         (stressKinds.length ? `, plus script-stress renders (${stressKinds.join(', ')})` : '') +
         (reducedMotionRenders ? ', plus reduced-motion renders' : '') +
         `).`
+    );
+  }
+  if (result.framework) {
+    lines.push(
+      `  Framework: ${result.framework.name} (${result.framework.signals.join('; ')})` +
+        (result.framework.discoveredRoutes !== undefined
+          ? ` — ${result.framework.discoveredRoutes} discovered safe route(s)` +
+            (result.framework.skippedRoutes ? `, ${result.framework.skippedRoutes} skipped` : '')
+          : '') +
+        (result.framework.startedByShotVerdict ? '; app started by ShotVerdict (--start)' : '') +
+        '.'
+    );
+  }
+  if (result.timing) {
+    const t = result.timing;
+    const slowest = [...t.routes].sort((a, b) => b.slowestMs - a.slowestMs)[0];
+    lines.push(
+      `  Timing: ${(t.totalMs / 1000).toFixed(1)}s total, ${t.renders.count} render(s) ` +
+        `(avg ${t.renders.averageMs}ms, slowest ${t.renders.slowestMs}ms)` +
+        (t.workers > 1 ? `, ${t.workers} workers` : '') +
+        (slowest && t.routes.length > 1
+          ? `; slowest route ${slowest.routeName || slowest.route} (${slowest.slowestMs}ms render)`
+          : '') +
+        '.'
     );
   }
   if (result.storybook) {
@@ -261,7 +287,8 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
               ? `Result: PASS (no new findings; ${baselinedCount} known finding(s) baselined)`
               : 'Result: PASS'
   );
-  return lines.join('\n');
+  // Secret redaction (v1.7.0): no URL credential survives to terminal.
+  return redactText(lines.join('\n'));
 }
 
 function findingCard(f: Finding, plugins?: PluginInfo[]): string {
@@ -289,7 +316,10 @@ function findingCard(f: Finding, plugins?: PluginInfo[]): string {
   </article>`;
 }
 
-export function htmlReport(result: RunResult): string {
+export function htmlReport(rawResult: RunResult): string {
+  // Secret redaction (v1.7.0): report.html is shareable, so URL
+  // credentials are *** here exactly as in evidence.json.
+  const result = redactDeep(rawResult);
   const { summary } = result;
   const sections: string[] = [];
   if (!result.flutter) {
@@ -373,6 +403,22 @@ export function htmlReport(result: RunResult): string {
           ? `<h3>Failed requests</h3><table><tr><td><strong>Method</strong></td><td><strong>URL (origin + path)</strong></td><td><strong>Type</strong></td><td><strong>Party</strong></td><td><strong>Failure</strong></td><td><strong>Route</strong></td></tr>${failedRows}</table>`
           : '<p class="clean">No failed requests.</p>') +
         `</section>`
+    );
+  }
+  if (result.timing) {
+    const t = result.timing;
+    const routeRows = t.routes
+      .map(
+        (r) =>
+          `<tr><td>${escapeHtml(r.routeName || r.route)}</td><td>${r.renders}</td><td>${r.totalMs}ms</td><td>${r.averageMs}ms</td><td>${r.slowestMs}ms</td></tr>`
+      )
+      .join('');
+    sections.push(
+      `<section><h2>Timing</h2><p>Total ${(t.totalMs / 1000).toFixed(1)}s wall-clock, ` +
+        `${t.renders.count} render(s), average ${t.renders.averageMs}ms, slowest ${t.renders.slowestMs}ms` +
+        `${t.workers > 1 ? `, ${t.workers} workers (routes in parallel)` : ''}. ` +
+        `Render durations include navigation, checks and screenshots.</p>` +
+        `<table><tr><td><strong>Route</strong></td><td><strong>Renders</strong></td><td><strong>Total</strong></td><td><strong>Average</strong></td><td><strong>Slowest</strong></td></tr>${routeRows}</table></section>`
     );
   }
   for (const render of result.renders) {
@@ -471,54 +517,7 @@ export function writeReport(
   const htmlPath = path.join(outputDir, 'report.html');
   const jsonPath = path.join(outputDir, 'evidence.json');
   fs.writeFileSync(htmlPath, htmlReport(result));
-  const evidence = {
-    tool: PRODUCT_NAME,
-    version: VERSION,
-    generatedAt: result.generatedAt,
-    target: result.target,
-    browser: result.browser || 'chromium',
-    ...(result.securityProfile ? { securityProfile: result.securityProfile } : {}),
-    ...(result.securityOnly !== undefined ? { securityOnly: result.securityOnly } : {}),
-    ...(result.networkPolicy ? { networkPolicy: result.networkPolicy } : {}),
-    ...(result.externalResources ? { externalResources: result.externalResources } : {}),
-    ...(result.networkInventory ? { networkInventory: result.networkInventory } : {}),
-    ...(result.summary.securitySummary
-      ? { securitySummary: result.summary.securitySummary }
-      : {}),
-    ...(result.plugins ? { plugins: result.plugins } : {}),
-    ...(result.storybook ? { storybook: result.storybook } : {}),
-    ...(result.flutter ? { flutter: result.flutter } : {}),
-    summary: result.summary,
-    renders: result.renders.map((r) => ({
-      route: r.route,
-      routeName: r.routeName || null,
-      viewport: r.viewport,
-      theme: r.theme,
-      expansionPercent: r.expansionPercent || null,
-      fontScale: r.fontScale || null,
-      scenario: r.scenario || null,
-      stressScript: r.stressScript || null,
-      reducedMotion: Boolean(r.reducedMotion),
-      findingCount: r.findings.length,
-      loadError: r.loadError || null,
-      incomplete: r.incomplete || null,
-    })),
-    findings: result.findings,
-    ...(meta.baselineFile || meta.wroteBaselineFile
-      ? {
-          baseline: {
-            file: meta.baselineFile || meta.wroteBaselineFile,
-            written: Boolean(meta.wroteBaselineFile),
-            newFindings: result.findings.filter((f) => !f.baselined).length,
-            newErrors: result.findings.filter((f) => !f.baselined && f.severity === 'error').length,
-            newWarnings: result.findings.filter((f) => !f.baselined && f.severity === 'warn').length,
-            baselinedFindings: result.findings.filter((f) => f.baselined).length,
-            staleEntries: meta.staleBaselineCount || 0,
-          },
-        }
-      : {}),
-    ...(meta.sarifFile ? { sarif: meta.sarifFile } : {}),
-  };
+  const evidence = buildEvidence(result, meta);
   fs.writeFileSync(jsonPath, JSON.stringify(evidence, null, 2) + '\n');
   return { htmlPath, jsonPath };
 }

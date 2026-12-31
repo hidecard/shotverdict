@@ -31,7 +31,7 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v1.6.0</span>
+    <span class="ver">v1.7.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -59,8 +59,10 @@
     <a href="#sarif">SARIF</a>
     <a href="#mcp">MCP server</a>
     <a href="#github-action">GitHub Action</a>
-    <a href="#plugins-vite">Plugins, Vite &amp; VS Code</a>
-    <a href="#mm-plugins-vite">Plugin များ၊ Vite နှင့် VS Code</a>
+    <a href="#framework">Framework, evidence &amp; timing</a>
+      <a href="#plugins-vite">Plugins, Vite &amp; VS Code</a>
+    <a href="#mm-framework">Framework၊ evidence နှင့် timing</a>
+      <a href="#mm-plugins-vite">Plugin များ၊ Vite နှင့် VS Code</a>
     <a href="#agent-skill">Agent workflow</a>
     <a href="#faq">FAQ &amp; limits</a>
     <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
@@ -108,6 +110,7 @@
       <a href="#sarif">SARIF</a>
       <a href="#mcp">MCP server</a>
       <a href="#github-action">GitHub Action</a>
+      <a href="#framework">Framework, evidence &amp; timing</a>
       <a href="#plugins-vite">Plugins, Vite &amp; VS Code</a>
       <a href="#mm-plugins-vite">Plugin များ၊ Vite နှင့် VS Code</a>
       <a href="#agent-skill">Agent workflow</a>
@@ -160,6 +163,10 @@ npx shotverdict check http://localhost:3000</code></pre>
   </section>
 
   <section id="problem">
+    <div class="callout callout-tip">
+      <p class="callout-label">New in v1.7.0</p>
+      <p><a href="#framework"><strong>Framework adapters</strong></a> (Laravel: detect <code>artisan</code>/<code>composer.json</code>, discover safe GET routes from <code>routes/web.php</code>, confirm-before-start plans — never auto-run; generic: package.json scripts), <strong>evidence <code>schemaVersion: "1.0"</code> contract</strong> with schema file, <strong>secret URL redaction</strong> in every output, <strong>timing summary</strong>, <code>--workers</code> / <code>--route</code>, authenticated <code>auth.storageState</code> checks, scenario <code>waitForSelector</code>/<code>waitForText</code>/<code>pressKey</code>/<code>assertVisible</code> actions, and VS Code extension <strong>0.1.1</strong> (local-binary preference, pinned npx, status bar, workspace-trust confirm).</p>
+    </div>
     <div class="callout callout-tip">
       <p class="callout-label">New in v1.6.0</p>
       <p>A <a href="#plugins-vite"><strong>custom-check plugin API</strong></a> (<code>plugins: [{ name, check }]</code> in a JavaScript config, the JS API, or the Vite plugin — findings flow through severity overrides, ignore rules, baseline, SARIF and the report; a throwing plugin marks the render INCOMPLETE, never clean), a <a href="#plugins-vite"><strong>Vite plugin</strong></a> (<code>shotverdict/vite</code>: checks the production build via Vite preview after <code>vite build</code> and fails the build on findings), and a <strong>VS Code extension</strong> on the Marketplace (<a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">ArkarYan.shotverdict</a>: Run on URL, findings tree from <code>evidence.json</code>, Open Report). 27 built-in checks in total, plus your own.</p>
@@ -540,6 +547,9 @@ shotverdict flutter ./shotverdict-goldens                   # Flutter goldens + 
 shotverdict check https://example.com --security-only --security-profile strict
 shotverdict check https://staging.example.com --network-policy public-only
 shotverdict init http://localhost:3000                      # scaffold config + workflow
+shotverdict check http://localhost:3000 --workers 4 --route /pricing
+shotverdict routes --framework laravel                      # discovered safe GET routes
+shotverdict check --framework laravel --start               # confirm start, wait, check, stop
 shotverdict doctor                                          # which engines launch here?
 shotverdict mcp                                            # MCP server (stdio)</code></pre>
     <p>Behind a proxy? <code>--proxy http://proxy:3128</code> (or <code>socks5://…</code>) routes the browser through it. Precedence: <code>--proxy</code> flag &gt; <code>"proxy"</code> in config &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>. <code>localhost</code>, <code>127.0.0.1</code> and <code>NO_PROXY</code> hosts always bypass it, so local dev-server checks are never intercepted. Credentials in the proxy URL are never printed or written to a report.</p>
@@ -552,7 +562,8 @@ shotverdict mcp                                            # MCP server (stdio)<
         <tr><td><code>shotverdict check &lt;url&gt; [options]</code></td><td>Check one URL (or the config routes resolved against it)</td></tr>
         <tr><td><code>shotverdict check [options]</code></td><td>Check the URL/routes from <code>shotverdict.config.json</code></td></tr>
         <tr><td><code>shotverdict flutter &lt;dir&gt; [options]</code></td><td>Check Flutter golden PNGs + semantics exports in a directory (no browser). See <a href="#flutter">Flutter</a></td></tr>
-        <tr><td><code>shotverdict doctor [--config &lt;path&gt;]</code></td><td>Report Node/Playwright versions and which browser engines (chromium, firefox, webkit) are installed and actually launch, with the exact install command for any that cannot</td></tr>
+        <tr><td><code>shotverdict routes [--framework &lt;name&gt;] [--json]</code></td><td>List routes discovered from the project (Laravel: safe GET routes from <code>routes/web.php</code>, skipped ones with reasons). Read-only — nothing started or fetched. See <a href="#framework">Framework</a></td></tr>
+        <tr><td><code>shotverdict doctor [--config &lt;path&gt;] [--framework &lt;name&gt;]</code></td><td>Report Node/Playwright versions and which browser engines (chromium, firefox, webkit) are installed and actually launch, with the exact install command for any that cannot</td></tr>
         <tr><td><code>shotverdict mcp [--config &lt;path&gt;]</code></td><td><a href="#mcp">MCP server</a> for coding agents (tools: <code>shotverdict_check</code>, <code>shotverdict_doctor</code>, <code>shotverdict_suggest_fix</code>, <code>shotverdict_security_summary</code>, <code>shotverdict_diff_baseline</code>)</td></tr>
         <tr><td><code>shotverdict --help</code></td><td>Show help (also <code>-h</code>, <code>help</code>, <code>check --help</code>)</td></tr>
         <tr><td><code>shotverdict --version</code></td><td>Show version (also <code>-v</code>, <code>version</code>)</td></tr>
@@ -580,7 +591,13 @@ shotverdict mcp                                            # MCP server (stdio)<
         <tr><td><code>--max-stories &lt;n&gt;</code></td><td>Cap stories checked in Storybook mode (default 50); truncation is reported, never silent</td></tr>
         <tr><td><code>--stress-scripts</code></td><td>Also render with visible text replaced by Arabic (dir=rtl) and Devanagari sample text at similar length. See <a href="#complex-scripts">script-stress renders</a>.</td></tr>
         <tr><td><code>--reduced-motion</code></td><td>Also render with <code>prefers-reduced-motion: reduce</code> emulated and flag animations, transitions and smooth scrolling that still run. See <a href="#check-reduced-motion">reduced-motion check</a>.</td></tr>
-        <tr><td><code>--no-screenshots</code></td><td>Skip annotated screenshot crops (faster)</td></tr>
+        <tr><td><code>--no-screenshots</code></td><td>Skip annotated screenshot crops (faster). <code>--screenshots</code> re-enables when config sets <code>"screenshots": false</code></td></tr>
+        <tr><td><code>--workers &lt;n&gt;</code></td><td>Check routes concurrently (1–16, default 1). Renders within a route stay sequential; output order unchanged</td></tr>
+        <tr><td><code>--route &lt;path&gt;</code></td><td>Add a route to check (repeatable), on top of config/framework routes</td></tr>
+        <tr><td><code>--framework &lt;name&gt;</code></td><td><code>laravel</code> or <code>generic</code> adapter: detection, route discovery, start plan. See <a href="#framework">Framework</a></td></tr>
+        <tr><td><code>--start</code></td><td><strong>Confirm</strong> starting the app with the start plan, wait, check, stop. Without it the plan is only printed — never auto-run</td></tr>
+        <tr><td><code>--wait-url &lt;url&gt;</code></td><td>Poll until this URL answers before checking (already-running app)</td></tr>
+        <tr><td><code>--storage-state &lt;path&gt;</code></td><td>Playwright storageState JSON for authenticated checks; contents never enter evidence</td></tr>
         <tr><td><code>--help</code></td><td>Show help</td></tr>
         <tr><td><code>--version</code></td><td>Show version</td></tr>
       </tbody>
@@ -744,7 +761,7 @@ shotverdict check --storybook http://localhost:6006 --max-stories 20 --browser f
     <p>Stories are discovered from the index Storybook itself serves: <code>index.json</code> on Storybook 7+ (only <code>type: "story"</code> entries — docs pages are skipped), falling back to <code>stories.json</code> on Storybook 6. Each story is rendered at its preview iframe (<code>iframe.html?id=&lt;story-id&gt;&amp;viewMode=story</code>, without the manager chrome) at phone + desktop, light + dark, with the same checks (identical security-header warnings deduplicated across stories) — <code>--expand</code>, baselines and SARIF work too. Findings carry the story route name (<code>Components/Button / Primary</code>) next to the iframe URL, in the terminal, report and <code>evidence.json</code> (<code>routeName</code>, plus a <code>storybook</code> block with the discovery source and counts).</p>
     <p><code>--max-stories</code> caps how many stories are checked (default 50). When the cap cuts the list, the output says so and names how many stories were <strong>not</strong> checked — truncation is never silent. Storybook mode cannot be combined with a positional URL; it discovers its own URLs. Small stories are checked, not blocked: a story iframe is legitimately near-empty (one button, no title), so story renders skip the false-clean INCOMPLETE guard — discovery already proved the index is reachable. If neither index file yields stories, the run fails loudly (exit 2) naming both failures instead of checking nothing and calling it clean. ShotVerdict does not start Storybook for you; serve it first. Story args and play functions are not exercised — stories are checked as they load, plus any config <code>scenarios</code> you point at them (below).</p>
 
-    <h3 id="scenarios">Interactive scenarios: click / hover / fill</h3>
+    <h3 id="scenarios">Interactive scenarios: click / hover / fill / wait / assert</h3>
     <p><strong>The idea:</strong> load-time checks cannot see an open menu, a hover card, or a filled form. Config <code>scenarios</code> (or MCP <code>scenarios</code>) adds extra labelled renders per route/story — viewport × theme, normal text — with actions applied after load, before checks:</p>
     <pre data-lang="json"><code>"scenarios": [
   { "name": "menu open", "routes": ["/"],
@@ -941,7 +958,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.6.0
+      - uses: hidecard/shotverdict@v1.7.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -956,7 +973,7 @@ jobs:
     <p><strong>The idea:</strong> send ShotVerdict findings to GitHub code scanning, so they appear in the Security tab next to your other scanning results.</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>This writes <strong>SARIF 2.1.0</strong>: one rule per check type, one result per finding, with viewport/theme/selector/measured values in <code>properties</code> and a stable fingerprint for deduplication. Baselined findings are included as suppressed, not dropped. In GitHub Actions, upload it like this:</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.6.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.7.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1037,7 +1054,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.6.0
+      - uses: hidecard/shotverdict@v1.7.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1087,6 +1104,27 @@ jobs:
         <tr><td><code>third-party-requests</code></td><td>Third-party (cross-origin) requests in the network inventory</td></tr>
       </tbody>
     </table></div>
+  </section>
+
+  <section id="framework">
+    <h2>Framework adapters, evidence contract &amp; timing</h2>
+    <p>A <strong>framework adapter</strong> detects your project, knows its start command as a <em>plan</em>, and discovers routes safely from source:</p>
+    <pre data-lang="bash"><code>shotverdict routes --framework laravel     # list discovered routes (read-only)
+shotverdict check --framework laravel      # check safe routes; app must be running
+shotverdict check --framework laravel --start   # confirm: start, wait, check, stop
+shotverdict init --framework laravel       # config seeded with safe routes
+shotverdict doctor --framework laravel     # detection, PHP, routes, plan</code></pre>
+    <ul>
+      <li><strong>Laravel:</strong> detected from <code>artisan</code> + <code>composer.json</code> requiring <code>laravel/framework</code>. Routes are parsed from <code>routes/web.php</code> source only — no PHP is executed. <code>Route::get</code>/<code>Route::view</code> routes are safe unless they have required <code>{parameters}</code>, <code>auth</code> middleware, or a destructive segment (<code>logout</code>, <code>delete</code>, …); skipped routes are listed with reasons and never auto-checked. Plan: <code>php artisan serve --host=127.0.0.1 --port=8000</code>.</li>
+      <li><strong>Generic:</strong> package.json <code>dev</code>/<code>start</code>/<code>preview</code> script plan (<code>npm run …</code>), routes from config.</li>
+      <li><strong>Confirm-before-start:</strong> a plan is never auto-run. Without <code>--start</code>, a non-answering local app fails with the plan printed (exit 2, nothing checked — not clean). With <code>--start</code>, ShotVerdict starts it, waits, checks, then stops it. Config equivalents: <code>"framework"</code>, <code>"start": {"command": "…", "waitUrl": "…"}</code>, <code>"wait": {"url": "…"}</code>.</li>
+      <li><strong>Authenticated checks:</strong> <code>"auth": {"storageState": "shotverdict-auth.json"}</code> or <code>--storage-state</code> loads a Playwright storageState into every context. Contents never enter evidence (only <code>auth: {storageState: true}</code>); treat the file as a secret.</li>
+      <li><strong>Workers:</strong> <code>--workers &lt;n&gt;</code> (1–16) checks routes concurrently; renders within a route stay sequential and output order is unchanged.</li>
+    </ul>
+    <h3>Evidence contract, redaction, timing</h3>
+    <p><code>evidence.json</code> carries <strong><code>schemaVersion: "1.0"</code></strong>, described by <code>shotverdict.evidence.schema.json</code> (shipped in the npm package). Within 1.x fields are only added; consumers check <code>schemaVersion</code> and ignore unknown fields. <code>validateEvidence()</code> checks a document against the contract.</p>
+    <p><strong>Secret redaction:</strong> terminal, report, evidence, SARIF, baseline and MCP results replace URL userinfo and sensitive query parameters (<code>token</code>, <code>api_key</code>, <code>secret</code>, <code>password</code>, <code>signature</code>, <code>session</code>…) with <code>***</code>. Secrets in URL <em>path</em> segments cannot be recognised generically — do not put secrets in paths.</p>
+    <p><strong>Timing summary:</strong> total wall-clock, per-render average/slowest, per-route totals and worker count in terminal, report and evidence (<code>timing</code>); each render carries <code>durationMs</code>.</p>
   </section>
 
   <section id="plugins-vite">
@@ -1284,6 +1322,10 @@ npx shotverdict check http://localhost:3000</code></pre>
   </section>
 
   <section id="mm-problem">
+    <div class="callout callout-tip">
+      <p class="callout-label">v1.7.0 အသစ်များ</p>
+      <p><a href="#mm-framework"><strong>Framework adapter များ</strong></a> (Laravel — <code>artisan</code>/<code>composer.json</code> ကို ရှာဖွေပြီး <code>routes/web.php</code> ကနေ လုံခြုံသော GET route များကို ရှာပေးပါတယ်၊ start plan ကို အတည်ပြုမှသာ run ပြီး အလိုအလျောက် ဘယ်တော့မှ မ run ပါ၊ generic — package.json script များ)၊ <strong>evidence <code>schemaVersion: "1.0"</code> contract</strong> (schema file ပါဝင်)၊ output တိုင်းမှာ <strong>secret URL redaction</strong>၊ <strong>timing summary</strong>၊ <code>--workers</code> / <code>--route</code>၊ <code>auth.storageState</code> ဖြင့် login ဝင်ထားသော စစ်ဆေးမှုများ၊ scenario <code>waitForSelector</code>/<code>waitForText</code>/<code>pressKey</code>/<code>assertVisible</code> action များနှင့် VS Code extension <strong>0.1.1</strong> (local binary ကို ဦးစားပေး၊ pinned npx၊ status bar၊ workspace-trust အတည်ပြုချက်) ပါဝင်လာပါတယ်။</p>
+    </div>
     <div class="callout callout-tip">
       <p class="callout-label">v1.6.0 အသစ်များ</p>
       <p><a href="#mm-plugins-vite"><strong>Custom-check plugin API</strong></a> (JavaScript config၊ JS API ဒါမှမဟုတ် Vite plugin ထဲမှာ <code>plugins: [{ name, check }]</code> — တွေ့ရှိချက်တွေက severity override၊ ignore rule၊ baseline၊ SARIF နဲ့ report ထဲကို စီးဝင်ပါတယ်၊ plugin က error တက်ရင် render ကို INCOMPLETE လို့ အမှတ်အသားပြုပြီး သန့်ရှင်းတယ်လို့ ဘယ်တော့မှ မပြောပါ)၊ <a href="#mm-plugins-vite"><strong>Vite plugin</strong></a> (<code>shotverdict/vite</code> — <code>vite build</code> ပြီးရင် production build ကို Vite preview နဲ့ စစ်ဆေးပြီး တွေ့ရှိချက်ရှိရင် build ကို fail လုပ်ပါတယ်) နှင့် Marketplace ပေါ်က <strong>VS Code extension</strong> (<a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">ArkarYan.shotverdict</a> — Run on URL၊ <code>evidence.json</code> ကနေ findings tree၊ Open Report) ပါဝင်လာပါတယ်။ Built-in စစ်ဆေးမှု စုစုပေါင်း ၂၇ မျိုး၊ အဲဒါအပြင် ကိုယ်ပိုင် စစ်ဆေးမှုတွေပါ ထည့်နိုင်ပါတယ်။</p>
@@ -1663,7 +1705,8 @@ shotverdict mcp                                            # MCP server (stdio)<
         <tr><td><code>shotverdict check &lt;url&gt; [options]</code></td><td>URL တစ်ခုကို စစ်ပါ (ဒါမှမဟုတ် ၎င်းကို အခြေခံဖြေရှင်းထားသော config route များ)</td></tr>
         <tr><td><code>shotverdict check [options]</code></td><td><code>shotverdict.config.json</code> က URL/route များကို စစ်ပါ</td></tr>
         <tr><td><code>shotverdict flutter &lt;dir&gt; [options]</code></td><td>Directory ထဲက Flutter golden PNG + semantics export များကို စစ်ပါ (browser မလို)။ <a href="#flutter">Flutter</a> ကို ကြည့်ပါ</td></tr>
-        <tr><td><code>shotverdict doctor [--config &lt;path&gt;]</code></td><td>Node/Playwright ဗားရှင်းများနှင့် browser engine များ (chromium, firefox, webkit) ဘယ်ဟာတွေ install လုပ်ထားပြီး တကယ် launch ဖြစ်သလဲ၊ မဖြစ်တာအတွက် အတိအကျ install command နဲ့တကွ အစီရင်ခံပါ</td></tr>
+        <tr><td><code>shotverdict routes [--framework &lt;name&gt;] [--json]</code></td><td>List routes discovered from the project (Laravel: safe GET routes from <code>routes/web.php</code>, skipped ones with reasons). Read-only — nothing started or fetched. See <a href="#framework">Framework</a></td></tr>
+        <tr><td><code>shotverdict doctor [--config &lt;path&gt;] [--framework &lt;name&gt;]</code></td><td>Node/Playwright ဗားရှင်းများနှင့် browser engine များ (chromium, firefox, webkit) ဘယ်ဟာတွေ install လုပ်ထားပြီး တကယ် launch ဖြစ်သလဲ၊ မဖြစ်တာအတွက် အတိအကျ install command နဲ့တကွ အစီရင်ခံပါ</td></tr>
         <tr><td><code>shotverdict mcp [--config &lt;path&gt;]</code></td><td>Coding agent များအတွက် <a href="#mcp">MCP server</a> (tool များ — <code>shotverdict_check</code>, <code>shotverdict_doctor</code>)</td></tr>
         <tr><td><code>shotverdict --help</code></td><td>အကူအညီ ပြပါ (<code>-h</code>, <code>help</code>, <code>check --help</code> လည်း ရပါတယ်)</td></tr>
         <tr><td><code>shotverdict --version</code></td><td>ဗားရှင်း ပြပါ (<code>-v</code>, <code>version</code> လည်း ရပါတယ်)</td></tr>
@@ -2019,7 +2062,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.6.0
+      - uses: hidecard/shotverdict@v1.7.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # တွေ့ရှိချက်အသစ်တွေပဲ fail
@@ -2035,7 +2078,7 @@ jobs:
     <p><strong>အယူအဆ —</strong> ShotVerdict တွေ့ရှိချက်တွေကို GitHub code scanning ဆီ ပို့ပါ။ ဒါဆို သင့် တခြား scanning ရလဒ်တွေနဲ့အတူ Security tab မှာ ပေါ်လာပါမယ်။</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>ဒါက <strong>SARIF 2.1.0</strong> ကို ရေးပါတယ် — စစ်ဆေးမှုအမျိုးအစားတိုင်းအတွက် rule တစ်ခု၊ တွေ့ရှိချက်တိုင်းအတွက် ရလဒ်တစ်ခု၊ viewport/theme/selector/တိုင်းတာထားသော တန်ဖိုးများ <code>properties</code> ထဲမှာ၊ ထပ်နေတာတွေ ဖယ်ဖို့ တည်ငြိမ်တဲ့ fingerprint နဲ့အတူပါ။ Baseline ထဲက တွေ့ရှိချက်တွေကို ချန်မထားဘဲ suppressed အဖြစ် ထည့်ထားပါတယ်။ GitHub Actions မှာ ဒီလို upload လုပ်ပါ —</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.6.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v1.7.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -2111,7 +2154,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v1.6.0
+      - uses: hidecard/shotverdict@v1.7.0
         with:
           url: http://localhost:3000
           expand: '40'        # ရွေးချယ်နိုင် — စာ 40% ပိုရှည်တာကိုပါ စစ်ပါ
@@ -2154,6 +2197,27 @@ jobs:
         <tr><td><code>warnings</code></td><td>Warning အဆင့် တွေ့ရှိချက်များ (<code>baseline</code> သတ်မှတ်ထားရင် အသစ်တွေပဲ)</td></tr>
       </tbody>
     </table></div>
+  </section>
+
+  <section id="mm-framework" lang="my">
+    <h2>Framework adapter များ၊ evidence contract နှင့် timing</h2>
+    <p><strong>Framework adapter</strong> က သင့် project ကို ရှာဖွေသိရှိပြီး start command ကို <em>plan</em> အဖြစ် သိထားကာ source ကနေ route များကို လုံခြုံစွာ ရှာပေးပါတယ်။</p>
+    <pre data-lang="bash"><code>shotverdict routes --framework laravel     # ရှာတွေ့သော route များ (read-only)
+shotverdict check --framework laravel      # လုံခြုံသော route များ စစ်ဆေး (app run နေရမည်)
+shotverdict check --framework laravel --start   # အတည်ပြု၍ start, wait, check, stop
+shotverdict init --framework laravel       # လုံခြုံသော route များဖြင့် config ဆောက်
+shotverdict doctor --framework laravel     # detection, PHP, route, plan</code></pre>
+    <ul>
+      <li><strong>Laravel:</strong> <code>artisan</code> file နှင့် <code>laravel/framework</code> လိုအပ်သော <code>composer.json</code> ကနေ သိရှိပါတယ်။ Route များကို <code>routes/web.php</code> source ကနေသာ ဖတ်ပြီး PHP ကို မ run ပါ။ လိုအပ်သော <code>{parameter}</code>၊ <code>auth</code> middleware၊ သို့မဟုတ် <code>logout</code>/<code>delete</code> လို အန္တရာယ်ရှိသော အပိုင်းပါသော route များကို အကြောင်းပြချက်နှင့်တကွ ကျော်သွားပြီး အလိုအလျောက် ဘယ်တော့မှ မစစ်ပါ။ Plan က <code>php artisan serve --host=127.0.0.1 --port=8000</code> ဖြစ်ပါတယ်။</li>
+      <li><strong>Generic:</strong> package.json <code>dev</code>/<code>start</code>/<code>preview</code> script plan ဖြစ်ပြီး route များက config ကနေ လာပါတယ်။</li>
+      <li><strong>Confirm-before-start:</strong> plan ကို အလိုအလျောက် ဘယ်တော့မှ မ run ပါ။ <code>--start</code> မပါဘဲ app က မဖြေရင် plan ကို ပြပြီး exit 2 ဖြင့် ရပ်ပါတယ် (ဘာမှ မစစ်ရသေးပါ — သန့်ရှင်းသည်ဟု မဆိုပါ)။ <code>--start</code> ပါရင် app ကို စတင်ပြီး စောင့်ကာ စစ်ဆေးပြီးနောက် ရပ်ပေးပါတယ်။</li>
+      <li><strong>Login ဝင်ထားသော စစ်ဆေးမှု:</strong> <code>"auth": {"storageState": "shotverdict-auth.json"}</code> သို့မဟုတ် <code>--storage-state</code> က Playwright storageState ကို context တိုင်းထဲ ထည့်ပေးပါတယ်။ ဖိုင်အကြောင်းအရာက evidence ထဲ ဘယ်တော့မှ မဝင်ပါ — လျှို့ဝှက်ဖိုင်အဖြစ် သတ်မှတ်ပါ။</li>
+      <li><strong>Workers:</strong> <code>--workers &lt;n&gt;</code> (1–16) က route များကို တစ်ပြိုင်နက် စစ်ဆေးပါတယ်။ Route တစ်ခုအတွင်း render များက အစဉ်လိုက် ဖြစ်နေဆဲဖြစ်ပြီး output အစဉ်လည်း မပြောင်းပါ။</li>
+    </ul>
+    <h3>Evidence contract, redaction, timing</h3>
+    <p><code>evidence.json</code> တွင် <strong><code>schemaVersion: "1.0"</code></strong> ပါဝင်ပြီး <code>shotverdict.evidence.schema.json</code> က ရှင်းပြထားပါတယ်။ 1.x အတွင်း field များ ထပ်ထည့်ရုံသာ ဖြစ်ပြီး ဖျက်ခြင်း/အမျိုးအစား ပြောင်းခြင်း မရှိပါ။</p>
+    <p><strong>Secret redaction:</strong> terminal၊ report၊ evidence၊ SARIF၊ baseline နှင့် MCP ရလဒ်များတွင် URL userinfo နှင့် <code>token</code>/<code>api_key</code>/<code>secret</code>/<code>password</code> စသည့် query parameter များကို <code>***</code> ဖြင့် အစားထိုးပါတယ်။ URL <em>path</em> အပိုင်းထဲက secret ကိုတော့ ယေဘုယျ မသိနိုင်ပါ — path ထဲ secret မထည့်ပါနှင့်။</p>
+    <p><strong>Timing summary:</strong> စုစုပေါင်း အချိန်၊ render ပျမ်းမျှ/အနှေးဆုံး၊ route အလိုက် စုစုပေါင်းနှင့် worker အရေအတွက်ကို terminal၊ report နှင့် evidence (<code>timing</code>) တွင် ပြပါတယ်။</p>
   </section>
 
   <section id="mm-plugins-vite">
@@ -2333,7 +2397,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
 
 <footer>
   <div class="footer-inner" data-lang-panel="en">
-    <p><strong>ShotVerdict v1.6.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v1.7.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
@@ -2343,7 +2407,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
     </nav>
   </div>
   <div class="footer-inner" data-lang-panel="mm" lang="my" hidden>
-    <p><strong>ShotVerdict v1.6.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <p><strong>ShotVerdict v1.7.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
     <nav class="footer-links" aria-label="အောက်ခြေ">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

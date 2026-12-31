@@ -21,6 +21,25 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v1.7.0:** **framework adapters** — `--framework laravel`
+detects `artisan`/`composer.json`, discovers **safe GET routes from
+`routes/web.php`** (parameter/auth/destructive routes skipped with
+reasons), and knows the `php artisan serve` start plan; `--framework
+generic` reads package.json dev/start scripts. A start plan is
+**never auto-run**: it executes only with the explicit `--start`
+confirm flag (then ShotVerdict waits, checks, and stops the app).
+Plus: **evidence `schemaVersion: "1.0"` contract**
+(`shotverdict.evidence.schema.json`, `validateEvidence()`),
+**secret URL redaction** in every output (userinfo and
+token/secret/password query parameters become `***`), a **timing
+summary** (total, per-render average/slowest, slowest route),
+**`--workers`** route parallelism, **`--route`** flags,
+authenticated checks via Playwright **`auth.storageState`**, new
+scenario actions (`waitForSelector`, `waitForText`, `pressKey`,
+`assertVisible`), and VS Code extension **0.1.1** (local-binary
+preference, pinned npx, status bar, workspace-trust confirm). See
+[CHANGELOG.md](CHANGELOG.md).
+
 **New in v1.6.0:** a **custom-check plugin API** (`plugins: [{ name,
 check }]` in a JavaScript config, the JS API, or the Vite plugin —
 your findings flow through severity overrides, ignore rules,
@@ -127,6 +146,12 @@ shotverdict check https://example.com --security-only                           
 shotverdict check https://example.com --security-profile strict                   # relaxed|balanced|strict|owasp-baseline
 shotverdict check https://staging.example.com --network-policy public-only        # SSRF guard: refuse private targets
 shotverdict init http://localhost:3000                                            # scaffold config + workflow + .gitignore
+shotverdict check http://localhost:3000 --workers 4 --route /pricing               # routes in parallel + extra route
+shotverdict routes --framework laravel                                             # discovered safe GET routes (read-only)
+shotverdict check --framework laravel                                              # check discovered routes (app must be running)
+shotverdict check --framework laravel --start                                      # confirm: start app, wait, check, stop it
+shotverdict init --framework laravel                                               # scaffold config seeded with safe routes
+shotverdict doctor --framework laravel                                             # engines + framework detection/plan
 shotverdict doctor                                                                 # which engines are installed and launch?
 shotverdict mcp                                            # MCP server (stdio) for coding agents
 ```
@@ -142,7 +167,7 @@ Outputs, written to `shotverdict-report/` by default:
 |------|------------|
 | terminal summary | Counts by severity/check, first findings, PASS/FAIL |
 | `report.html` | Contact sheet: every finding with its annotated crop, measured values, fix hint |
-| `evidence.json` | Machine-readable findings for agents and CI tooling |
+| `evidence.json` | Machine-readable findings for agents and CI (`schemaVersion: "1.0"` contract, secret-redacted, timing summary) |
 | `screenshots/*.png` | Annotated crops (red/amber box + label around the element) |
 
 ### Example output
@@ -615,7 +640,7 @@ recorded in the terminal summary, `report.html` and `evidence.json`
 (`"browser"`). One run uses one engine — run it once per engine in CI
 (a matrix job per engine works well) to compare rendering.
 
-## Interactive scenarios (click / hover / fill)
+## Interactive scenarios (click / hover / fill / wait / assert)
 
 Load-time checks cannot see an open menu, a hover card, or a filled
 form. Config `scenarios` (or MCP `scenarios`) adds **extra labelled
@@ -633,7 +658,14 @@ actions applied after load, before checks:
 ```
 
 - Action types: `click`, `hover`, `fill` (fill requires a string
-  `value`). Selectors are Playwright locators; the first match is used.
+  `value`), `waitForSelector` (selector becomes visible),
+  `waitForText` (`text` becomes visible, optional `selector` scope),
+  `pressKey` (`key` in Playwright syntax — `Enter`, `Escape`, `Tab`,
+  `Control+k` — optionally on a `selector`), and `assertVisible`
+  (`selector` and/or `text` must be visible, else the render is
+  INCOMPLETE). Every action takes an optional `timeoutMs`
+  (100–30000, default 5000). Selectors are Playwright locators; the
+  first match is used.
   Caps: 20 scenarios, 20 actions each; names must be unique (they
   label renders/findings and are part of the baseline fingerprint).
 - `routes` limits a scenario (substring/glob matched against the route
@@ -651,6 +683,83 @@ actions applied after load, before checks:
   are not duplicated per scenario.
 - Fixture: `fixtures/interactive-scenario.html` (clean base; click
   reveals a tiny tap target, hover reveals overflowing text).
+
+## Framework adapters, start/wait, auth, workers
+
+A **framework adapter** knows how to detect a project, what its
+start command would be (a *plan*), and which routes can be
+discovered safely from source:
+
+```bash
+shotverdict routes --framework laravel     # list discovered routes (read-only)
+shotverdict check --framework laravel      # check safe routes; app must be running
+shotverdict check --framework laravel --start   # confirm start -> wait -> check -> stop
+shotverdict init --framework laravel       # config seeded with safe routes
+shotverdict doctor --framework laravel     # detection, PHP, routes, plan
+```
+
+- **Laravel** (`--framework laravel`, config `"framework":
+  "laravel"`): detected from the `artisan` file + `composer.json`
+  requiring `laravel/framework`. Routes are parsed from
+  `routes/web.php` **source only** — no PHP is executed for
+  discovery. `Route::get`/`Route::view` routes are *safe* unless
+  they have required `{parameters}`, `auth` middleware, or a
+  destructive-looking segment (`logout`, `delete`, `destroy`, …);
+  skipped routes are listed with reasons by `shotverdict routes`
+  and never auto-checked. Optional parameters (`{slug?}`) check
+  the bare path. Start plan: `php artisan serve
+  --host=127.0.0.1 --port=8000`.
+- **Generic** (`--framework generic`): detected from package.json
+  `dev`/`start`/`preview` scripts (plan: `npm run <script>`, port
+  from the script or the tool default — Vite 5173, Next 3000…);
+  routes come from the config.
+- **Confirm-before-start:** a start plan is data, never auto-run.
+  Without `--start`, a local app that does not answer fails with
+  the plan printed (exit 2, nothing checked — not clean). With
+  `--start`, ShotVerdict runs the plan (or config
+  `start.command` / `--start-command`), polls the wait URL,
+  checks, then stops the process group.
+- **Generic start/wait config:** `"start": { "command": "npm run
+  dev", "waitUrl": "http://localhost:3000", "timeoutMs": 60000 }`
+  (shell string or argv array; still needs `--start`) and
+  `"wait": { "url": "...", "timeoutMs": 60000 }` /
+  `--wait-url` to poll an already-running app before checking.
+- **Authenticated checks:** `"auth": { "storageState":
+  "shotverdict-auth.json" }` or `--storage-state <path>` loads a
+  Playwright storageState (cookies/localStorage from a logged-in
+  session) into every browser context. The file contents never
+  enter evidence/report — evidence records only
+  `auth: { storageState: true }`. Treat the file as a secret; do
+  not commit it.
+- **Workers:** `--workers <n>` / config `"workers"` (1–16) checks
+  routes concurrently. Renders within a route stay sequential, so
+  security/network capture stays once-per-route and output order
+  is identical at any worker count.
+- **`--route <path>`** (repeatable) adds routes on top of config
+  routes / framework discovery; **`--no-screenshots`** skips crops
+  (config `"screenshots": false`; `--screenshots` re-enables).
+
+### Evidence contract, redaction, timing
+
+`evidence.json` carries **`schemaVersion: "1.0"`**, described by
+[`shotverdict.evidence.schema.json`](shotverdict.evidence.schema.json)
+(shipped in the npm package). Within 1.x, fields are only added —
+never removed or re-typed; consumers check `schemaVersion` and
+ignore unknown fields. `validateEvidence(doc)` (JS API) checks a
+document against the contract.
+
+**Secret redaction:** every output surface — terminal, report.html,
+evidence.json, SARIF, baseline, MCP results — replaces URL
+userinfo and sensitive query/fragment parameters (`token`,
+`api_key`, `secret`, `password`, `signature`, `session`, …) with
+`***`, keeping parameter names so URLs stay readable. A secret in
+a URL *path* segment cannot be recognised generically — do not
+put secrets in paths.
+
+**Timing summary:** terminal, report and evidence
+(`timing` + `summary.timing`) report total wall-clock, per-render
+average/slowest, per-route totals and the worker count; each
+render carries `durationMs`.
 
 ## Storybook mode
 
@@ -1047,7 +1156,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.6.0
+      - uses: hidecard/shotverdict@v1.7.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1088,7 +1197,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v1.6.0
+      - uses: hidecard/shotverdict@v1.7.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1117,7 +1226,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v1.6.0
+      - uses: hidecard/shotverdict@v1.7.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1193,6 +1302,12 @@ config wins when both exist):
   "scenarios": [{ "name": "menu open", "routes": ["/"], "actions": [{ "type": "click", "selector": "#menu-button" }] }],
   "stressScripts": false,
   "reducedMotion": false,
+  "framework": "laravel",
+  "start": { "command": "php artisan serve --host=127.0.0.1 --port=8000", "waitUrl": "http://127.0.0.1:8000", "timeoutMs": 60000 },
+  "wait": { "url": "http://127.0.0.1:8000", "timeoutMs": 60000 },
+  "auth": { "storageState": "shotverdict-auth.json" },
+  "workers": 2,
+  "screenshots": true,
   "outputDir": "shotverdict-report"
 }
 ```
@@ -1217,7 +1332,10 @@ config wins when both exist):
 - `security.profile` / `security.sensitiveRoutes`, `securityOnly`,
   `network` (SSRF guard) and `ignore` (per-finding, reason required)
   are documented under Security checks.
-- `scenarios` adds interactive click/hover/fill renders,
+- `framework` / `start` / `wait` / `auth` / `workers` /
+  `screenshots` are documented under Framework adapters above
+  (`start` runs only with the explicit `--start` confirm flag).
+- `scenarios` adds interactive click/hover/fill/wait/assert renders,
   `stressScripts` adds Arabic-RTL/Devanagari renders and
   `reducedMotion` adds prefers-reduced-motion renders (see above).
   `shotverdict init` scaffolds
@@ -1409,9 +1527,17 @@ on URL**, a Findings tree grouped by route from `evidence.json`
 (auto-refreshing when the file changes, INCOMPLETE renders first),
 finding details with measured values and suggested fixes, and
 **Open Report** for the annotated `report.html`. It shells out to
-the CLI (`npx shotverdict` by default; command/args/output dir are
-settings), so config files, scenarios and custom-check plugins in
-your workspace apply exactly as on the command line.
+the CLI — preferring the workspace-local
+`node_modules/.bin/shotverdict`, else **pinned** `npx
+shotverdict@1.7.0` (never `@latest`; `shotverdict.command` /
+`cliVersion` / `preferLocalBinary` settings) — so config files,
+scenarios and custom-check plugins in your workspace apply exactly
+as on the command line. A **status bar** item shows PASS / error
+count / INCOMPLETE (click opens Findings), secret URL parameters
+are redacted in every surface and stored state, and in
+**Restricted Mode** (untrusted workspace) Run on URL asks for
+explicit confirmation before executing workspace code (as does
+`--start` in `extraArgs`).
 
 ## Honest limits
 
@@ -1446,8 +1572,10 @@ your workspace apply exactly as on the command line.
   network sandbox.
 - **State is load-time plus configured scenarios.** Menus, modals, hover
   and filled states are exercised only when a config `scenarios` entry
-  drives them (click/hover/fill, first selector match, 5s per action);
-  drag, keyboard sequences and auth flows are not covered. Otherwise
+  drives them (click/hover/fill/waitForSelector/waitForText/pressKey/
+  assertVisible, first selector match, 5s per action by default);
+  drag and multi-step auth flows are not covered (use
+  `auth.storageState` for a logged-in session). Otherwise
   the page is auto-scrolled once to trigger lazy loading, then checked
   at the top.
 - **Auto-fix suggestions are starting points.** The selector is the
@@ -1530,6 +1658,15 @@ your workspace apply exactly as on the command line.
 
 ## Roadmap
 
+- **V1.7** ✅ — Framework adapters (generic + Laravel: artisan/composer
+  detection, safe GET route discovery from `routes/web.php`,
+  confirm-before-start plans, `routes`/`init`/`doctor --framework`),
+  evidence `schemaVersion: "1.0"` contract + schema file, secret URL
+  redaction in every output, timing summary, `--workers` /
+  `--route` / `--no-screenshots`, generic start/wait config,
+  `auth.storageState`, scenario wait/assert actions, VS Code 0.1.1
+  (local-binary preference, pinned npx, status bar, workspace-trust
+  confirm).
 - **V1.6** ✅ —
   custom-check plugin API (`plugins: [{ name, check }]` in a
   JavaScript config / JS API / Vite options; findings flow through

@@ -7,6 +7,16 @@
         "$schema": {
             "type": "string"
         },
+        "auth": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Authenticated checks via Playwright storageState. Contents never enter evidence/report; treat the file as a secret.",
+            "properties": {
+                "storageState": {
+                    "type": "string"
+                }
+            }
+        },
         "baseUrl": {
             "description": "Base URL relative routes resolve against.",
             "format": "uri",
@@ -38,6 +48,13 @@
             "maximum": 300,
             "minimum": 100,
             "type": "number"
+        },
+        "framework": {
+            "enum": [
+                "generic",
+                "laravel"
+            ],
+            "description": "Framework adapter: laravel detects artisan/composer and discovers safe GET routes from routes/web.php; generic reads package.json dev/start scripts. Start plans never auto-run (explicit --start confirm flag)."
         },
         "ignore": {
             "description": "Per-finding ignore rules. reason is required \u2014 a rule without one is a config error.",
@@ -119,34 +136,6 @@
         "outputDir": {
             "type": "string"
         },
-        "proxy": {
-            "anyOf": [
-                {
-                    "type": "string"
-                },
-                {
-                    "properties": {
-                        "bypass": {
-                            "type": "string"
-                        },
-                        "password": {
-                            "type": "string"
-                        },
-                        "server": {
-                            "type": "string"
-                        },
-                        "username": {
-                            "type": "string"
-                        }
-                    },
-                    "required": [
-                        "server"
-                    ],
-                    "type": "object"
-                }
-            ],
-            "description": "Browser proxy URL or { server, username, password, bypass }."
-        },
         "plugins": {
             "description": "Custom-check plugins [{ name, label?, description?, severity?, check(ctx) }]. Plugins are functions: this key only works in a JavaScript config (shotverdict.config.cjs/.js) or the JS API, never in JSON \u2014 a JSON config carrying it is a config error explaining that. The plugin name becomes the check id.",
             "type": "array",
@@ -179,6 +168,34 @@
                 }
             }
         },
+        "proxy": {
+            "anyOf": [
+                {
+                    "type": "string"
+                },
+                {
+                    "properties": {
+                        "bypass": {
+                            "type": "string"
+                        },
+                        "password": {
+                            "type": "string"
+                        },
+                        "server": {
+                            "type": "string"
+                        },
+                        "username": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "server"
+                    ],
+                    "type": "object"
+                }
+            ],
+            "description": "Browser proxy URL or { server, username, password, bypass }."
+        },
         "reducedMotion": {
             "default": false,
             "description": "Also render with prefers-reduced-motion: reduce emulated before navigation and flag animations, transitions and smooth scrolling that still run (reduced-motion check, warn).",
@@ -195,7 +212,7 @@
             "type": "string"
         },
         "scenarios": {
-            "description": "Interactive-state scenarios: extra labelled renders per route/story with click/hover/fill actions applied before checks. A failed action marks that render INCOMPLETE. routes limits a scenario (substring/glob vs route URL or story name).",
+            "description": "Interactive-state scenarios: extra labelled renders per route/story with click/hover/fill/waitForSelector/waitForText/pressKey/assertVisible actions applied before checks. A failed action marks that render INCOMPLETE. routes limits a scenario (substring/glob vs route URL or story name).",
             "type": "array",
             "maxItems": 20,
             "items": {
@@ -225,30 +242,52 @@
                             "type": "object",
                             "additionalProperties": false,
                             "required": [
-                                "type",
-                                "selector"
+                                "type"
                             ],
                             "properties": {
                                 "type": {
                                     "enum": [
                                         "click",
                                         "hover",
-                                        "fill"
+                                        "fill",
+                                        "waitForSelector",
+                                        "waitForText",
+                                        "pressKey",
+                                        "assertVisible"
                                     ]
                                 },
                                 "selector": {
                                     "type": "string",
-                                    "minLength": 1
+                                    "minLength": 1,
+                                    "description": "CSS selector. Required for click/hover/fill/waitForSelector; optional scope for waitForText/pressKey/assertVisible."
                                 },
                                 "value": {
                                     "type": "string",
                                     "description": "Text to type; required for fill."
+                                },
+                                "text": {
+                                    "type": "string",
+                                    "description": "Visible text; required for waitForText, alternative for assertVisible."
+                                },
+                                "key": {
+                                    "type": "string",
+                                    "description": "Playwright key (Enter, Escape, Tab, Control+k); required for pressKey."
+                                },
+                                "timeoutMs": {
+                                    "type": "number",
+                                    "minimum": 100,
+                                    "maximum": 30000
                                 }
                             }
                         }
                     }
                 }
             }
+        },
+        "screenshots": {
+            "type": "boolean",
+            "default": true,
+            "description": "Annotated screenshot crops; false = --no-screenshots."
         },
         "security": {
             "additionalProperties": false,
@@ -322,6 +361,46 @@
             },
             "type": "object"
         },
+        "start": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "command"
+            ],
+            "description": "Start plan. Runs ONLY with the explicit --start confirm flag; otherwise printed, never executed.",
+            "properties": {
+                "command": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "minItems": 1
+                        }
+                    ]
+                },
+                "cwd": {
+                    "type": "string"
+                },
+                "waitUrl": {
+                    "type": "string"
+                },
+                "timeoutMs": {
+                    "type": "number",
+                    "minimum": 100
+                },
+                "env": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "storybook": {
             "format": "uri",
             "type": "string"
@@ -363,6 +442,31 @@
                 "type": "object"
             },
             "type": "array"
+        },
+        "wait": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Poll url until the already-running app answers before checking.",
+            "properties": {
+                "url": {
+                    "type": "string"
+                },
+                "timeoutMs": {
+                    "type": "number",
+                    "minimum": 100
+                },
+                "intervalMs": {
+                    "type": "number",
+                    "minimum": 100
+                }
+            }
+        },
+        "workers": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16,
+            "default": 1,
+            "description": "Routes checked concurrently. Renders within a route stay sequential."
         },
         "writeBaseline": {
             "type": "string"

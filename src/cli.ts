@@ -2,7 +2,10 @@
 import * as path from 'path';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
 import { applyBaseline, loadBaselineFile, writeBaselineFile } from './baseline';
-import { loadConfigFile, parseBrowserEngine, parseExpandPercent, parseFontScale, parseFailOn, parseMaxStories, parseNetworkPolicyName, parseReducedMotion, parseSecurityProfile, parseViewportFlag, resolveOptions } from './config';
+import { loadConfigFile, parseBrowserEngine, parseExpandPercent, parseFontScale, parseFailOn, parseMaxStories, parseNetworkPolicyName, parseReducedMotion, parseSecurityProfile, parseViewportFlag, parseWorkers, resolveOptions } from './config';
+import { FRAMEWORK_ADAPTERS, detectFramework, parseFrameworkName, startApp, urlAnswers, waitForUrl } from './framework';
+import type { StartedApp } from './framework';
+import { redactText } from './redact';
 import { runInit } from './init';
 import { assertUrlAllowed } from './network';
 import { runFlutterChecks } from './flutter';
@@ -11,7 +14,7 @@ import { runChecks } from './runner';
 import { discoverStories } from './storybook';
 import { terminalSummary, writeReport } from './report';
 import { writeSarifFile } from './sarif';
-import type { BrowserEngine, CheckTarget, NetworkPolicyName, RunResult, SecurityProfile, StorybookInfo, Theme, Viewport } from './types';
+import type { BrowserEngine, CheckTarget, FrameworkInfo, FrameworkName, NetworkPolicyName, RunResult, SecurityProfile, StorybookInfo, Theme, Viewport } from './types';
 
 function help(): string {
   return `${PRODUCT_NAME} v${VERSION} — visual QA for AI-built apps.
@@ -23,11 +26,21 @@ Usage:
   ${CLI_NAME} flutter <dir> [options]  Check Flutter golden screenshots +
                                        semantics exports in a directory
                                        (no browser, no Flutter SDK needed)
-  ${CLI_NAME} doctor [--config <path>] Report Node/Playwright version and
+  ${CLI_NAME} doctor [--config <path>] [--framework <name>] [--dir <path>]
+                                       Report Node/Playwright version and
                                        which browser engines (chromium,
                                        firefox, webkit) are installed and
                                        actually launch, with install fixes
-  ${CLI_NAME} init [url] [--force]     Scaffold ${CONFIG_FILE} (with
+  ${CLI_NAME} routes [--framework <name>] [--dir <path>] [--json]
+                                       List routes discovered from the
+                                       project (Laravel: safe GET routes
+                                       from routes/web.php, with skipped
+                                       params/auth/destructive routes and
+                                       reasons; generic: config routes).
+                                       Read-only: nothing is started or
+                                       fetched
+  ${CLI_NAME} init [url] [--force] [--framework <name>]
+                                       Scaffold ${CONFIG_FILE} (with
                                        $schema, security profile,
                                        sensitive routes, network policy,
                                        ignore example), a GitHub Actions
@@ -137,18 +150,58 @@ Options:
                       passes. rAF/canvas, SMIL, animated images
                       and video are not judged. Config:
                       "reducedMotion": true
-  --no-screenshots    Skip annotated screenshot crops (faster)
+  --no-screenshots    Skip annotated screenshot crops (faster).
+                      --screenshots re-enables when config sets
+                      "screenshots": false
+  --workers <n>       Check routes concurrently (1-16, default 1;
+                      config "workers"). Renders within a route
+                      stay sequential; output order is unchanged
+  --route <path>      Add a route to check (path like /pricing or
+                      absolute URL), repeatable; combined with
+                      config routes / framework discovery
+  --framework <name>  Framework adapter: laravel (detect
+                      artisan/composer.json, discover safe GET
+                      routes from routes/web.php, start plan
+                      "php artisan serve") or generic (package.json
+                      dev/start script plan, config routes).
+                      Config: "framework": "laravel". With no URL
+                      and no config routes, discovered safe routes
+                      are checked against the plan URL
+  --start             CONFIRM starting the app with the framework /
+                      config "start.command" plan, wait for it to
+                      answer, check, then stop it. Without --start
+                      the plan is only printed — ShotVerdict never
+                      auto-runs a start command
+  --start-command <cmd>
+                      Start command for the plan (shell string).
+                      Still requires --start to actually run
+  --wait-url <url>    Poll this URL until it answers before
+                      checking (already-running app). Config:
+                      "wait": { "url": "...", "timeoutMs": 60000 }
+  --wait-timeout <ms> Wait/start timeout (default 60000)
+  --storage-state <path>
+                      Playwright storageState JSON for
+                      authenticated checks (cookies/localStorage).
+                      Config: "auth": { "storageState": "..." }.
+                      Contents never enter evidence/report; treat
+                      the file as a secret
 
 Interactive scenarios (config only): "scenarios": [{ "name": "menu
 open", "actions": [{ "type": "click", "selector": "#menu-button" },
 { "type": "hover", "selector": ".card" }, { "type": "fill",
-"selector": "#search", "value": "shoes" }], "routes": ["/"] }] adds
+"selector": "#search", "value": "shoes" },
+{ "type": "waitForSelector", "selector": "#menu" },
+{ "type": "waitForText", "text": "Welcome" },
+{ "type": "pressKey", "key": "Escape" },
+{ "type": "assertVisible", "selector": "#menu" }], "routes": ["/"] }]
+adds
 labelled renders per route/story (viewport x theme, normal text)
 with the actions applied before checks — open menus/modals, hover
 and filled states. "routes" (substring/glob vs route URL or story
 name) limits a scenario; without it, it applies everywhere and a
-missing selector marks that render INCOMPLETE (exit 2), never a
-silent base-state pass. Scenarios do not combine with
+failed action (missing selector, wait timeout, assertVisible
+false) marks that render INCOMPLETE (exit 2), never a silent
+base-state pass. Actions take optional timeoutMs (default 5000). Scenarios do not combine with
 --expand/--font-scale/--stress-scripts passes.
   --help              Show this help
 
@@ -197,10 +250,13 @@ SQL-injection or XSS execution testing. Flutter mode: tap targets,
 tappable overlap, missing labels, estimated text overflow,
 blank/near-blank goldens.
 
-Outputs: terminal summary (incl. network inventory: request counts
-by type/domain, first- vs third-party, status classes, failed
-requests, captured on the first normal render per route),
-<out>/report.html, <out>/evidence.json,
+Outputs: terminal summary (incl. timing summary — total, per-render
+average/slowest, slowest route — and network inventory: request
+counts by type/domain, first- vs third-party, status classes,
+failed requests, captured on the first normal render per route),
+<out>/report.html, <out>/evidence.json (schemaVersion "1.0"
+contract, shotverdict.evidence.schema.json; secret URL parameters
+and userinfo redacted to *** in every output),
 <out>/screenshots/*.png (annotated crops).
 
 Exit codes: 0 = no findings at/above --fail-on level, 1 = findings found,
@@ -234,8 +290,15 @@ Config (${CONFIG_FILE}):
     "scenarios": [{ "name": "menu open", "actions": [{ "type": "click", "selector": "#menu-button" }], "routes": ["/"] }],
     "stressScripts": false,
     "reducedMotion": false,
+    "framework": "laravel",
+    "start": { "command": "php artisan serve --host=127.0.0.1 --port=8000", "waitUrl": "http://127.0.0.1:8000", "timeoutMs": 60000 },
+    "wait": { "url": "http://127.0.0.1:8000", "timeoutMs": 60000 },
+    "auth": { "storageState": "shotverdict-auth.json" },
+    "workers": 2,
+    "screenshots": true,
     "outputDir": "shotverdict-report"
   }
+  ("start" runs only with the explicit --start confirm flag.)
 
 Custom checks (plugins): a JavaScript config
 (shotverdict.config.cjs, module.exports = { ... }) may also carry
@@ -275,11 +338,19 @@ interface CliArgs {
   networkPolicy?: NetworkPolicyName;
   stressScripts?: boolean;
   reducedMotion?: boolean;
-  screenshots: boolean;
+  screenshots?: boolean;
+  workers?: number;
+  routes: string[];
+  framework?: FrameworkName;
+  start?: boolean;
+  startCommand?: string;
+  waitUrl?: string;
+  waitTimeout?: number;
+  storageState?: string;
 }
 
 function parseArgs(argv: string[]): CliArgs {
-  const args: CliArgs = { viewports: [], themes: [], ignoreSelectors: [], screenshots: true };
+  const args: CliArgs = { viewports: [], themes: [], ignoreSelectors: [], routes: [] };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const next = (): string => {
@@ -353,6 +424,38 @@ function parseArgs(argv: string[]): CliArgs {
         break;
       case '--no-screenshots':
         args.screenshots = false;
+        break;
+      case '--screenshots':
+        args.screenshots = true;
+        break;
+      case '--workers':
+        args.workers = parseWorkers(next(), '--workers');
+        break;
+      case '--route':
+        args.routes.push(next());
+        break;
+      case '--framework':
+        args.framework = parseFrameworkName(next(), '--framework');
+        break;
+      case '--start':
+        args.start = true;
+        break;
+      case '--start-command':
+        args.startCommand = next();
+        break;
+      case '--wait-url':
+        args.waitUrl = next();
+        break;
+      case '--wait-timeout': {
+        const value = Number(next());
+        if (!Number.isFinite(value) || value < 100 || value > 600000) {
+          throw new Error('Invalid --wait-timeout: expected milliseconds between 100 and 600000.');
+        }
+        args.waitTimeout = Math.round(value);
+        break;
+      }
+      case '--storage-state':
+        args.storageState = next();
         break;
       default:
         if (arg.startsWith('-')) throw new Error(`Unknown option: ${arg}. Run with --help.`);
@@ -470,6 +573,9 @@ function parseFlutterArgs(argv: string[]): FlutterCliArgs {
       case '--no-screenshots':
         args.screenshots = false;
         break;
+      case '--screenshots':
+        args.screenshots = true;
+        break;
       default:
         if (arg.startsWith('-')) {
           throw new Error(
@@ -551,8 +657,13 @@ async function main(argv: string[]): Promise<number> {
   }
   if (command === 'doctor') {
     let doctorConfig: string | undefined;
+    let doctorFramework: FrameworkName | undefined;
+    let doctorDir = process.cwd();
     for (let i = 0; i < rest.length; i++) {
       if (rest[i] === '--config' && rest[i + 1]) doctorConfig = rest[++i];
+      else if (rest[i] === '--framework' && rest[i + 1]) {
+        doctorFramework = parseFrameworkName(rest[++i], '--framework');
+      } else if (rest[i] === '--dir' && rest[i + 1]) doctorDir = path.resolve(rest[++i]);
       else if (rest[i] === '--help' || rest[i] === '-h') {
         console.log(help());
         return 0;
@@ -581,13 +692,41 @@ async function main(argv: string[]): Promise<number> {
         : `  Config: none found (./${CONFIG_FILE})`
     );
     console.log(`  Proxy: ${doctor.proxy || 'none (direct)'}`);
+    // Framework doctor (v1.7.0): explicit --framework, config
+    // "framework", or auto-detection. Read-only — the start plan is
+    // printed, never run.
+    let frameworkName = doctorFramework;
+    if (!frameworkName) {
+      try {
+        frameworkName = loadConfigFile(doctorConfig, doctorDir).framework;
+      } catch {
+        /* invalid config already reported above */
+      }
+    }
+    const detection = frameworkName
+      ? FRAMEWORK_ADAPTERS[frameworkName].detect(doctorDir)
+      : detectFramework(doctorDir);
+    frameworkName = frameworkName || detection?.framework;
+    if (frameworkName) {
+      console.log(`  Framework: ${frameworkName}${detection ? ` (${detection.signals.join('; ')})` : ' (not detected in this directory)'}`);
+      for (const check of FRAMEWORK_ADAPTERS[frameworkName].doctor(doctorDir)) {
+        console.log(`    ${check.ok ? 'OK' : '!!'} ${check.label}: ${redactText(check.detail)}`);
+      }
+    } else {
+      console.log('  Framework: none detected (no Laravel artisan/composer, no package.json dev/start script). Use --framework generic|laravel to force.');
+    }
     return engines.chromium && engines.chromium.ok ? 0 : 2;
   }
   if (command === 'init') {
     let initUrl: string | undefined;
     let force = false;
-    for (const arg of rest) {
+    let initFramework: FrameworkName | undefined;
+    for (let i = 0; i < rest.length; i++) {
+      const arg = rest[i];
       if (arg === '--force') force = true;
+      else if (arg === '--framework' && rest[i + 1]) {
+        initFramework = parseFrameworkName(rest[++i], '--framework');
+      }
       else if (arg === '--help' || arg === '-h') {
         console.log(help());
         return 0;
@@ -601,16 +740,104 @@ async function main(argv: string[]): Promise<number> {
         return 2;
       }
     }
-    const result = runInit(process.cwd(), { url: initUrl, force });
+    const result = runInit(process.cwd(), { url: initUrl, force, framework: initFramework });
     for (const file of result.written) console.log(`Wrote ${file}`);
     for (const file of result.skipped) {
       console.log(`Kept existing ${file} (use --force to overwrite)`);
     }
+    if (initFramework) {
+      const adapter = FRAMEWORK_ADAPTERS[initFramework];
+      const plan = adapter.startPlan(process.cwd(), initUrl ? { url: initUrl } : {});
+      const discovery = adapter.discoverRoutes(process.cwd());
+      const safe = discovery.routes.filter((r) => r.safe);
+      console.log(
+        `Framework ${initFramework}: start plan "${plan.displayCommand}" -> ${plan.url} ` +
+          `(runs only with ${CLI_NAME} check --start); ${safe.length} safe discovered route(s) seeded into config` +
+          (discovery.routes.length > safe.length
+            ? `, ${discovery.routes.length - safe.length} skipped (see ${CLI_NAME} routes --framework ${initFramework})`
+            : '') +
+          '.'
+      );
+    }
     console.log(
-      `Next: start your app, then run: ${CLI_NAME} check` +
-        (initUrl ? ` ${initUrl}` : '') +
+      `Next: start your app (or confirm with --start), then run: ${CLI_NAME} check` +
+        (initFramework ? ` --framework ${initFramework}` : initUrl ? ` ${redactText(initUrl)}` : '') +
         `  (config: ${CONFIG_FILE})`
     );
+    return 0;
+  }
+  if (command === 'routes') {
+    let routesFramework: FrameworkName | undefined;
+    let routesDir = process.cwd();
+    let routesJson = false;
+    for (let i = 0; i < rest.length; i++) {
+      if (rest[i] === '--framework' && rest[i + 1]) {
+        routesFramework = parseFrameworkName(rest[++i], '--framework');
+      } else if (rest[i] === '--dir' && rest[i + 1]) routesDir = path.resolve(rest[++i]);
+      else if (rest[i] === '--json') routesJson = true;
+      else if (rest[i] === '--help' || rest[i] === '-h') {
+        console.log(help());
+        return 0;
+      } else {
+        console.error(`Unknown option for routes: ${rest[i]}\n\n${help()}`);
+        return 2;
+      }
+    }
+    const detection = routesFramework
+      ? FRAMEWORK_ADAPTERS[routesFramework].detect(routesDir)
+      : detectFramework(routesDir);
+    const frameworkName = routesFramework || detection?.framework;
+    if (!frameworkName) {
+      console.error(
+        'No framework detected in this directory (no Laravel artisan/composer, no package.json dev/start script). ' +
+          'Pass --framework laravel|generic (and --dir <path> for another project).'
+      );
+      return 2;
+    }
+    const adapter = FRAMEWORK_ADAPTERS[frameworkName];
+    const discovery = adapter.discoverRoutes(routesDir);
+    const plan = adapter.startPlan(routesDir);
+    if (routesJson) {
+      console.log(
+        JSON.stringify(
+          {
+            framework: frameworkName,
+            detected: Boolean(detection),
+            signals: detection?.signals || [],
+            startPlan: {
+              command: plan.command,
+              displayCommand: plan.displayCommand,
+              url: plan.url,
+              requiresConfirmation: true,
+            },
+            routes: discovery.routes,
+            notes: discovery.notes,
+          },
+          null,
+          2
+        )
+      );
+      return 0;
+    }
+    console.log(
+      `${PRODUCT_NAME} routes — framework ${frameworkName}` +
+        (detection ? ` (${detection.signals.join('; ')})` : ' (forced, not detected)') +
+        ` in ${routesDir}`
+    );
+    console.log(`Start plan (not run; confirm with check --start): ${plan.displayCommand} -> ${plan.url}`);
+    const safe = discovery.routes.filter((r) => r.safe);
+    const skipped = discovery.routes.filter((r) => !r.safe);
+    console.log(`Safe GET routes (${safe.length}):`);
+    for (const route of safe) {
+      console.log(`  GET ${route.path}${route.name ? `  (${route.name})` : ''}  [${route.source}]`);
+    }
+    if (skipped.length) {
+      console.log(`Skipped (${skipped.length}) — not auto-checked:`);
+      for (const route of skipped) {
+        console.log(`  GET ${route.path}${route.name ? `  (${route.name})` : ''} — ${route.reason || 'unsafe'}`);
+      }
+    }
+    for (const note of discovery.notes) console.log(`Note: ${note}`);
     return 0;
   }
   if (command === 'flutter') {
@@ -633,6 +860,48 @@ async function main(argv: string[]): Promise<number> {
     );
   }
   const config = loadConfigFile(args.configPath);
+
+  // ---- Framework adapter (v1.7.0) ----
+  // Explicit --framework wins, then config "framework". The adapter
+  // supplies the start plan + discovered safe routes; the plan is
+  // NEVER auto-run — only the explicit --start flag confirms it.
+  const frameworkName: FrameworkName | undefined =
+    args.framework || (config.framework ? parseFrameworkName(config.framework, '"framework" in config') : undefined);
+  let frameworkInfo: FrameworkInfo | undefined;
+  let startPlan: ReturnType<(typeof FRAMEWORK_ADAPTERS)[FrameworkName]['startPlan']> | undefined;
+  if (frameworkName && !args.storybook && !config.storybook) {
+    const adapter = FRAMEWORK_ADAPTERS[frameworkName];
+    const detection = adapter.detect(process.cwd());
+    startPlan = adapter.startPlan(process.cwd(), {
+      url: args.url || config.baseUrl,
+    });
+    const discovery = adapter.discoverRoutes(process.cwd());
+    const safeRoutes = discovery.routes.filter((r) => r.safe);
+    frameworkInfo = {
+      name: frameworkName,
+      signals: detection?.signals || [`--framework ${frameworkName} (not auto-detected)`],
+      discoveredRoutes: safeRoutes.length,
+      skippedRoutes: discovery.routes.length - safeRoutes.length,
+    };
+    if (!config.baseUrl && !args.url) config.baseUrl = startPlan.url;
+    if ((!config.routes || config.routes.length === 0) && args.routes.length === 0 && safeRoutes.length > 0) {
+      config.routes = safeRoutes.map((r) => r.path);
+      console.log(
+        `Framework ${frameworkName}: checking ${safeRoutes.length} discovered safe GET route(s) at ${redactText(config.baseUrl || '')}` +
+          (frameworkInfo.skippedRoutes
+            ? ` (${frameworkInfo.skippedRoutes} skipped: params/auth/destructive — see ${CLI_NAME} routes --framework ${frameworkName})`
+            : '') +
+          '.'
+      );
+    }
+    for (const note of discovery.notes) console.log(`Note: ${note}`);
+  } else if (args.start || args.startCommand) {
+    // Generic start without a named framework.
+    startPlan = FRAMEWORK_ADAPTERS.generic.startPlan(process.cwd(), {
+      url: args.url || config.baseUrl,
+    });
+  }
+
   const options = resolveOptions(args.url, config, {
     viewports: args.viewports,
     themes: args.themes,
@@ -653,6 +922,18 @@ async function main(argv: string[]): Promise<number> {
     networkPolicy: args.networkPolicy,
     stressScripts: args.stressScripts,
     reducedMotion: args.reducedMotion,
+    framework: frameworkName,
+    start: args.startCommand
+      ? { command: args.startCommand, waitUrl: args.waitUrl, timeoutMs: args.waitTimeout }
+      : undefined,
+    wait:
+      args.waitUrl || args.waitTimeout
+        ? { url: args.waitUrl, timeoutMs: args.waitTimeout }
+        : undefined,
+    storageState: args.storageState,
+    workers: args.workers,
+    screenshots: args.screenshots,
+    extraRoutes: args.routes,
   });
   const outputDir = path.resolve(options.outputDir);
 
@@ -668,47 +949,111 @@ async function main(argv: string[]): Promise<number> {
     storybookInfo = discovery.info;
     console.log(
       `Storybook: discovered ${discovery.info.storiesDiscovered} stories from ` +
-        `${discovery.info.source} at ${discovery.info.url}; checking ${discovery.info.storiesChecked}` +
+        `${discovery.info.source} at ${redactText(discovery.info.url)}; checking ${discovery.info.storiesChecked}` +
         (discovery.info.truncated
           ? ` (capped by --max-stories ${options.maxStories}; the rest are NOT checked).`
           : '.')
     );
   }
 
-  const result = await runChecks({
-    targets,
-    browser: options.browser,
-    storybook: storybookInfo,
-    viewports: options.viewports,
-    themes: options.themes,
-    ignoreSelectors: options.ignoreSelectors,
-    severityOverrides: options.severityOverrides,
-    expandPercent: options.expandPercent,
-    fontScale: options.fontScale,
-    proxy: options.proxy,
-    securityProfile: options.securityProfile,
-    securityOnly: options.securityOnly,
-    sensitiveRoutes: options.sensitiveRoutes,
-    ignoreRules: options.ignoreRules,
-    networkPolicy: options.networkPolicy,
-    scenarios: options.scenarios,
-    stressScripts: options.stressScripts,
-    reducedMotion: options.reducedMotion,
-    plugins: options.plugins,
-    screenshotDir: args.screenshots ? path.join(outputDir, 'screenshots') : undefined,
-  });
+  // ---- Start / wait (v1.7.0) ----
+  // A start plan runs ONLY with the explicit --start confirm flag.
+  // Without it, a local target that does not answer fails with the
+  // plan printed — never a silent auto-start, never a false clean.
+  let startedApp: StartedApp | undefined;
+  const waitUrl =
+    options.wait?.url ||
+    options.start?.waitUrl ||
+    startPlan?.waitUrl ||
+    (targets.length && typeof targets[0] === 'string' ? targets[0] : undefined);
+  const waitTimeout = options.wait?.timeoutMs || options.start?.timeoutMs || 60000;
+  try {
+    if (args.start) {
+      if (!startPlan && !options.start) {
+        throw new Error(
+          '--start needs a start plan: pass --framework laravel|generic, --start-command "<cmd>", ' +
+            'or set config "start": { "command": "..." }.'
+        );
+      }
+      const plan =
+        startPlan ||
+        FRAMEWORK_ADAPTERS.generic.startPlan(process.cwd(), { url: waitUrl });
+      const command = options.start?.command || plan.command;
+      console.log(
+        `Starting app (--start confirmed): ${redactText(typeof command === 'string' ? command : command.join(' '))} ` +
+          `(cwd: ${options.start?.cwd || plan.cwd}); waiting for ${redactText(waitUrl || plan.waitUrl)}…`
+      );
+      startedApp = await startApp(plan, {
+        command,
+        cwd: options.start?.cwd ? path.resolve(options.start.cwd) : undefined,
+        env: options.start?.env,
+        waitUrl,
+        timeoutMs: waitTimeout,
+        onOutput: (line) => console.log(line),
+      });
+      if (frameworkInfo) frameworkInfo.startedByShotVerdict = true;
+      console.log('App is answering; checking…');
+    } else if (options.wait?.url || args.waitUrl) {
+      console.log(`Waiting for ${redactText(waitUrl as string)} to answer…`);
+      await waitForUrl(waitUrl as string, {
+        timeoutMs: waitTimeout,
+        intervalMs: options.wait?.intervalMs,
+      });
+    } else if (frameworkName && waitUrl && /^https?:\/\/(localhost|127\.0\.0\.1)([:/]|$)/i.test(waitUrl)) {
+      if (!(await urlAnswers(waitUrl))) {
+        const planText = startPlan
+          ? `Start plan (not run): ${startPlan.displayCommand}  ->  ${startPlan.url}\n` +
+            `Re-run with --start to confirm starting it, or start the app yourself first.`
+          : 'Start the app yourself first, or configure config "start" and re-run with --start.';
+        throw new Error(
+          `App at ${redactText(waitUrl)} is not answering, so nothing was checked (not clean).\n${planText}`
+        );
+      }
+    }
 
-  return finishRun(result, {
-    outputDir,
-    baseline: options.baseline,
-    writeBaseline: options.writeBaseline,
-    sarif: options.sarif,
-    failOn: options.failOn,
-    incompleteAdvice: (count) =>
-      `${count} render(s) INCOMPLETE: the loaded page looked like a ` +
-      'block/error/intercept page, not the app, so it was not checked and is not clean. ' +
-      'Check the URL, network/proxy (--proxy / HTTPS_PROXY) or access restrictions, then re-run.',
-  });
+    const result = await runChecks({
+      targets,
+      browser: options.browser,
+      storybook: storybookInfo,
+      viewports: options.viewports,
+      themes: options.themes,
+      ignoreSelectors: options.ignoreSelectors,
+      severityOverrides: options.severityOverrides,
+      expandPercent: options.expandPercent,
+      fontScale: options.fontScale,
+      proxy: options.proxy,
+      securityProfile: options.securityProfile,
+      securityOnly: options.securityOnly,
+      sensitiveRoutes: options.sensitiveRoutes,
+      ignoreRules: options.ignoreRules,
+      networkPolicy: options.networkPolicy,
+      scenarios: options.scenarios,
+      stressScripts: options.stressScripts,
+      reducedMotion: options.reducedMotion,
+      plugins: options.plugins,
+      workers: options.workers,
+      storageState: options.storageState,
+      framework: frameworkInfo,
+      screenshotDir: options.screenshots ? path.join(outputDir, 'screenshots') : undefined,
+    });
+
+    return finishRun(result, {
+      outputDir,
+      baseline: options.baseline,
+      writeBaseline: options.writeBaseline,
+      sarif: options.sarif,
+      failOn: options.failOn,
+      incompleteAdvice: (count) =>
+        `${count} render(s) INCOMPLETE: the loaded page looked like a ` +
+        'block/error/intercept page, not the app, so it was not checked and is not clean. ' +
+        'Check the URL, network/proxy (--proxy / HTTPS_PROXY) or access restrictions, then re-run.',
+    });
+  } finally {
+    if (startedApp) {
+      await startedApp.stop();
+      console.log('Stopped the app started with --start.');
+    }
+  }
 }
 
 main(process.argv.slice(2))
@@ -716,6 +1061,6 @@ main(process.argv.slice(2))
     process.exitCode = code;
   })
   .catch((err: Error) => {
-    console.error(`Error: ${err.message}`);
+    console.error(`Error: ${redactText(err.message)}`);
     process.exitCode = 2;
   });

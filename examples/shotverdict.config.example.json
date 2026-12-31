@@ -86,8 +86,48 @@
           "selector": ".card"
         }
       ]
+    },
+    {
+      "name": "menu open then escape",
+      "routes": [
+        "/"
+      ],
+      "actions": [
+        {
+          "type": "click",
+          "selector": "#menu-button"
+        },
+        {
+          "type": "waitForSelector",
+          "selector": "#menu"
+        },
+        {
+          "type": "waitForText",
+          "text": "Menu is open"
+        },
+        {
+          "type": "assertVisible",
+          "selector": "#menu"
+        },
+        {
+          "type": "pressKey",
+          "key": "Escape"
+        }
+      ]
     }
   ],
   "stressScripts": false,
-  "reducedMotion": true
+  "reducedMotion": true,
+  "workers": 2,
+  "screenshots": true,
+  "framework": "generic",
+  "start": {
+    "command": "npm run dev",
+    "waitUrl": "http://localhost:3000",
+    "timeoutMs": 60000
+  },
+  "wait": {
+    "url": "http://localhost:3000",
+    "timeoutMs": 60000
+  }
 }

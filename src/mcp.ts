@@ -4,8 +4,10 @@ import { suggestFix } from './fixes';
 import { computeSecuritySummary } from './security';
 import * as fs from 'fs';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
-import { findConfigFile, loadConfigFile, parseBrowserEngine, parseFontScale, parseMaxStories, parseNetworkPolicyName, parseReducedMotion, parseScenarios, parseSecurityProfile, parseStressScripts, parseViewportFlag, resolveOptions } from './config';
+import { findConfigFile, loadConfigFile, parseBrowserEngine, parseWorkers, parseFontScale, parseMaxStories, parseNetworkPolicyName, parseReducedMotion, parseScenarios, parseSecurityProfile, parseStressScripts, parseViewportFlag, resolveOptions } from './config';
 import { assertUrlAllowed } from './network';
+import { redactDeep } from './redact';
+import { EVIDENCE_SCHEMA_VERSION } from './evidence';
 import { resolveProxy } from './proxy';
 import { writeReport } from './report';
 import { engineStatuses, runChecks } from './runner';
@@ -93,9 +95,11 @@ export const MCP_TOOLS = [
         networkPolicy: { type: 'string', enum: ['public-only', 'allow-private'], description: 'SSRF guard: public-only refuses localhost/private/link-local targets; allow-private (default) allows local dev. Cloud metadata hosts are always blocked unless config network.allowedHosts lists them.' },
         outDir: { type: 'string', description: 'Report directory for report.html/evidence.json/screenshots. Default shotverdict-report.' },
         screenshots: { type: 'boolean', description: 'Write annotated screenshot crops (default true).' },
+        workers: { type: 'number', description: 'Routes checked concurrently (1-16, default 1). Renders within a route stay sequential.' },
+        storageState: { type: 'string', description: 'Path to a Playwright storageState JSON for authenticated checks. Contents never enter evidence/results.' },
         scenarios: {
           type: 'array',
-          description: 'Interactive-state scenarios: extra labelled renders per route/story with actions applied before checks. Each {name, actions:[{type:"click"|"hover"|"fill", selector, value?}], routes?}. A failed action makes that render incomplete, never silently clean. Overrides config scenarios.',
+          description: 'Interactive-state scenarios: extra labelled renders per route/story with actions applied before checks. Each {name, actions:[{type:"click"|"hover"|"fill"|"waitForSelector"|"waitForText"|"pressKey"|"assertVisible", selector?, value?, text?, key?, timeoutMs?}], routes?}. A failed action makes that render incomplete, never silently clean. Overrides config scenarios.',
           items: {
             type: 'object',
             properties: {
@@ -106,11 +110,14 @@ export const MCP_TOOLS = [
                 items: {
                   type: 'object',
                   properties: {
-                    type: { type: 'string', enum: ['click', 'hover', 'fill'] },
+                    type: { type: 'string', enum: ['click', 'hover', 'fill', 'waitForSelector', 'waitForText', 'pressKey', 'assertVisible'] },
                     selector: { type: 'string' },
-                    value: { type: 'string' },
+                    value: { type: 'string', description: 'Text to type (fill).' },
+                    text: { type: 'string', description: 'Visible text (waitForText/assertVisible).' },
+                    key: { type: 'string', description: 'Key to press (pressKey), e.g. Enter, Escape, Tab.' },
+                    timeoutMs: { type: 'number', description: 'Per-action timeout ms (default 5000).' },
                   },
-                  required: ['type', 'selector'],
+                  required: ['type'],
                 },
               },
             },
@@ -284,6 +291,9 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
       args.reducedMotion === undefined
         ? undefined
         : parseReducedMotion(args.reducedMotion, '"reducedMotion"'),
+    workers: args.workers === undefined ? undefined : parseWorkers(args.workers, '"workers"'),
+    storageState: typeof args.storageState === 'string' ? args.storageState : undefined,
+    screenshots,
   });
   const outputDir = path.resolve(options.outputDir);
 
@@ -319,6 +329,8 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     stressScripts: options.stressScripts,
     reducedMotion: options.reducedMotion,
     plugins: options.plugins,
+    workers: options.workers,
+    storageState: options.storageState,
     screenshotDir: screenshots ? path.join(outputDir, 'screenshots') : undefined,
   });
 
@@ -368,8 +380,11 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
             : 'pass';
 
   const shown = [...newFindings, ...result.findings.filter((f) => f.baselined)].slice(0, MAX_FINDINGS_RETURNED);
-  return {
+  // Secret-redacted (v1.7.0): MCP results land in agent transcripts.
+  return redactDeep({
     verdict,
+    schemaVersion: EVIDENCE_SCHEMA_VERSION,
+    timing: result.timing,
     target: result.target,
     browser: result.browser,
     ...(storybookInfo ? { storybook: storybookInfo } : {}),
@@ -417,7 +432,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
       screenshotsDir: screenshots ? path.join(outputDir, 'screenshots') : null,
       ...(sarifPath ? { sarif: sarifPath } : {}),
     },
-  };
+  });
 }
 
 export function mcpSuggestFix(args: Record<string, unknown>): Record<string, unknown> {

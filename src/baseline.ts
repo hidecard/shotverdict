@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { PRODUCT_NAME, VERSION } from './branding';
+import { redactUrl } from './redact';
 import type { CheckId, Finding, Theme, Viewport } from './types';
 
 /**
@@ -62,7 +63,9 @@ export interface BaselineOutcome {
 /** Reduce a route URL to path + query so origin/port changes don't break baselines. */
 export function routePath(route: string): string {
   try {
-    const url = new URL(route);
+    // Secret-redacted first (v1.7.0): a signed URL's token must not
+    // land in the baseline file or fingerprint.
+    const url = new URL(redactUrl(route));
     return url.pathname + url.search;
   } catch {
     return route;
