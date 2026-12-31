@@ -1,0 +1,43 @@
+{
+  "$schema": "../../shotverdict.config.schema.json",
+  "baseUrl": "http://localhost:3000",
+  "outputDir": "shotverdict-report",
+  "routes": [
+    "/",
+    "/pricing",
+    "/login"
+  ],
+  "viewports": [
+    {
+      "name": "phone",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800
+    }
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "failOn": "error",
+  "browser": "chromium",
+  "security": {
+    "profile": "balanced",
+    "sensitiveRoutes": [
+      "/login",
+      "/account",
+      "/admin/*"
+    ]
+  },
+  "severityOverrides": {
+    "security-header": "warn"
+  },
+  "ignoreSelectors": [
+    "#__next-build-watcher",
+    "nextjs-portal"
+  ]
+}

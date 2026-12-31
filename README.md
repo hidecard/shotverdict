@@ -1079,6 +1079,7 @@ Optional `shotverdict.config.json` in the working directory:
 ```
 
 - `routes` may be paths (resolved against the CLI URL or `baseUrl`) or absolute URLs.
+- For a copy-paste Next.js setup (dev server, production build, and GitHub Actions CI), see [`examples/nextjs/`](examples/nextjs/README.md).
 - `ignoreSelectors` excludes whole subtrees — use it for intentional design
   (marquees, clipped hero art, floating action buttons).
 - `severityOverrides` promotes/demotes a check, or turns it `"off"` — for
