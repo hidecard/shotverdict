@@ -1,0 +1,27 @@
+name: tmp-clean-v310
+on:
+  push:
+    branches: [release-v3.1.0]
+    paths: ['.github/workflows/tmp-clean-v310.yml']
+permissions:
+  contents: write
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release-v3.1.0
+      - run: |
+          set -euo pipefail
+          test -f .github/workflows/ci.yml
+          test -f .github/workflows/publish.yml
+          test -f .github/workflows/dogfood.yml
+          if [ -f gitignore ]; then cp gitignore .gitignore; fi
+          rm -rf github gitignore .github/workflows/tmp-clean-v310.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          git commit -m 'chore: clean v3.1.0 overlay'
+          git push origin HEAD:release-v3.1.0
