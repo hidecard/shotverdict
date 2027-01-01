@@ -1,5 +1,7 @@
 name: tmp-v280
-on: workflow_dispatch
+on:
+  push:
+    branches: ["release/v2.8.0"]
 permissions:
   contents: write
 jobs:
