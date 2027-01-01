@@ -12,8 +12,11 @@ does not start your server).
   say so.
 - [`sarif.yml`](sarif.yml) — also upload SARIF to GitHub code
   scanning (needs `security-events: write`).
+- [`baseline.yml`](baseline.yml) — adopt on an app with known
+  findings: only NEW findings fail; shrink the committed baseline
+  as you fix them.
 
-Pin a version (`@v2.5.0`) so a new release never changes your gate
+Pin a version (`@v2.7.0`) so a new release never changes your gate
 silently. Adopting on an app with known findings? Record a baseline
 first: `shotverdict check <url> --write-baseline shotverdict-baseline.json`,
 commit it, and pass `baseline: shotverdict-baseline.json`.

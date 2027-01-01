@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean fixture: Vue / Nuxt content page</title>
+<style>  body { font-family: system-ui, sans-serif; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ffffff; color: #111827; line-height: 1.7; font-size: 17px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 20px; border-bottom: 1px solid #cbd5e1; }
+  .brand { font-weight: 700; font-size: 20px; margin-right: auto; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 14px; color: #1d4ed8; text-decoration: none; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 48px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; border-radius: 10px; border: 2px solid #1d4ed8; background: #1d4ed8; color: #ffffff; font-size: 17px; font-family: inherit; cursor: pointer; text-decoration: none; }
+  .card { border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; margin: 16px 0; }
+  footer { padding: 20px; border-top: 1px solid #cbd5e1; color: #334155; }
+  a:focus-visible, button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f172a; color: #f1f5f9; }
+    header, footer, .card { border-color: #334155; }
+    nav a { color: #93c5fd; }
+    .btn { background: #2563eb; border-color: #2563eb; }
+    footer { color: #cbd5e1; }
+    a:focus-visible, button:focus-visible { outline-color: #93c5fd; }
+  }
+</style></head>
+<body>
+<div id="__nuxt"><div data-v-app="">
+<header data-v-7ba5bd90><span class="brand" data-v-7ba5bd90>Nuxt Lessons</span>
+<nav data-v-7ba5bd90><a href="#lessons" data-v-7ba5bd90>Lessons</a><a href="#about" data-v-7ba5bd90>About</a></nav></header>
+<main data-v-7ba5bd90>
+<h1 data-v-7ba5bd90>Learn at your own pace</h1>
+<p data-v-7ba5bd90>A typical Nuxt content page: prose from a Markdown file, scoped styles with data attributes, and cards rendered from a list. Nothing here should be flagged.</p>
+<div class="actions" data-v-7ba5bd90><a class="btn" href="#lessons" data-v-7ba5bd90>Start learning</a></div>
+<section id="lessons">
+<article class="card" data-v-3f2a1b0c><h2 data-v-3f2a1b0c>Reading</h2><p data-v-3f2a1b0c>Short lessons with examples you can try in the browser, written for beginners.</p></article>
+<article class="card" data-v-3f2a1b0c><h2 data-v-3f2a1b0c>Practice</h2><p data-v-3f2a1b0c>Small exercises after every lesson, with answers explained step by step.</p></article>
+</section>
+<p id="about">Free for every student, on phone and desktop, in light and dark mode.</p>
+</main>
+<footer data-v-7ba5bd90><p>Clean Vue and Nuxt shaped fixture. Nothing here should be flagged.</p></footer>
+</div></div>
+</body>
+</html>

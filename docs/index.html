@@ -31,7 +31,7 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v2.6.0</span>
+    <span class="ver">v2.7.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -172,6 +172,10 @@ npx shotverdict check http://localhost:3000</code></pre>
   </section>
 
   <section id="problem">
+    <div class="callout callout-tip">
+      <p class="callout-label">New in v2.7.0</p>
+      <p><strong>Community fixtures + recipes, VS Code 0.3.0:</strong> clean Vue/Nuxt-content, Svelte, Khmer-only and Lao fixtures (embedded Noto subset fonts for Khmer/Lao — real glyphs on any machine, zero findings across phone/desktop × light/dark), a Phoenix LiveView form-state scenario recipe (fill, submit, wait for validation feedback) and a baseline-in-CI Action recipe (only NEW findings fail). VS Code extension 0.3.0 pins CLI 2.7.0. 28 checks, unchanged.</p>
+    </div>
     <div class="callout callout-tip">
       <p class="callout-label">New in v2.6.0</p>
       <p><strong>Angular + Ember + Phoenix adapters:</strong> <code>--framework angular</code> (Routes array in <code>app.routes.ts</code>, children nested, <code>loadChildren</code> followed, guard/redirect/wildcard skipped with reasons, port 4200), <code>--framework ember</code> (<code>app/router</code> <code>this.route()</code> nesting, port 4200) and <code>--framework phoenix</code> (alias <code>liveview</code>, <code>router.ex</code> scope/pipe_through auth, <code>get</code>/<code>live</code>/<code>resources</code>, <code>mix phx.server</code> port 4000) — source-only route discovery, no framework code executed, confirm-before-start, examples for each. 28 checks, unchanged.</p>
@@ -1016,7 +1020,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.6.0
+      - uses: hidecard/shotverdict@v2.7.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1031,7 +1035,7 @@ jobs:
     <p><strong>The idea:</strong> send ShotVerdict findings to GitHub code scanning, so they appear in the Security tab next to your other scanning results.</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>This writes <strong>SARIF 2.1.0</strong>: one rule per check type, one result per finding, with viewport/theme/selector/measured values in <code>properties</code> and a stable fingerprint for deduplication. Baselined findings are included as suppressed, not dropped. In GitHub Actions, upload it like this:</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.6.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.7.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1115,7 +1119,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.6.0
+      - uses: hidecard/shotverdict@v2.7.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1424,6 +1428,10 @@ npx shotverdict check http://localhost:3000</code></pre>
   </section>
 
   <section id="mm-problem">
+    <div class="callout callout-tip">
+      <p class="callout-label">v2.7.0 အသစ်များ</p>
+      <p><strong>Community fixture များနှင့် recipe များ၊ VS Code 0.3.0:</strong> သန့်ရှင်းသော Vue/Nuxt-content၊ Svelte၊ Khmer သီးသန့်နှင့် Lao fixture များ (Khmer/Lao အတွက် Noto subset font ထည့်သွင်းထားပြီး မည်သည့်စက်တွင်မဆို အက္ခရာအစစ် ပေါ်ပါတယ်၊ ဖုန်း/desktop × light/dark တွင် တွေ့ရှိချက် လုံးဝ မရှိပါ)၊ Phoenix LiveView form-state scenario recipe (ဖြည့်ခြင်း၊ submit လုပ်ခြင်း၊ validation feedback စောင့်ခြင်း) နှင့် baseline-in-CI Action recipe (တွေ့ရှိချက် အသစ်များသာ fail ဖြစ်ပါတယ်) ပါလာပါတယ်။ VS Code extension 0.3.0 က CLI 2.7.0 ကို pin လုပ်ထားပါတယ်။ စစ်ဆေးမှု ၂၈ မျိုး မပြောင်းပါ။</p>
+    </div>
     <div class="callout callout-tip">
       <p class="callout-label">v2.6.0 အသစ်များ</p>
       <p><strong>Angular + Ember + Phoenix adapter များ:</strong> <code>--framework angular</code> (<code>app.routes.ts</code> ထဲက Routes array၊ children အဆင့်ဆင့်၊ <code>loadChildren</code> လိုက်၍၊ guard/redirect/wildcard များကို အကြောင်းပြချက်နှင့်တကွ ကျော်၊ port 4200)၊ <code>--framework ember</code> (<code>app/router</code> <code>this.route()</code> အဆင့်ဆင့်၊ port 4200) နှင့် <code>--framework phoenix</code> (အတိုကောက် <code>liveview</code>၊ <code>router.ex</code> scope/pipe_through auth၊ <code>get</code>/<code>live</code>/<code>resources</code>၊ <code>mix phx.server</code> port 4000) — source ကနေသာ route ရှာပေးပြီး framework code မ run ပါ၊ start ကို အတည်ပြုမှသာ run ပါတယ်၊ တစ်ခုချင်းစီအတွက် example ပါပါတယ်။ စစ်ဆေးမှု ၂၈ မျိုး မပြောင်းပါ။</p>
@@ -2198,7 +2206,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.6.0
+      - uses: hidecard/shotverdict@v2.7.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # တွေ့ရှိချက်အသစ်တွေပဲ fail
@@ -2214,7 +2222,7 @@ jobs:
     <p><strong>အယူအဆ —</strong> ShotVerdict တွေ့ရှိချက်တွေကို GitHub code scanning ဆီ ပို့ပါ။ ဒါဆို သင့် တခြား scanning ရလဒ်တွေနဲ့အတူ Security tab မှာ ပေါ်လာပါမယ်။</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>ဒါက <strong>SARIF 2.1.0</strong> ကို ရေးပါတယ် — စစ်ဆေးမှုအမျိုးအစားတိုင်းအတွက် rule တစ်ခု၊ တွေ့ရှိချက်တိုင်းအတွက် ရလဒ်တစ်ခု၊ viewport/theme/selector/တိုင်းတာထားသော တန်ဖိုးများ <code>properties</code> ထဲမှာ၊ ထပ်နေတာတွေ ဖယ်ဖို့ တည်ငြိမ်တဲ့ fingerprint နဲ့အတူပါ။ Baseline ထဲက တွေ့ရှိချက်တွေကို ချန်မထားဘဲ suppressed အဖြစ် ထည့်ထားပါတယ်။ GitHub Actions မှာ ဒီလို upload လုပ်ပါ —</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.6.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.7.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -2290,7 +2298,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.6.0
+      - uses: hidecard/shotverdict@v2.7.0
         with:
           url: http://localhost:3000
           expand: '40'        # ရွေးချယ်နိုင် — စာ 40% ပိုရှည်တာကိုပါ စစ်ပါ
@@ -2569,7 +2577,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
 
 <footer>
   <div class="footer-inner" data-lang-panel="en">
-    <p><strong>ShotVerdict v2.6.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v2.7.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
@@ -2579,7 +2587,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
     </nav>
   </div>
   <div class="footer-inner" data-lang-panel="mm" lang="my" hidden>
-    <p><strong>ShotVerdict v2.6.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <p><strong>ShotVerdict v2.7.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
     <nav class="footer-links" aria-label="အောက်ခြေ">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

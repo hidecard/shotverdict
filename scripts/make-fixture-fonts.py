@@ -22,8 +22,9 @@ with no Myanmar/Thai/Arabic system fonts):
 
 Requires: pip install fonttools brotli, a Padauk-Regular.ttf and a
 DejaVuSans.ttf (paths below, override with PADAUK_TTF / DEJAVU_TTF),
-plus NotoSansThai-Regular.ttf / NotoSansKhmer-Regular.ttf for the
-Thai/Khmer subsets (override with THAI_TTF / KHMER_TTF; skipped with
+plus NotoSansThai/Khmer/Lao-Regular.ttf for the
+Thai/Khmer/Lao subsets (override with THAI_TTF / KHMER_TTF /
+LAO_TTF; skipped with
 a warning when missing).
 
 Usage: python3 scripts/make-fixture-fonts.py
@@ -53,6 +54,9 @@ THAI = os.environ.get(
 )
 KHMER = os.environ.get(
     "KHMER_TTF", "/usr/share/fonts/truetype/noto/NotoSansKhmer-Regular.ttf"
+)
+LAO = os.environ.get(
+    "LAO_TTF", "/usr/share/fonts/truetype/noto/NotoSansLao-Regular.ttf"
 )
 
 LATIN = (
@@ -199,6 +203,7 @@ def main() -> int:
     for marker, font_path, label, ranges in [
         ("thai-subset", THAI, "Noto Sans Thai", [(0x0E00, 0x0E7F)]),
         ("khmer-subset", KHMER, "Noto Sans Khmer", [(0x1780, 0x17FF)]),
+        ("lao-subset", LAO, "Noto Sans Lao", [(0x0E80, 0x0EFF)]),
     ]:
         if Path(font_path).exists():
             inject(marker, script_subset_b64(font_path, ranges))
