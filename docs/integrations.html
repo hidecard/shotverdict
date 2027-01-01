@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP, plugins & agent workflow — ShotVerdict</title>
+<meta name="description" content="ShotVerdict checks your web app on phone and desktop, in light and dark mode, and reports layout bugs with screenshots and fix hints. One command. No cloud, no API key.">
+<link rel="alternate" hreflang="en" href="integrations.html">
+<link rel="alternate" hreflang="my" href="mm/integrations.html">
+
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a6b4a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="ShotVerdict home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ShotVerdict
+    </a>
+    <span class="ver">v3.0.0</span>
+    <nav class="top-links" aria-label="External">
+      <a href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+    </nav>
+    <div class="lang-toggle" role="group" aria-label="Language / ဘာသာစကား">
+      <a class="lang-btn" href="integrations.html" hreflang="en" aria-current="true">EN</a>
+      <a class="lang-btn" href="mm/integrations.html" hreflang="my" lang="my">မြန်မာ</a>
+    </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Documentation">
+    <a href="index.html">Home</a>
+    <a href="getting-started.html">Getting started</a>
+    <a href="checks.html">The 28 checks</a>
+    <a href="usage.html">Usage & configuration</a>
+    <a href="complex-scripts.html">Complex scripts</a>
+    <a href="flutter.html">Engines, Storybook & Flutter</a>
+    <a href="ci.html">CI, baseline, SARIF & frameworks</a>
+    <a href="integrations.html" aria-current="page">MCP, plugins & agent workflow</a>
+    <a href="community.html">Showcase, community & FAQ</a>
+    <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+    <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>Documentation</h2>
+    <nav aria-label="Documentation">
+      <a href="index.html">Home</a>
+      <a href="getting-started.html">Getting started</a>
+      <a href="checks.html">The 28 checks</a>
+      <a href="usage.html">Usage & configuration</a>
+      <a href="complex-scripts.html">Complex scripts</a>
+      <a href="flutter.html">Engines, Storybook & Flutter</a>
+      <a href="ci.html">CI, baseline, SARIF & frameworks</a>
+      <a href="integrations.html" aria-current="page" class="active">MCP, plugins & agent workflow</a>
+      <a href="community.html">Showcase, community & FAQ</a>
+    </nav>
+  </aside>
+  <main id="main">
+<section id="mcp">
+    <h2>MCP server</h2>
+    <p><strong>The idea:</strong> let your coding agent run ShotVerdict as a tool, instead of shelling out and parsing terminal text. <code>shotverdict mcp</code> starts a Model Context Protocol server over stdio. Your app must already be running — the server checks URLs, it does not start your dev server.</p>
+    <h3>Register it with your agent</h3>
+    <p>Claude Code — put this in <code>.mcp.json</code> in your project, or run <code>claude mcp add shotverdict -- npx shotverdict mcp</code>. Cursor uses the same shape in <code>.cursor/mcp.json</code>:</p>
+    <pre data-lang="json"><code>{
+  "mcpServers": {
+    "shotverdict": {
+      "command": "npx",
+      "args": ["shotverdict", "mcp"]
+    }
+  }
+}</code></pre>
+    <p>The server reads <code>./shotverdict.config.json</code> from its working directory when present; pass <code>--config &lt;path&gt;</code> to <code>shotverdict mcp</code> to point it elsewhere.</p>
+
+    <h3>Tool: <code>shotverdict_check</code></h3>
+    <p>Runs the checks and returns a verdict (<code>pass</code> / <code>fail</code> / <code>incomplete</code> if some renders failed to load, loaded a block/error page instead of the app, or a scenario action failed — never clean / <code>error</code> if all failed to load), summary counts, a <code>securitySummary</code> with third-party risk score, a <code>networkInventory</code> + <code>network</code> summary (requests by type/domain/third-party), findings with selector, measured values, fix hint and <code>suggestedFix</code>, and evidence paths. At most 100 findings come back inline; the full list is in <code>evidence.json</code>.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Argument</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>url</code></td><td>Base URL of the running app, e.g. <code>http://localhost:3000</code>. Optional if config provides <code>baseUrl</code> + <code>routes</code>.</td></tr>
+        <tr><td><code>routes</code></td><td>Paths like <code>"/pricing"</code> resolved against <code>url</code>, or absolute URLs. Overrides config routes.</td></tr>
+        <tr><td><code>viewports</code></td><td><code>"phone:390x844"</code> strings or <code>{name, width, height}</code> objects. Default phone+desktop.</td></tr>
+        <tr><td><code>themes</code></td><td>Array of <code>"light"</code> / <code>"dark"</code>. Default both.</td></tr>
+        <tr><td><code>expand</code></td><td>Also render with text lengthened by this percent (e.g. 40).</td></tr>
+        <tr><td><code>fontScale</code></td><td>Also render with the root font-size scaled to this percent (100–300, e.g. 130), or an array sweep <code>[130,150,200]</code> / <code>fontScaleSweep: true</code>. Result includes <code>fontScaleCompare</code>.</td></tr>
+        <tr><td><code>scenarios</code></td><td>Interactive scenarios <code>[{name, actions, routes?}]</code> — extra labelled renders. Overrides config.</td></tr>
+        <tr><td><code>stressScripts</code></td><td>Arabic-RTL + Devanagari sample-text renders.</td></tr>
+        <tr><td><code>reducedMotion</code></td><td>Prefers-reduced-motion renders; flags motion that still runs.</td></tr>
+        <tr><td><code>ignoreSelectors</code></td><td>CSS selectors whose subtrees are excluded (deliberate design).</td></tr>
+        <tr><td><code>configPath</code></td><td>Path to <code>shotverdict.config.json</code>.</td></tr>
+        <tr><td><code>baseline</code></td><td>Baseline file path; only new findings fail the verdict.</td></tr>
+        <tr><td><code>sarif</code></td><td>Also write SARIF 2.1.0 results to this path.</td></tr>
+        <tr><td><code>proxy</code></td><td>Browser proxy URL. Precedence: this &gt; config <code>proxy</code> &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>.</td></tr>
+        <tr><td><code>browser</code></td><td><code>"chromium"</code> (default), <code>"firefox"</code> or <code>"webkit"</code>. The engine must be installed; doctor reports which launch.</td></tr>
+        <tr><td><code>storybook</code></td><td>Storybook base URL. Discovers stories and checks each story iframe. Do not combine with <code>url</code>.</td></tr>
+        <tr><td><code>maxStories</code></td><td>Cap stories checked in Storybook mode. Default 50; truncation is reported.</td></tr>
+        <tr><td><code>outDir</code></td><td>Report directory. Default <code>shotverdict-report</code>.</td></tr>
+        <tr><td><code>screenshots</code></td><td>Write annotated screenshot crops (default true).</td></tr>
+        <tr><td><code>workers</code> / <code>renderWorkers</code></td><td>Route / within-route render parallelism (1–16, default 1).</td></tr>
+        <tr><td><code>reuseContexts</code> / <code>cache</code></td><td>Context pooling / static-asset cache (default false).</td></tr>
+        <tr><td><code>timingBudgetMs</code></td><td>Whole-run budget in ms; exceeding it makes the verdict <code>fail</code>.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Tools: <code>shotverdict_suggest_fix</code>, <code>shotverdict_security_summary</code>, <code>shotverdict_diff_baseline</code></h3>
+    <p>Three companion tools that load no page. <code>shotverdict_suggest_fix({finding})</code> or <code>({check, selector, measured})</code> returns the <code>suggestedFix {css?, diff?, note?}</code> for one finding. <code>shotverdict_security_summary({evidencePath})</code> (or <code>{findings, externalResources}</code>) returns passive-security counts, the external inventory, the third-party risk score with factors/formula, and the network inventory when the evidence carries one. <code>shotverdict_diff_baseline({baselinePath, evidencePath})</code> returns new / baselined / stale counts and lists against a baseline file, with a pass/fail verdict on new errors.</p>
+
+    <h3>Tool: <code>shotverdict_doctor</code></h3>
+    <p>Reports Node and Playwright versions, every browser engine (chromium, firefox, webkit — installed, actually launched to prove it runs, version, and the exact install command when it cannot), the effective proxy server (never its credentials), and whether a config file was found. If checks cannot run, call this first. The same report is <code>shotverdict doctor</code> on the CLI.</p>
+    <div class="callout callout-warning">
+      <p class="callout-label">Warning — honest limit</p>
+      <p>Requests are handled one at a time, in arrival order. A long check delays later requests until it finishes.</p>
+    </div>
+  </section>
+<section id="plugins-vite">
+    <h2>Custom checks (plugins), Vite &amp; VS Code</h2>
+    <p><strong>New in v1.6.0.</strong> Your own checks, next to the 27 built-ins. A plugin is <code>{ name, check }</code>: <code>name</code> becomes the check id everywhere (findings, <code>severityOverrides</code>, <code>ignore</code> rules, baseline, SARIF, report), and <code>check(ctx)</code> runs once per render with the loaded Playwright page. Plugins are functions, so they live in a <strong>JavaScript config</strong> (<code>shotverdict.config.cjs</code> — picked up by the CLI and MCP server when no <code>shotverdict.config.json</code> exists; the JSON config wins when both are present), in the JS API (<code>runChecks({ plugins })</code>), or in the Vite plugin options. Putting <code>plugins</code> in the JSON config is a config error that says exactly that.</p>
+    <pre data-lang="js"><code>// shotverdict.config.cjs
+module.exports = {
+  baseUrl: 'http://localhost:3000',
+  routes: ['/', '/pricing'],
+  plugins: [
+    {
+      name: 'no-lorem-ipsum',        // check id; must not collide with a built-in
+      label: 'Placeholder copy',     // optional, shown in report/SARIF
+      description: 'Placeholder lorem ipsum copy must not ship.',
+      severity: 'error',             // optional default severity (else "warn")
+      async check(ctx) {
+        // ctx: { page (Playwright), route, url, routeName?, viewport,
+        //        theme, expansionPercent?, fontScale?, scenario?,
+        //        stressScript?, ignoreSelectors }
+        const hits = await ctx.page.evaluate(() =&gt;
+          [...document.querySelectorAll('p, h1, h2')]
+            .filter((el) =&gt; /lorem ipsum/i.test(el.textContent || ''))
+            .map((el) =&gt; el.tagName.toLowerCase())
+        );
+        return hits.map((selector) =&gt; ({
+          selector,
+          message: 'Placeholder lorem ipsum copy is still on the page.',
+          measured: { viewport: ctx.viewport.name },
+          fixHint: 'Replace it with real copy before shipping.',
+          // severity?, confidence?, suggestedFix?, bbox? also accepted
+        }));
+      },
+    },
+  ],
+};</code></pre>
+    <ul>
+      <li>Return nothing, one finding, or an array. <code>message</code> is required; <code>selector</code> defaults to <code>document</code>, severity to the plugin default. At most 100 findings per plugin per render (the excess is reported as one truncation finding, never silently dropped).</li>
+      <li>Plugins run on every render (route × viewport × theme, plus scenario / expansion / font-scale / script-stress renders; reduced-motion renders are the exception). Gate on <code>ctx.viewport</code>, <code>ctx.theme</code>, <code>ctx.scenario</code>… when a check should run less often.</li>
+      <li>Plugin findings are first-class: <code>severityOverrides: { "no-lorem-ipsum": "off" }</code>, per-finding <code>ignore</code> rules with a reason, baseline fingerprints, SARIF rules (tagged <code>custom-check</code>), annotated screenshot crops when the selector matches, and <code>plugin: "no-lorem-ipsum"</code> + <code>source: "plugin:no-lorem-ipsum"</code> in <code>evidence.json</code> (the run's <code>plugins</code> list carries name/label too). MCP <code>shotverdict_suggest_fix</code> returns a custom finding's own fix.</li>
+      <li>A plugin that throws, or returns a malformed finding, marks that render <strong>INCOMPLETE</strong> (exit 2): the check did not run, so the page is not reported clean. Built-in findings from that render are still reported.</li>
+      <li>A JavaScript config is executed, like <code>vite.config.js</code> — only load configs you trust. <code>shotverdict flutter</code> ignores <code>plugins</code> (web checks only).</li>
+    </ul>
+    <h3>Vite plugin: <code>shotverdict/vite</code></h3>
+    <p>Run ShotVerdict after every production build:</p>
+    <pre data-lang="ts"><code>// vite.config.ts
+import { defineConfig } from 'vite';
+import shotverdict from 'shotverdict/vite';
+
+export default defineConfig({
+  plugins: [
+    shotverdict({
+      routes: ['/', '/pricing'],
+      failOn: 'error', // default; 'warn', or 'never' = report only
+    }),
+  ],
+});</code></pre>
+    <p>After the bundle is written (<code>closeBundle</code>, build only — never in <code>vite dev</code>), the plugin serves the build output with Vite's own preview server, checks it (phone + desktop, light + dark by default), writes <code>shotverdict-report/</code> (report.html, evidence.json, screenshots), prints the summary, and <strong>fails the build</strong> on findings at/above <code>failOn</code> — or on any INCOMPLETE / failed-to-load render, even with <code>failOn: 'never'</code>, because a check that did not run must not pass. Options mirror <code>runChecks</code>: <code>viewports</code>, <code>themes</code>, <code>expandPercent</code>, <code>fontScale</code>, <code>scenarios</code>, <code>stressScripts</code>, <code>reducedMotion</code>, <code>securityProfile</code>, <code>plugins</code> (custom checks), <code>outputDir</code>, <code>screenshots</code>, <code>enabled</code> (e.g. gate by env), <code>onResult</code>. Pass <code>url</code> to check an already-running server instead of starting preview; <code>port</code>/<code>host</code> override the preview server (defaults from your Vite <code>preview</code> config). Vite is an optional peer dependency — the main entry point never loads it. Copy-ready example: <code>examples/vite.config.example.ts</code>.</p>
+    <h3>VS Code extension</h3>
+    <p>Install it from the VS Code Marketplace: <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict</a> (publisher <code>ArkarYan</code>, extension <code>ArkarYan.shotverdict</code>). It adds <strong>ShotVerdict: Run on URL</strong>, a Findings tree grouped by route from <code>evidence.json</code> (auto-refreshing when the file changes, INCOMPLETE renders first), finding details with measured values and suggested fixes, and <strong>Open Report</strong> for the annotated <code>report.html</code>. It shells out to the CLI (<code>npx shotverdict</code> by default; command/args/output dir are settings), so config files, scenarios and custom-check plugins in your workspace apply exactly as on the command line.</p>
+  </section>
+<section id="agent-skill">
+    <h2>Agent workflow</h2>
+    <p><strong>The idea:</strong> teach your coding agent the rule “never say UI work is done until ShotVerdict passes”. The repo ships <code>skills/shotverdict/SKILL.md</code> for Claude Code / Codex / Cursor-style agents. It also ships inside the npm package under <code>skills/</code>. Agents with MCP support can call the <code>shotverdict_check</code> tool instead (see <a href="#mcp">MCP server</a>).</p>
+    <div class="callout callout-tip">
+      <p class="callout-label">The rule (hard gate)</p>
+      <p><strong>Before claiming any UI work is done, run ShotVerdict; error count must be 0</strong> (CLI exit 0, MCP verdict <code>pass</code>); <strong>and report the counts</strong> — routes/stories/goldens checked, renders, error/warning counts before → after. Do not claim “looks good” from one screenshot while ShotVerdict reports errors. Warnings are fixed, or named with a reason. INCOMPLETE or could-not-run means <strong>not verified</strong>, not done.</p>
+    </div>
+    <h3>The fix loop the skill teaches</h3>
+    <ol>
+      <li>Run ShotVerdict against the running app (add <code>--expand 40</code> if the UI will be translated).</li>
+      <li>Read <code>shotverdict-report/evidence.json</code> — each finding has check, severity, route, viewport, theme, selector, measured values, fix hint, <code>suggestedFix</code> (css/diff starting fix — review and adapt) and screenshot.</li>
+      <li>Fix errors in the source, using the measured values. Fix the cause, not the symptom.</li>
+      <li>Re-run. Repeat until exit 0.</li>
+      <li>Report the counts (required): routes/stories/goldens checked, renders, error count 0 confirmed, warning counts before and after. If warnings remain, name them. No counts = not done.</li>
+    </ol>
+    <p>The skill also forbids the cheats: never edit the report to look clean, never delete a check or loosen a threshold to pass, never add your own new breakage to the baseline. Deliberate design goes in <code>ignoreSelectors</code> with a stated reason. Get the skill: <a href="https://github.com/hidecard/shotverdict/blob/main/skills/shotverdict/SKILL.md">skills/shotverdict/SKILL.md on GitHub</a>.</p>
+  </section>
+
+<nav class="pager" aria-label="Pager"><a class="pager-prev" href="ci.html">← CI, baseline, SARIF & frameworks</a><a class="pager-next" href="community.html">Showcase, community & FAQ →</a></nav>
+  </main>
+</div>
+<footer>
+<div class="footer-inner">
+    <p><strong>ShotVerdict v3.0.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+      <a href="index.html">Back to top</a>
+    </nav>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

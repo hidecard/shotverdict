@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The 28 checks — ShotVerdict</title>
+<meta name="description" content="ShotVerdict checks your web app on phone and desktop, in light and dark mode, and reports layout bugs with screenshots and fix hints. One command. No cloud, no API key.">
+<link rel="alternate" hreflang="en" href="checks.html">
+<link rel="alternate" hreflang="my" href="mm/checks.html">
+
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a6b4a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="ShotVerdict home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ShotVerdict
+    </a>
+    <span class="ver">v3.0.0</span>
+    <nav class="top-links" aria-label="External">
+      <a href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+    </nav>
+    <div class="lang-toggle" role="group" aria-label="Language / ဘာသာစကား">
+      <a class="lang-btn" href="checks.html" hreflang="en" aria-current="true">EN</a>
+      <a class="lang-btn" href="mm/checks.html" hreflang="my" lang="my">မြန်မာ</a>
+    </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Documentation">
+    <a href="index.html">Home</a>
+    <a href="getting-started.html">Getting started</a>
+    <a href="checks.html" aria-current="page">The 28 checks</a>
+    <a href="usage.html">Usage & configuration</a>
+    <a href="complex-scripts.html">Complex scripts</a>
+    <a href="flutter.html">Engines, Storybook & Flutter</a>
+    <a href="ci.html">CI, baseline, SARIF & frameworks</a>
+    <a href="integrations.html">MCP, plugins & agent workflow</a>
+    <a href="community.html">Showcase, community & FAQ</a>
+    <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+    <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>Documentation</h2>
+    <nav aria-label="Documentation">
+      <a href="index.html">Home</a>
+      <a href="getting-started.html">Getting started</a>
+      <a href="checks.html" aria-current="page" class="active">The 28 checks</a>
+      <a href="usage.html">Usage & configuration</a>
+      <a href="complex-scripts.html">Complex scripts</a>
+      <a href="flutter.html">Engines, Storybook & Flutter</a>
+      <a href="ci.html">CI, baseline, SARIF & frameworks</a>
+      <a href="integrations.html">MCP, plugins & agent workflow</a>
+      <a href="community.html">Showcase, community & FAQ</a>
+    </nav>
+  </aside>
+  <main id="main">
+<section id="checks">
+    <h2>The 28 checks</h2>
+    <p>Fourteen layout/script checks run on every web render (<code>focus-visible</code> tabs on the normal render only — the indicator does not depend on text length or root font size); <code>reduced-motion</code> runs only in its own <code>--reduced-motion</code> renders; eleven passive security checks run <strong>once per route</strong> (they do not depend on viewport or theme, so they are not repeated across the 4 renders, and identical header warnings are deduplicated across Storybook story iframes). Flutter mode reuses <code>tap-target</code>, <code>overlap</code> and <code>text-overflow</code> on semantics nodes and adds <code>missing-label</code> and <code>blank-image</code> — 28 in total. <strong>Every finding carries <code>suggestedFix {css?, diff?, note?}</code></strong> (v1.4.0): a deterministic starting fix from the measured values — tap-target padding, <code>overflow-wrap: anywhere</code>, <code>line-height: 1.70</code>, <code>max-width: 100%</code>, a contrast colour computed to reach WCAG AA, the exact security-header line. Review and adapt it to your source rule; ShotVerdict never applies it itself. The table is the short version; below it, each check is explained in plain words: what it catches, when it triggers, and how to fix it.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Check</th><th>What it catches</th><th>Default severity</th></tr></thead>
+      <tbody>
+        <tr><td><a class="cell-link" href="#check-horizontal-overflow"><code>horizontal-overflow</code></a></td><td>Page scrolls sideways; names the element that sticks out, and by how many px</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-text-clipped"><code>text-clipped</code></a></td><td>Text cut off by a fixed-height box that hides the rest</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-text-overflow"><code>text-overflow</code></a></td><td>Text that does not fit its button, link or card</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-contrast"><code>contrast</code></a></td><td>Text too faint to read (below WCAG AA), checked in light and dark separately</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-tap-target"><code>tap-target</code></a></td><td>Buttons and links smaller than 44×44px on a phone</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-overlap"><code>overlap</code></a></td><td>Clickable elements covering each other, stealing taps</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-broken-image"><code>broken-image</code></a></td><td>An <code>&lt;img&gt;</code> that failed to load</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-stretched-image"><code>stretched-image</code></a></td><td>An image squashed or stretched out of shape</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-tofu-glyph"><code>tofu-glyph</code></a></td><td>Characters shown as □ boxes because no font has them</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-line-clipping"><code>line-clipping</code></a></td><td>Stacked marks (Myanmar, Thai…) clipped by tight line-height</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-bidi-overflow"><code>bidi-overflow</code></a></td><td>RTL text overflowing its container (spills on the left)</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-console-error"><code>console-error</code></a></td><td>JavaScript errors while the page loads</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-focus-visible"><code>focus-visible</code></a></td><td>No visible outline/box-shadow when tabbing to a control — keyboard users cannot see where focus is</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-reduced-motion"><code>reduced-motion</code></a></td><td>Animation, transition or smooth scrolling still runs under <code>prefers-reduced-motion: reduce</code> (<code>--reduced-motion</code> renders)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-unbroken-overflow"><code>unbroken-overflow</code></a></td><td>Long unbroken string (URL, email, unspaced phrase) clipped by or spilling out of its container</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-security-header"><code>security-header</code></a></td><td>Security: main document missing CSP / nosniff / Referrer-Policy / framing protection (HSTS on https)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-mixed-content"><code>mixed-content</code></a></td><td>Security: https page loading an http image, script, stylesheet or iframe</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-insecure-form"><code>insecure-form</code></a></td><td>Security: form posting over http, or a password sent insecurely / with method=get</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-unsafe-target-blank"><code>unsafe-target-blank</code></a></td><td>Security: target="_blank" link without rel="noopener"</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-inline-script"><code>inline-script</code></a></td><td>Security: inline on* event handler or javascript: URL</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-insecure-cookie"><code>insecure-cookie</code></a></td><td>Security: cookie set over https without Secure / HttpOnly / SameSite</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-permissions-policy"><code>permissions-policy</code></a></td><td>Security: no Permissions-Policy, or camera/microphone/geolocation/payment/usb granted to every origin (*)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-coop"><code>coop</code></a></td><td>Security: no Cross-Origin-Opener-Policy, or unsafe-none</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-corp"><code>corp</code></a></td><td>Security: no Cross-Origin-Resource-Policy, or cross-origin</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-sri"><code>sri</code></a></td><td>Security: external script/stylesheet without a valid integrity hash (SRI)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-cache-control"><code>cache-control</code></a></td><td>Security: configured sensitive route without Cache-Control: no-store</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-missing-label"><code>missing-label</code></a></td><td>Flutter: tappable element with no label for a screen reader</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-blank-image"><code>blank-image</code></a></td><td>Flutter: golden screenshot is blank or near-blank</td><td><span class="sev sev-error">error</span></td></tr>
+      </tbody>
+    </table></div>
+    <p><strong>Security scope: passive web security QA, not a penetration test.</strong> The eleven security checks read the main document's response headers, its cookie flags and the rendered DOM of pages you tell ShotVerdict to load. They do not probe other endpoints, test authentication/authorization, or test for SQL injection / XSS execution. A clean run means “none of these passive problems”, not “this app is secure”. Profiles (<code>--security-profile relaxed|balanced|strict|owasp-baseline</code>), <code>--security-only</code>, per-finding <code>ignore</code> with a required reason, and the SSRF network policy (<code>--network-policy public-only</code>; cloud metadata <code>169.254.169.254</code> / <code>metadata.google.internal</code> always blocked) are explained after the check list below.</p>
+    <p>Every check has test pages in the repo: a deliberately broken page it must catch, and clean pages it must stay silent on (security fixtures are served by a local test server with real response headers, broken and clean). False alarms kill QA tools, so “stays silent on clean pages” is part of the test suite, not a promise.</p>
+
+    <article class="check" id="check-horizontal-overflow">
+      <h3><code>horizontal-overflow</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> the page is wider than the screen, so users can scroll it sideways. This is one of the most common phone bugs.</p>
+      <p><strong>When it triggers:</strong> the page width is bigger than the viewport. The finding names the element(s) that stick out — up to 5 — and by how many px, so you know exactly what to fix. Elements inside a scrollable or clipped container that itself fits are not blamed.</p>
+      <p><strong>How to fix:</strong> give the element <code>max-width: 100%</code>, let it wrap or shrink (<code>min-width: 0</code> in flex/grid), or clip it with <code>overflow-x: hidden</code> on its container. If no single element sticks out, look for <code>100vw</code> widths (they include the scrollbar), negative margins, or long content that cannot wrap.</p>
+    </article>
+
+    <article class="check" id="check-text-clipped">
+      <h3><code>text-clipped</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> some text is there, but the box hides part of it — for example a fixed-height paragraph silently cutting off its last lines.</p>
+      <p><strong>When it triggers:</strong> the text is more than 3px taller than its container, and the container hides the excess (<code>overflow-y: hidden</code> or <code>clip</code>). Deliberate truncation is respected: ellipsis (<code>text-overflow: ellipsis</code>), line-clamp, and scrollable containers are not flagged.</p>
+      <p><strong>How to fix:</strong> remove the fixed height, give the line-height more room, or — if cutting the text is the design — use an ellipsis or line-clamp on purpose.</p>
+    </article>
+
+    <article class="check" id="check-text-overflow">
+      <h3><code>text-overflow</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> the words do not fit inside their button, link or card, so they spill out or get squeezed.</p>
+      <p><strong>When it triggers:</strong> text in a button, link, label or card-like element needs more width or height than the box gives it, by more than 3px. The finding reports both sizes, for example “needs 267px, box is 110px”. Ellipsis and line-clamp are respected here too.</p>
+      <p><strong>How to fix:</strong> let the label wrap onto two lines, remove the fixed width/height, use a smaller font, or shorten the text. Also test longer translations with <a href="complex-scripts.html#expansion">text-expansion mode</a>.</p>
+    </article>
+
+    <article class="check" id="check-contrast">
+      <h3><code>contrast</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> the text colour is too close to the background colour, so people cannot read it. The classic case: it looks fine in light mode, but in dark mode it is white text on a white card.</p>
+      <p><strong>When it triggers:</strong> contrast is below WCAG AA — 4.5:1 for normal text, 3:1 for large text. It is measured separately in light and dark, including translucent backgrounds and element opacity. Decorative <code>aria-hidden</code> text and disabled controls are exempt. Text over photos or gradients is skipped, not guessed (see <a href="community.html#faq">limits</a>).</p>
+      <p><strong>How to fix:</strong> darken the text or lighten the background (in dark mode, usually the reverse) until the ratio passes. Check both themes.</p>
+    </article>
+
+    <article class="check" id="check-tap-target">
+      <h3><code>tap-target</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> a button or link is too small to tap comfortably with a finger.</p>
+      <p><strong>When it triggers:</strong> an interactive element is smaller than 44×44px on a narrow viewport (600px or less — the phone render by default). Links inside a sentence of text are exempt, as is a small checkbox inside a big label.</p>
+      <p><strong>How to fix:</strong> add padding (not just a bigger font) until the tappable area is at least 44×44px.</p>
+    </article>
+
+    <article class="check" id="check-overlap">
+      <h3><code>overlap</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> two clickable things sit on top of each other, so tapping one can hit the other.</p>
+      <p><strong>When it triggers:</strong> two interactive elements overlap by more than 8px in both directions, covering at least 15% of the smaller one. A parent containing its child is fine, and <code>pointer-events: none</code> elements are ignored.</p>
+      <p><strong>How to fix:</strong> separate them with margin or gap. If the overlap is the design (a badge on an avatar, a floating action button), add it to <code>ignoreSelectors</code> in the config and say why.</p>
+    </article>
+
+    <article class="check" id="check-broken-image">
+      <h3><code>broken-image</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> an image did not load — users see an empty box or a broken-image icon.</p>
+      <p><strong>When it triggers:</strong> an <code>&lt;img&gt;</code> finished loading with natural width 0: the file 404'd, the path is wrong, or the format failed to decode. The finding shows the resolved <code>src</code>, the rendered size and the alt text.</p>
+      <p><strong>How to fix:</strong> fix the <code>src</code> path or remove the <code>img</code>. Check capitalisation and that the file is actually deployed. Note: a 404 image is also logged by the browser, so it appears twice — once here, once as <code>console-error</code>. That is by design.</p>
+    </article>
+
+    <article class="check" id="check-stretched-image">
+      <h3><code>stretched-image</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> an image is squashed or stretched out of its natural shape — faces look wide, logos look tall.</p>
+      <p><strong>When it triggers:</strong> a loaded image is rendered more than 8% away from its natural aspect ratio. SVG images are skipped, and <code>object-fit: cover</code>/<code>contain</code> (deliberate cropping) is respected.</p>
+      <p><strong>How to fix:</strong> set <code>height: auto</code> (or <code>width: auto</code>), or use <code>object-fit: cover</code> if cropping to fill the box is intended.</p>
+    </article>
+
+    <article class="check" id="check-tofu-glyph">
+      <h3><code>tofu-glyph</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> some characters show as empty boxes (□) because no font on the page contains them. English-only testing never sees this; Myanmar, Thai, Arabic and similar scripts hit it often.</p>
+      <p><strong>When it triggers:</strong> a character in Myanmar, Thai, Khmer, Lao, Arabic, Devanagari, Bengali, Tamil, Sinhala or Ethiopic renders as the missing-glyph box in the element's own font stack, including fallback fonts. The finding lists the missing characters with code points (for example <code>U+1000</code>), the script, and the font stack. How it is measured — and its honest limit — is in <a href="complex-scripts.html#complex-scripts">Complex scripts</a>.</p>
+      <p><strong>How to fix:</strong> ship a real webfont for that script (for example Noto Sans Myanmar or Padauk) and make sure it loads. Do not rely on the device's system fonts — user devices may not have them.</p>
+    </article>
+
+    <article class="check" id="check-line-clipping">
+      <h3><code>line-clipping</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> in scripts like Myanmar and Thai, marks stack above and below the letters. If line-height is too tight, those marks get clipped or crash into the line above.</p>
+      <p><strong>When it triggers:</strong> the real ink height of stacked-mark text is taller than the line box — by at least 3px and more than 8%. Myanmar at <code>line-height: 1.0</code> needs about 1.35× the font size just for the marks. <code>line-height: normal</code> is trusted, because the browser derived it from the font.</p>
+      <p><strong>How to fix:</strong> raise line-height for complex-script text — 1.6 to 1.8 is a safe range for Myanmar and Thai — and avoid <code>overflow: hidden</code> on the text container.</p>
+    </article>
+
+    <article class="check" id="check-bidi-overflow">
+      <h3><code>bidi-overflow</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> right-to-left text (Arabic, Hebrew) is wider than its box. In RTL layout the overflow spills on the <strong>left</strong> — exactly where LTR-only testing never looks.</p>
+      <p><strong>When it triggers:</strong> an element with computed <code>direction: rtl</code> or RTL-script text whose content is wider than its box, and which is not intentionally scrollable or ellipsized. An RTL button/card is reported once, as <code>bidi-overflow</code>, not also as generic <code>text-overflow</code>.</p>
+      <p><strong>How to fix:</strong> let the text wrap (<code>white-space: normal; overflow-wrap: anywhere</code>), give the box <code>max-width: 100%</code> / <code>min-width: 0</code>, and use logical CSS properties (<code>margin-inline-start</code>, <code>text-align: start</code>) instead of left/right. The finding's <code>suggestedFix</code> already encodes this. Try <code>--stress-scripts</code> to surface it before a translation exists.</p>
+    </article>
+
+    <article class="check" id="check-console-error">
+      <h3><code>console-error</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> the page's JavaScript threw errors while loading. Users may see a half-broken page even if the layout looks fine.</p>
+      <p><strong>When it triggers:</strong> a console error or uncaught exception during load. The page is auto-scrolled once first, so errors from lazy-loaded content count too.</p>
+      <p><strong>How to fix:</strong> fix the underlying error. If the only console errors are 404 images already reported as <code>broken-image</code>, turning this check <code>"off"</code> in <code>severityOverrides</code> is a reasonable, explicit choice.</p>
+    </article>
+
+
+    <article class="check" id="check-focus-visible">
+      <h3><code>focus-visible</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> you press Tab to move through the page, and on some buttons and links you cannot tell where you are — nothing visibly changes when they receive focus. With a mouse the page looks fine; with a keyboard it is unusable.</p>
+      <p><strong>When it triggers:</strong> ShotVerdict tabs through the page with real Tab key presses (so <code>:focus-visible</code> matches the way it does for a keyboard user), up to the first 50 focusable elements on each normal render. An element whose computed <code>outline</code> and <code>box-shadow</code> do not visibly change when focused is flagged, with the focused and unfocused values measured. The classic cause is <code>outline: none</code> with no replacement. Screen-reader-only skip links, disabled controls, <code>aria-hidden</code> subtrees and <code>ignoreSelectors</code> are excluded. A background-colour-only focus change is still flagged.</p>
+      <p><strong>How to fix:</strong> give keyboard focus a visible outline or ring, e.g. <code>:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }</code>. To gate CI on it, promote the check: <code>"severityOverrides": { "focus-visible": "error" }</code>. Honest limit: elements inside iframes or shadow DOM, and focus styles that only appear after interaction, are not judged.</p>
+    </article>
+
+    <article class="check" id="check-reduced-motion">
+      <h3><code>reduced-motion</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> some users set their system to “reduce motion” because animation makes them dizzy or ill (vestibular disorders, migraine). Your page animates anyway — a spinner that never stops, a pulsing banner, smooth scrolling — because the motion was never gated behind the preference.</p>
+      <p><strong>When it triggers:</strong> only in <code>--reduced-motion</code> renders (config <code>"reducedMotion": true</code>, MCP <code>reducedMotion</code>, Action <code>reduced-motion: 'true'</code>): one extra labelled render per viewport/theme with <code>prefers-reduced-motion: reduce</code> emulated <em>before navigation</em>, so CSS media queries and load-time <code>matchMedia()</code> checks both see it. Flagged: CSS animations and Web Animations (<code>element.animate()</code>) still running, transitions still defined over 50ms on visible elements (they animate on hover/focus), and <code>scroll-behavior: smooth</code>. Durations at or under 50ms count as instant, so the common <code>0.01ms</code> reset passes. If emulation does not apply, the render is INCOMPLETE, never a silent pass.</p>
+      <p><strong>How to fix:</strong> define motion only under <code>@media (prefers-reduced-motion: no-preference)</code> (Tailwind: <code>motion-safe:</code> variants), or add a reduce reset (<code>animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto</code>); check <code>matchMedia('(prefers-reduced-motion: reduce)')</code> before JS animation. Promote with <code>"severityOverrides": { "reduced-motion": "error" }</code>. Honest limits: <code>requestAnimationFrame</code>/canvas motion, SMIL, animated images and video are not judged. Fixtures: <code>fixtures/broken-reduced-motion.html</code>, <code>fixtures/clean-reduced-motion.html</code>.</p>
+    </article>
+
+    <article class="check" id="check-unbroken-overflow">
+      <h3><code>unbroken-overflow</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> a long string with no spaces — a URL, an email address, a hash, an unspaced phrase — cannot wrap at a space, so it clips or spills even when ordinary wrapped text fits. Checking at a larger font size makes it worse.</p>
+      <p><strong>When it triggers:</strong> an element's own text contains a token of 24+ characters with no whitespace, the content is wider than the box, and it is clipped by the element or an ancestor (<code>overflow: hidden/clip</code>) or spills past the viewport edge. Deliberately scrollable (<code>overflow: auto/scroll</code>), ellipsized, and <code>overflow-wrap: anywhere</code> elements are respected.</p>
+      <p><strong>How to fix:</strong> <code>overflow-wrap: anywhere</code> (the suggestedFix), or allow scroll/ellipsis deliberately. Fixtures: <code>fixtures/broken-unbroken.html</code>, <code>fixtures/clean-unbroken.html</code>.</p>
+    </article>
+
+    <article class="check" id="check-security-header">
+      <h3><code>security-header</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> the server did not send the response headers that tell browsers how to protect the page — so injected scripts, MIME sniffing, referrer leaks and clickjacking framing have no browser-enforced limit.</p>
+      <p><strong>When it triggers:</strong> the main document is missing <code>Content-Security-Policy</code> (report-only does not count), <code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy</code>, or framing protection (neither <code>X-Frame-Options: DENY/SAMEORIGIN</code> nor a CSP <code>frame-ancestors</code>) — and, on https only, <code>Strict-Transport-Security</code> (HSTS) with a positive max-age. One warning per header, once per route. Warn by default so a header-less local dev server does not fail your run.</p>
+      <p><strong>How to fix:</strong> send the headers from your server or framework, e.g. <code>Content-Security-Policy: default-src 'self'</code> (test in report-only first), <code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy: strict-origin-when-cross-origin</code>, <code>X-Frame-Options: SAMEORIGIN</code>, and on https <code>Strict-Transport-Security: max-age=31536000; includeSubDomains</code>. To gate CI on headers, raise the check: <code>"severityOverrides": { "security-header": "error" }</code>. Some hosts cannot set headers at all (GitHub Pages) — baseline those warnings knowingly.</p>
+    </article>
+
+    <article class="check" id="check-mixed-content">
+      <h3><code>mixed-content</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> the page is https, but it loads something over plain http — that piece can be read and changed by anyone on the network, and browsers block or auto-upgrade it.</p>
+      <p><strong>When it triggers:</strong> an https page references an http subresource: <code>img</code> (including <code>srcset</code>), <code>script</code>, a stylesheet/icon/preload <code>link</code>, or an <code>iframe</code>. Protocol-relative <code>//</code> URLs inherit https and pass; <code>rel=canonical</code> http URLs are metadata, not mixed content.</p>
+      <p><strong>How to fix:</strong> serve the subresource over https (or same-origin) and update the reference.</p>
+    </article>
+
+    <article class="check" id="check-insecure-form">
+      <h3><code>insecure-form</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> a form sends what the user typed — possibly their password — somewhere unsafe.</p>
+      <p><strong>When it triggers:</strong> a form posts over http from an https page (including a submit button's <code>formaction</code>), a password field is submitted to a non-https action, or a password is submitted with <code>method=get</code>, putting it in the URL, browser history and server logs. A password form on a local http dev server errors too — the same markup ships to production.</p>
+      <p><strong>How to fix:</strong> post to an https URL with <code>method="post"</code>. Never put a password in a GET form.</p>
+    </article>
+
+    <article class="check" id="check-unsafe-target-blank">
+      <h3><code>unsafe-target-blank</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> a link opens a new tab without cutting the connection back to your page.</p>
+      <p><strong>When it triggers:</strong> an <code>&lt;a target="_blank"&gt;</code> whose <code>rel</code> has neither <code>noopener</code> nor <code>noreferrer</code> (noreferrer implies noopener, so either passes). In older browsers and embedded webviews the opened page can reach back through <code>window.opener</code>.</p>
+      <p><strong>How to fix:</strong> add <code>rel="noopener noreferrer"</code> to target="_blank" links.</p>
+    </article>
+
+    <article class="check" id="check-inline-script">
+      <h3><code>inline-script</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> JavaScript is written inside the HTML itself, which forces a weaker Content-Security-Policy.</p>
+      <p><strong>When it triggers:</strong> an element carries an inline <code>on*</code> event handler (<code>onclick=…</code>) or a <code>javascript:</code> URL in <code>href</code>/<code>src</code>/<code>action</code>/<code>formaction</code>. Both need <code>'unsafe-inline'</code> in the CSP and are a common XSS foothold.</p>
+      <p><strong>How to fix:</strong> move handlers into a script file with <code>addEventListener</code>, and use a real URL (or a <code>&lt;button&gt;</code>) instead of a javascript: URL. Then the CSP can drop 'unsafe-inline'.</p>
+    </article>
+
+    <article class="check" id="check-insecure-cookie">
+      <h3><code>insecure-cookie</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> a cookie set over https is missing the flags that keep it https-only, unreadable by page script, and off cross-site requests.</p>
+      <p><strong>When it triggers:</strong> a <code>Set-Cookie</code> on an https document lacks <code>Secure</code>, <code>HttpOnly</code> and/or <code>SameSite</code> — one warning per cookie, naming the missing flags. The cookie value is never read into the report.</p>
+      <p><strong>How to fix:</strong> set cookies with <code>Secure; HttpOnly; SameSite=Lax</code> (<code>SameSite=Strict</code> for sensitive session cookies). A cookie that must be script-readable or cross-site on purpose can be baselined — with the reason stated.</p>
+    </article>
+
+    <article class="check" id="check-permissions-policy">
+      <h3><code>permissions-policy</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> powerful browser features — camera, microphone, location, payment, USB — are not fenced in, or are granted to every origin including embedded third-party frames.</p>
+      <p><strong>When it triggers:</strong> the main document sends no <code>Permissions-Policy</code> header, or grants <code>camera</code>/<code>microphone</code>/<code>geolocation</code>/<code>payment</code>/<code>usb</code> to <code>*</code>. A broad grant stays warn even in the <code>relaxed</code> profile.</p>
+      <p><strong>How to fix:</strong> send e.g. <code>Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()</code>, allowing a feature only for the origins that need it.</p>
+    </article>
+
+    <article class="check" id="check-coop">
+      <h3><code>coop</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> a cross-origin page that opens yours keeps a window reference to it.</p>
+      <p><strong>When it triggers:</strong> no <code>Cross-Origin-Opener-Policy</code> header, or <code>unsafe-none</code> (<code>same-origin-allow-popups</code> passes except under <code>owasp-baseline</code>).</p>
+      <p><strong>How to fix:</strong> send <code>Cross-Origin-Opener-Policy: same-origin</code>.</p>
+    </article>
+
+    <article class="check" id="check-corp">
+      <h3><code>corp</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> other origins may embed this response as a subresource.</p>
+      <p><strong>When it triggers:</strong> no <code>Cross-Origin-Resource-Policy</code> header, or <code>cross-origin</code> (<code>same-origin</code>/<code>same-site</code> pass).</p>
+      <p><strong>How to fix:</strong> send <code>Cross-Origin-Resource-Policy: same-origin</code> (or <code>same-site</code> for sibling subdomains).</p>
+    </article>
+
+    <article class="check" id="check-sri">
+      <h3><code>sri</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> a script or stylesheet from another origin (a CDN) loads unchecked — if that file is compromised or changed, it runs in your page as-is.</p>
+      <p><strong>When it triggers:</strong> an external <code>&lt;script src&gt;</code> or stylesheet <code>&lt;link&gt;</code> has no valid <code>integrity="sha256/384/512-…"</code> hash. Same-origin files are not flagged.</p>
+      <p><strong>How to fix:</strong> add <code>integrity</code> + <code>crossorigin="anonymous"</code>, or self-host the file.</p>
+    </article>
+
+    <article class="check" id="check-cache-control">
+      <h3><code>cache-control</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> a private page (account, admin, checkout) may be stored in a browser or shared cache.</p>
+      <p><strong>When it triggers:</strong> the route matches config <code>security.sensitiveRoutes</code> (substring, or glob with <code>*</code>: <code>"/account"</code>, <code>"/admin/*"</code>, <code>"*checkout*"</code>) and the response does not send <code>Cache-Control: no-store</code>. Opt-in: no patterns, no check.</p>
+      <p><strong>How to fix:</strong> send <code>Cache-Control: no-store</code> on sensitive routes.</p>
+    </article>
+
+    <article class="check" id="security-profiles">
+      <h3>Security profiles, <code>--security-only</code>, ignore, network policy, init</h3>
+      <p><strong>Profiles</strong> (<code>--security-profile</code>, config <code>security.profile</code>): <code>relaxed</code> = headers info + HSTS off (local dev); <code>balanced</code> = default; <code>strict</code> = headers/cookies/SRI/cache error (gate CI); <code>owasp-baseline</code> = strict + weak-value rules (CSP <code>'unsafe-inline'</code>/<code>'unsafe-eval'</code>, HSTS under one year or no <code>includeSubDomains</code>, weak Referrer-Policy, COOP allow-popups, <code>SameSite=None</code>). <code>severityOverrides</code> win over the profile. Findings carry <code>confidence</code> and <code>source</code> in evidence, report and SARIF.</p>
+      <p><strong><code>--security-only</code></strong> runs only the eleven passive security checks, one render per route. Every web run prints a security summary and an <strong>external resource inventory</strong> (cross-origin subresources, origins, SRI present?) in terminal, report and <code>evidence.json</code> (<code>securitySummary</code>).</p>
+      <p><strong>Third-party risk score (v1.4.0):</strong> a simple, documented 0–100 triage signal in the security summary — 15 per external script without SRI (cap 45) + 8 per external stylesheet without SRI (cap 24) + 10 per external iframe (cap 20) + 10 per http external resource (cap 20) + 2 per distinct external origin (cap 10), capped at 100. Levels: 0 none, 1–19 low, 20–49 medium, 50–79 high, 80+ critical. The factors are listed wherever the score is shown. It measures unpinned third-party surface — it is <strong>not</strong> a security rating, and a low score does not mean the page is secure.</p>
+      <p><strong>Network inventory summary (v1.5.0):</strong> every web run also records what each route actually fetched during its first successful normal render (navigation, load, auto-scroll, checks; scenario/stress/expansion renders are not re-counted): request counts <strong>by resource type</strong> (document/script/stylesheet/image/font/xhr/fetch…) and <strong>by domain</strong>, the <strong>first- vs third-party</strong> split with third-party domains, response status classes, failed requests and browser-reported response bytes — in the terminal, <code>report.html</code> tables, <code>evidence.json</code> (<code>networkInventory</code> + <code>summary.network</code>), the MCP check result and the Action job summary (<code>network-requests</code> / <code>third-party-requests</code> outputs). Aggregates only: individual request URLs are not stored (query strings can carry tokens); failed requests show origin + path. An inventory, not a performance budget — no thresholds, no findings.</p>
+      <p><strong>Per-finding ignore:</strong> config <code>ignore: [{ "check": "sri", "selector": "#cdn-script", "reason": "…" }]</code> suppresses one accepted finding. The <code>reason</code> is required — a rule without one is a config error (exit 2) — and the ignored count is reported, never silently dropped.</p>
+      <p><strong>Network policy (SSRF guard):</strong> <code>--network-policy allow-private</code> is the default (localhost/private targets allowed for local dev). <code>public-only</code> refuses localhost/private/link-local targets before the browser launches (exit 2) and blocks such subresource fetches too. Cloud metadata <code>169.254.169.254</code> and <code>metadata.google.internal</code> are always blocked unless listed in config <code>network.allowedHosts</code> (<code>blockedHosts</code> always wins; exact hosts or <code>*.suffix</code>). Honest limit: host checks are lexical — <strong>DNS rebinding</strong> (a public hostname resolving to a private IP) is not detected; scan untrusted targets in a network sandbox.</p>
+      <p><strong><code>shotverdict init [url] [--force]</code></strong> scaffolds <code>shotverdict.config.json</code> (with <code>$schema</code>), <code>.github/workflows/shotverdict.yml</code> and a <code>.gitignore</code> entry; existing files are kept unless <code>--force</code>. The config JSON schema ships as <code>shotverdict.config.schema.json</code>.</p>
+    </article>
+
+    <article class="check" id="check-missing-label">
+      <h3><code>missing-label</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> a tappable Flutter element has no name. A screen reader announces it as an unnamed button, so blind users cannot tell what it does. (Flutter mode only — see <a href="flutter.html#flutter">Flutter</a>.)</p>
+      <p><strong>When it triggers:</strong> a semantics node with a tap/long-press action, <code>isButton</code> or <code>isLink</code> flag has no label, text, hint or tooltip. Disabled elements still need a label; hidden nodes are ignored.</p>
+      <p><strong>How to fix:</strong> wrap it in <code>Semantics(label: "...", button: true)</code> or give the <code>IconButton</code> a <code>tooltip</code>.</p>
+    </article>
+
+    <article class="check" id="check-blank-image">
+      <h3><code>blank-image</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>In plain words:</strong> the Flutter golden screenshot is one flat colour — the screen rendered nothing, or the capture happened before the first frame. (Flutter mode only.)</p>
+      <p><strong>When it triggers:</strong> one colour covers at least 99.95% of pixels (blank, error) or at least 99.5% (near-blank, warn — a splash or loading screen can legitimately look like that, so verify it is intended). A fully transparent golden counts as blank.</p>
+      <p><strong>How to fix:</strong> check the widget actually builds (exceptions in the test log?), pump/settle before capturing, and confirm the golden is not an empty placeholder. Intended empty states can be recorded in the baseline.</p>
+    </article>
+  </section>
+
+<nav class="pager" aria-label="Pager"><a class="pager-prev" href="getting-started.html">← Getting started</a><a class="pager-next" href="usage.html">Usage & configuration →</a></nav>
+  </main>
+</div>
+<footer>
+<div class="footer-inner">
+    <p><strong>ShotVerdict v3.0.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+      <a href="index.html">Back to top</a>
+    </nav>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

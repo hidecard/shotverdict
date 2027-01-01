@@ -413,7 +413,7 @@ test('CLI flutter: clean exits 0, broken exits 1, evidence/report carry flutter 
   assert.match(run.stdout, /1 Flutter golden\(s\)/);
   assert.match(run.stdout, /No findings\. Clean\./);
   let evidence = JSON.parse(fs.readFileSync(path.join(cleanOut, 'evidence.json'), 'utf8'));
-  assert.equal(evidence.version, '2.9.0');
+  assert.equal(evidence.version, '3.0.0');
   assert.equal(evidence.browser, 'flutter');
   assert.equal(evidence.flutter.goldens, 1);
   assert.match(fs.readFileSync(path.join(cleanOut, 'report.html'), 'utf8'), /Flutter goldens/);
@@ -475,7 +475,7 @@ test('CLI flutter: baseline write/compare and SARIF', async () => {
   const doc = JSON.parse(fs.readFileSync(sarif, 'utf8'));
   const ruleIds = doc.runs[0].tool.driver.rules.map((r) => r.id);
   assert.ok(ruleIds.includes('missing-label'));
-  assert.equal(doc.runs[0].tool.driver.version, '2.9.0');
+  assert.equal(doc.runs[0].tool.driver.version, '3.0.0');
   assert.equal(doc.runs[0].invocations[0].properties.flutter.goldens, 1);
 
   // A new broken golden is not in the baseline and fails.
@@ -500,16 +500,16 @@ test('CLI flutter: config severityOverrides are honoured', async () => {
 
 test('version 1.5.0 and Flutter mode documented on every surface', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '2.9.0');
+  assert.equal(pkg.version, '3.0.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '2.9.0');
+  assert.equal(lock.version, '3.0.0');
   const { stdout } = await runCli(['--version']);
-  assert.match(stdout, /shotverdict 2\.9\.0/);
+  assert.match(stdout, /shotverdict 3\.0\.0/);
   const help = await runCli(['--help']);
   assert.match(help.stdout, /shotverdict flutter <dir>/);
   assert.match(help.stdout, /semantics\.json/);
-  for (const file of ['README.md', 'docs/index.html', 'skills/shotverdict/SKILL.md']) {
-    const text = fs.readFileSync(path.join(root, file), 'utf8');
+  for (const file of ['README.md', 'docs/checks.html', 'skills/shotverdict/SKILL.md']) {
+    const text = file === 'docs/checks.html' ? fs.readdirSync(path.join(root, 'docs'), { recursive: true }).filter((f) => String(f).endsWith('.html')).map((f) => fs.readFileSync(path.join(root, 'docs', f), 'utf8')).join('\n') : fs.readFileSync(path.join(root, file), 'utf8');
     assert.ok(text.includes('1.5.0'), `${file} mentions 1.5.0`);
     assert.ok(!text.includes('0.4.0'), `${file} has no stale 0.4.0`);
     assert.ok(text.includes('shotverdict flutter'), `${file} documents the flutter command`);

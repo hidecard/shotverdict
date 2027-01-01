@@ -335,23 +335,23 @@ test('SARIF carries security rules with levels and the security tag', () => {
   assert.equal(rules['security-header'].defaultConfiguration.level, 'warning');
   assert.equal(rules['mixed-content'].defaultConfiguration.level, 'error');
   assert.ok(rules['security-header'].properties.tags.includes('security'));
-  assert.equal(run.tool.driver.version, '2.9.0');
+  assert.equal(run.tool.driver.version, '3.0.0');
 });
 
 test('version 1.5.0 and the security checks are documented on every surface', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '2.9.0');
+  assert.equal(pkg.version, '3.0.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '2.9.0');
-  for (const file of ['README.md', 'docs/index.html', 'skills/shotverdict/SKILL.md']) {
-    const text = fs.readFileSync(path.join(root, file), 'utf8');
+  assert.equal(lock.version, '3.0.0');
+  for (const file of ['README.md', 'docs/checks.html', 'skills/shotverdict/SKILL.md']) {
+    const text = file === 'docs/checks.html' ? fs.readdirSync(path.join(root, 'docs'), { recursive: true }).filter((f) => String(f).endsWith('.html')).map((f) => fs.readFileSync(path.join(root, 'docs', f), 'utf8')).join('\n') : fs.readFileSync(path.join(root, file), 'utf8');
     assert.ok(text.includes('1.5.0'), `${file} mentions 1.5.0`);
     assert.ok(!text.includes('1.0.0'), `${file} has no stale 1.0.0`);
     for (const check of SECURITY) {
       assert.ok(text.includes(check), `${file} documents ${check}`);
     }
   }
-  const docs = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
+  const docs = fs.readdirSync(path.join(root, 'docs'), { recursive: true }).filter((f) => String(f).endsWith('.html')).map((f) => fs.readFileSync(path.join(root, 'docs', f), 'utf8')).join('\n');
   assert.ok(docs.includes('The 28 checks'), 'docs EN check count is 28');
   assert.ok(docs.includes('စစ်ဆေးမှု ၂၈ မျိုး'), 'docs MM check count is 28');
   assert.ok(docs.includes('Layout/script စစ်ဆေးမှု ၁၄ မျိုး'), 'docs MM layout check count is 14');

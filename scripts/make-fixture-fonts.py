@@ -13,7 +13,7 @@ with no Myanmar/Thai/Arabic system fonts):
    fixtures/thai-khmer-clean.html (contributed in PR #5), so the
    clean Thai/Khmer page renders real glyphs everywhere.
 3. TofuBox — a DejaVu Sans subset (permissive license) whose cmap maps
-   Myanmar/Thai/Arabic/Devanagari/Ethiopic/Khmer/Lao codepoints (and
+   Myanmar/Thai/Arabic/Devanagari/Bengali/Tamil/Sinhala/Ethiopic/Khmer/Lao codepoints (and
    U+FFFF) to the hollow-box glyph. On a machine with full system-font
    coverage a Latin-only stack does NOT produce tofu (the browser
    falls back per-glyph), so this synthetic font reproduces the
@@ -22,10 +22,10 @@ with no Myanmar/Thai/Arabic system fonts):
 
 Requires: pip install fonttools brotli, a Padauk-Regular.ttf and a
 DejaVuSans.ttf (paths below, override with PADAUK_TTF / DEJAVU_TTF),
-plus NotoSansThai/Khmer/Lao/Arabic/Devanagari/Ethiopic/Bengali
--Regular.ttf for those subsets (override with THAI_TTF /
+plus NotoSansThai/Khmer/Lao/Arabic/Devanagari/Ethiopic/Bengali/
+Tamil/Sinhala-Regular.ttf for those subsets (override with THAI_TTF /
 KHMER_TTF / LAO_TTF / ARABIC_TTF / DEVANAGARI_TTF / ETHIOPIC_TTF /
-BENGALI_TTF; skipped with a warning when missing).
+BENGALI_TTF / TAMIL_TTF / SINHALA_TTF; skipped with a warning when missing).
 
 Usage: python3 scripts/make-fixture-fonts.py
 """
@@ -71,6 +71,12 @@ ETHIOPIC = os.environ.get(
 BENGALI = os.environ.get(
     "BENGALI_TTF", "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf"
 )
+TAMIL = os.environ.get(
+    "TAMIL_TTF", "/usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf"
+)
+SINHALA = os.environ.get(
+    "SINHALA_TTF", "/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf"
+)
 
 LATIN = (
     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -87,6 +93,8 @@ SCRIPT_RANGES = [
     (0xFB50, 0xFDFF), (0xFE70, 0xFEFF),
     (0x0900, 0x097F), (0xA8E0, 0xA8FF),                    # Devanagari
     (0x0980, 0x09FF),                                      # Bengali
+    (0x0B80, 0x0BFF),                                      # Tamil
+    (0x0D80, 0x0DFF),                                      # Sinhala
     (0x1200, 0x137F), (0x1380, 0x139F),                    # Ethiopic
     (0x2D80, 0x2DDF), (0xAB00, 0xAB2F),
 ]
@@ -230,6 +238,10 @@ def main() -> int:
           (0xAB00, 0xAB2F)]),
         ("bengali-subset", BENGALI, "Noto Sans Bengali",
          [(0x0980, 0x09FF)]),
+        ("tamil-subset", TAMIL, "Noto Sans Tamil",
+         [(0x0B80, 0x0BFF)]),
+        ("sinhala-subset", SINHALA, "Noto Sans Sinhala",
+         [(0x0D80, 0x0DFF)]),
     ]:
         if Path(font_path).exists():
             inject(marker, script_subset_b64(font_path, ranges))

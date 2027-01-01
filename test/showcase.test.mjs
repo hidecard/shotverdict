@@ -12,8 +12,8 @@ test('showcase: tool images only, captions above images EN/MM, no docs screensho
   }
   for (const gone of ['docs-desktop.png','docs-phone-mm.png'])
     assert.ok(!existsSync(root + 'docs/showcase/' + gone), gone + ' removed');
-  const docs = readFileSync(root+'docs/index.html','utf8');
-  assert.ok(docs.includes('id="showcase"') && docs.includes('id="mm-showcase"'));
+  const docs = readFileSync(root+'docs/community.html','utf8') + readFileSync(root+'docs/mm/community.html','utf8');
+  assert.ok(docs.includes('id="showcase"') && docs.includes('lang="my"'));
   assert.ok(docs.includes('12 errors') && docs.includes('no fake users'));
   assert.ok(!docs.includes('docs-desktop.png') && !docs.includes('docs-phone-mm.png'));
   for (const i of imgs) assert.ok(docs.split(i).length >= 5, i+' EN+MM img+link');

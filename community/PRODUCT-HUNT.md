@@ -1,4 +1,4 @@
-# Product Hunt copy — ShotVerdict v2.9.0 (draft)
+# Product Hunt copy — ShotVerdict v3.0.0 (draft)
 
 Refresh draft for https://www.producthunt.com/products/shotverdict
 (previous copy described v1.6.0). Honest numbers only: 28 checks,
@@ -22,7 +22,7 @@ npx shotverdict@latest check http://localhost:3000
 
 ## Maker comment (pinned)
 
-Hi Product Hunt — maker here. ShotVerdict v2.9.0 is live.
+Hi Product Hunt — maker here. ShotVerdict v3.0.0 is live.
 
 AI coding tools ship pages that look fine in one screenshot and
 break on a real phone: horizontal overflow, Myanmar text clipped
@@ -49,7 +49,12 @@ What's in it now:
   plugin API, Storybook mode, Flutter golden + semantics checks
 - VS Code extension with Problems-panel diagnostics and quick
   fixes: https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict
-- New in v2.9.0: clean Ethiopic-only + Bengali-only fixtures
+- New in v3.0.0: multi-page docs (English pages + Myanmar under
+  mm/, own navigation per language), Tamil + Sinhala
+  tofu/line-clipping coverage with clean fixtures (ten complex
+  scripts), SvelteKit + Nuxt form-state recipes
+- Clean Ethiopic-only + Bengali-only fixtures, Laravel + Next.js
+  recipes, monorepo changed-only (v2.9.0) clean Ethiopic-only + Bengali-only fixtures
   (embedded subset fonts, zero false findings; Bengali
   tofu/line-clipping coverage added), Laravel + Next.js
   server-action form-state recipes, monorepo changed-only

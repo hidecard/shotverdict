@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>အသုံးပြုနည်း နှင့် Configuration — ShotVerdict</title>
+<meta name="description" content="ShotVerdict က သင့် web app ကို ဖုန်းနှင့် desktop၊ light နှင့် dark mode တို့မှာ စစ်ဆေးပြီး layout bug များကို screenshot နှင့် ပြင်ဆင်ရန် အကြံပြုချက်တို့နှင့်အတူ အစီရင်ခံပါတယ်။ Command တစ်ခုတည်းပါ။ Cloud မလို၊ API key မလိုပါ။">
+<link rel="alternate" hreflang="en" href="../usage.html">
+<link rel="alternate" hreflang="my" href="usage.html">
+
+<link rel="stylesheet" href="../styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a6b4a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">အကြောင်းအရာသို့ ကျော်သွားရန်</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="ShotVerdict home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ShotVerdict
+    </a>
+    <span class="ver">v3.0.0</span>
+    <nav class="top-links" aria-label="External">
+      <a href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+    </nav>
+    <div class="lang-toggle" role="group" aria-label="Language / ဘာသာစကား">
+      <a class="lang-btn" href="../usage.html" hreflang="en">EN</a>
+      <a class="lang-btn" href="usage.html" hreflang="my" lang="my" aria-current="true">မြန်မာ</a>
+    </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">မီနူး</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="စာတမ်းများ">
+    <a href="index.html">ပင်မစာမျက်နှာ</a>
+    <a href="getting-started.html">စတင်အသုံးပြုနည်း</a>
+    <a href="checks.html">စစ်ဆေးမှု ၂၈ မျိုး</a>
+    <a href="usage.html" aria-current="page">အသုံးပြုနည်း နှင့် Configuration</a>
+    <a href="complex-scripts.html">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+    <a href="flutter.html">Engine များ၊ Storybook နှင့် Flutter</a>
+    <a href="ci.html">CI၊ baseline၊ SARIF နှင့် framework များ</a>
+    <a href="integrations.html">MCP၊ plugin များနှင့် agent workflow</a>
+    <a href="community.html">Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ</a>
+    <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+    <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>စာတမ်းများ</h2>
+    <nav aria-label="စာတမ်းများ">
+      <a href="index.html">ပင်မစာမျက်နှာ</a>
+      <a href="getting-started.html">စတင်အသုံးပြုနည်း</a>
+      <a href="checks.html">စစ်ဆေးမှု ၂၈ မျိုး</a>
+      <a href="usage.html" aria-current="page" class="active">အသုံးပြုနည်း နှင့် Configuration</a>
+      <a href="complex-scripts.html">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+      <a href="flutter.html">Engine များ၊ Storybook နှင့် Flutter</a>
+      <a href="ci.html">CI၊ baseline၊ SARIF နှင့် framework များ</a>
+      <a href="integrations.html">MCP၊ plugin များနှင့် agent workflow</a>
+      <a href="community.html">Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ</a>
+    </nav>
+  </aside>
+  <main id="main">
+<section id="usage">
+    <h2>အသုံးပြုနည်း / CLI</h2>
+    <p>နေ့စဉ်သုံး command များ —</p>
+    <pre data-lang="bash"><code># စာမျက်နှာတစ်ခုကို စစ်ပါ (render ၄ ခု — ဖုန်း/desktop x light/dark)
+shotverdict check http://localhost:3000
+
+# shotverdict.config.json က route များစွာကို စစ်ပါ
+shotverdict check
+
+# အသုံးများသော option များ
+shotverdict check https://example.com --out ./qa-report
+shotverdict check http://localhost:3000 --viewport phone:390x844 --theme dark
+shotverdict check http://localhost:3000 --ignore ".marquee" --ignore "#cookie-banner"
+shotverdict check http://localhost:3000 --expand 40        # စာ 40% ပိုရှည်
+shotverdict check http://localhost:3000 --font-scale 130   # root font size 130% နဲ့ပါ render လုပ်ပါ
+shotverdict check http://localhost:3000 --reduced-motion   # prefers-reduced-motion: reduce render များပါ
+shotverdict check http://localhost:3000 --fail-on warn     # warning များလည်း fail
+shotverdict check http://localhost:3000 --no-screenshots   # ပိုမြန်၊ crop မပါ
+shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json
+shotverdict check http://localhost:3000 --baseline shotverdict-baseline.json
+shotverdict check http://localhost:3000 --sarif shotverdict.sarif
+shotverdict check https://staging.example.com --proxy http://proxy:3128
+shotverdict check http://localhost:3000 --browser firefox   # chromium (default) | firefox | webkit
+shotverdict check --storybook http://localhost:6006         # check every Storybook story
+shotverdict flutter ./shotverdict-goldens                   # Flutter golden + semantics
+shotverdict doctor                                          # which engines launch here?
+shotverdict mcp                                            # MCP server (stdio)</code></pre>
+    <p>Proxy နောက်မှာ ရှိလား? <code>--proxy http://proxy:3128</code> (ဒါမှမဟုတ် <code>socks5://…</code>) က browser ကို ၎င်းမှတဆင့် လမ်းကြောင်းပေးပါတယ်။ ဦးစားပေးအစဉ် — <code>--proxy</code> flag &gt; config ထဲက <code>"proxy"</code> &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>။ <code>localhost</code>, <code>127.0.0.1</code> နှင့် <code>NO_PROXY</code> host တွေက အမြဲ ကျော်သွားပါတယ်၊ ဒါကြောင့် local dev server စစ်ဆေးမှုတွေကို ဘယ်တော့မှ ကြားဖြတ်မခံရပါ။ Proxy URL ထဲက credential တွေကို ဘယ်တော့မှ print မလုပ်ပါ၊ အစီရင်ခံစာထဲလည်း မရေးပါ။</p>
+    <p>အဆင်ပြေစေတဲ့ အချက်လေးတွေ — scheme မပါတဲ့ URL လည်း ရပါတယ် (<code>localhost:3000</code> ဆိုတာ <code>http://localhost:3000</code> ပါ)။ Config ဖိုင်မှာ route တွေ စာရင်းပြုထားရင် သင်ပေးတဲ့ CLI URL ကို အခြေခံပြီး ဖြေရှင်းပါတယ်၊ မပေးရင် config ထဲက <code>baseUrl</code> ကို သုံးပါတယ်။ CLI flag တွေက config တန်ဖိုးတွေထက် အနိုင်ရပါတယ်။ <code>--ignore</code> selector တွေကို config စာရင်းထဲ ပေါင်းထည့်ပါတယ်။</p>
+
+    <h3>Command များ</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Command</th><th>ဘာလုပ်လဲ</th></tr></thead>
+      <tbody>
+        <tr><td><code>shotverdict check &lt;url&gt; [options]</code></td><td>URL တစ်ခုကို စစ်ပါ (ဒါမှမဟုတ် ၎င်းကို အခြေခံဖြေရှင်းထားသော config route များ)</td></tr>
+        <tr><td><code>shotverdict check [options]</code></td><td><code>shotverdict.config.json</code> က URL/route များကို စစ်ပါ</td></tr>
+        <tr><td><code>shotverdict flutter &lt;dir&gt; [options]</code></td><td>Directory ထဲက Flutter golden PNG + semantics export များကို စစ်ပါ (browser မလို)။ <a href="flutter.html#flutter">Flutter</a> ကို ကြည့်ပါ</td></tr>
+        <tr><td><code>shotverdict routes [--framework &lt;name&gt;] [--json]</code></td><td>List routes discovered from the project (Laravel: safe GET routes from <code>routes/web.php</code>, skipped ones with reasons). Read-only — nothing started or fetched. See <a href="ci.html#framework">Framework</a></td></tr>
+        <tr><td><code>shotverdict doctor [--config &lt;path&gt;] [--framework &lt;name&gt;]</code></td><td>Node/Playwright ဗားရှင်းများနှင့် browser engine များ (chromium, firefox, webkit) ဘယ်ဟာတွေ install လုပ်ထားပြီး တကယ် launch ဖြစ်သလဲ၊ မဖြစ်တာအတွက် အတိအကျ install command နဲ့တကွ အစီရင်ခံပါ</td></tr>
+        <tr><td><code>shotverdict mcp [--config &lt;path&gt;]</code></td><td>Coding agent များအတွက် <a href="integrations.html#mcp">MCP server</a> (tool များ — <code>shotverdict_check</code>, <code>shotverdict_doctor</code>)</td></tr>
+        <tr><td><code>shotverdict --help</code></td><td>အကူအညီ ပြပါ (<code>-h</code>, <code>help</code>, <code>check --help</code> လည်း ရပါတယ်)</td></tr>
+        <tr><td><code>shotverdict --version</code></td><td>ဗားရှင်း ပြပါ (<code>-v</code>, <code>version</code> လည်း ရပါတယ်)</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3><code>check</code> option များ</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Flag</th><th>အဓိပ္ပာယ်</th></tr></thead>
+      <tbody>
+        <tr><td><code>--config &lt;path&gt;</code></td><td>Config ဖိုင် (ပုံမှန် — ရှိရင် <code>./shotverdict.config.json</code>)။ တိုက်ရိုက်ပေးထားတဲ့ path မရှိရင် error ပါ။</td></tr>
+        <tr><td><code>--out &lt;dir&gt;</code></td><td>အစီရင်ခံစာ directory (ပုံမှန် — config <code>outputDir</code>၊ မဟုတ်ရင် <code>./shotverdict-report</code>)</td></tr>
+        <tr><td><code>--viewport &lt;spec&gt;</code></td><td>မျက်နှာပြင်အရွယ်အစား <code>WxH</code> ဒါမှမဟုတ် <code>name:WxH</code>၊ ဥပမာ <code>phone:390x844</code>။ ထပ်ခါထပ်ခါ ပေးလို့ရပြီး ပုံမှန် ဖုန်း+desktop အတွဲကို အစားထိုးပါတယ်။</td></tr>
+        <tr><td><code>--theme &lt;theme&gt;</code></td><td><code>light</code> ဒါမှမဟုတ် <code>dark</code>။ ထပ်ခါထပ်ခါ ပေးလို့ရပြီး ပုံမှန် light+dark အတွဲကို အစားထိုးပါတယ်။</td></tr>
+        <tr><td><code>--ignore &lt;selector&gt;</code></td><td>ဒီ CSS selector ရဲ့ subtree ကို DOM စစ်ဆေးမှုအားလုံးကနေ ချန်ထားပါ။ ထပ်ခါထပ်ခါ ပေးလို့ရပြီး config <code>ignoreSelectors</code> ထဲ ပေါင်းထည့်ပါတယ်။</td></tr>
+        <tr><td><code>--expand &lt;percent&gt;</code></td><td>စာကို ဒီ percent ရှည်အောင် လုပ်ပြီး ထပ် render လုပ်ပါ (0–200)။ <a href="complex-scripts.html#expansion">စာအရှည် ချဲ့စမ်းသပ်မှု</a> ကို ကြည့်ပါ။</td></tr>
+        <tr><td><code>--font-scale &lt;pct&gt;</code></td><td>Root font-size ကို ဒီ percent အထိ ချဲ့ပြီး ထပ် render လုပ်ပါ (100–300၊ ဥပမာ <code>130</code>)၊ browser font size မြှင့်ထားတဲ့ user ကို အတုယူစမ်းတာပါ။ 100 ဆိုရင် render အပို မရှိပါ။ <a href="complex-scripts.html#font-scale">Font-scale mode</a> ကို ကြည့်ပါ။</td></tr>
+        <tr><td><code>--fail-on &lt;level&gt;</code></td><td>ဒီအဆင့်နှင့် အထက် တွေ့ရှိချက်ရှိရင် exit 1 — <code>error</code> (ပုံမှန်), <code>warn</code>, ဒါမှမဟုတ် <code>never</code></td></tr>
+        <tr><td><code>--baseline &lt;file&gt;</code></td><td>ဒီ <a href="ci.html#baseline">baseline ဖိုင်</a>ထဲမှာ မရှိတဲ့ တွေ့ရှိချက်တွေပဲ exit code ကို သက်ရောက်ပါတယ်</td></tr>
+        <tr><td><code>--write-baseline &lt;file&gt;</code></td><td>လက်ရှိ တွေ့ရှိချက်တွေကို baseline ဖိုင်အဖြစ် မှတ်တမ်းတင်ပြီး exit 0</td></tr>
+        <tr><td><code>--sarif &lt;file&gt;</code></td><td><a href="ci.html#sarif">SARIF 2.1.0</a> ရလဒ်တွေကိုပါ ဒီဖိုင်ထဲ ရေးပါ</td></tr>
+        <tr><td><code>--proxy &lt;url&gt;</code></td><td>Browser proxy၊ ဥပမာ <code>http://proxy:3128</code> ဒါမှမဟုတ် <code>socks5://127.0.0.1:1080</code>။ ဦးစားပေး — flag &gt; config <code>proxy</code> &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>၊ localhost/127.0.0.1 နှင့် <code>NO_PROXY</code> host တွေ ကျော်သွားပါတယ်</td></tr>
+        <tr><td><code>--browser &lt;engine&gt;</code></td><td>Browser engine — <code>chromium</code> (ပုံမှန်), <code>firefox</code> ဒါမှမဟုတ် <code>webkit</code>။ Install လုပ်ထားရပါမယ် (<code>npx playwright install &lt;engine&gt;</code>၊ Linux မှာ <code>--with-deps</code>)။ <a href="flutter.html#engines-storybook">Engine များနှင့် Storybook</a> ကို ကြည့်ပါ။</td></tr>
+        <tr><td><code>--storybook &lt;url&gt;</code></td><td>Storybook mode — အလုပ်လုပ်နေတဲ့ Storybook ကနေ story တွေကို ရှာပြီး story iframe တစ်ခုချင်းစီကို စစ်ပါ။ Positional URL နဲ့ တွဲမသုံးပါနဲ့။</td></tr>
+        <tr><td><code>--max-stories &lt;n&gt;</code></td><td>Storybook mode မှာ စစ်မယ့် story အရေအတွက်ကို ကန့်သတ်ပါ (ပုံမှန် 50)၊ ဖြတ်ထားရင် အစီရင်ခံပါတယ်၊ တိတ်တိတ် မဖြတ်ပါ</td></tr>
+        <tr><td><code>--reduced-motion</code></td><td><code>prefers-reduced-motion: reduce</code> ကို အတုယူစမ်းပြီး ထပ် render လုပ်ပါ၊ ဆက်ဖြစ်နေတဲ့ animation, transition, smooth scrolling တွေကို ဖော်ပြပါ။ <a href="checks.html#check-reduced-motion">Reduced-motion စစ်ဆေးမှု</a> ကို ကြည့်ပါ။</td></tr>
+        <tr><td><code>--no-screenshots</code></td><td>အမှတ်အသားပြထားသော screenshot crop များကို ကျော်ပါ (ပိုမြန်ပါတယ်)</td></tr>
+        <tr><td><code>--help</code></td><td>အကူအညီ ပြပါ</td></tr>
+        <tr><td><code>--version</code></td><td>ဗားရှင်း ပြပါ</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Exit code များ</h3>
+    <p>Exit code က CI ကို အောင်/ကျ ဆုံးဖြတ်ပေးတာပါ —</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Exit code</th><th>အဓိပ္ပာယ်</th></tr></thead>
+      <tbody>
+        <tr><td><code>0</code></td><td>အောင်ပါတယ်။ <code>--fail-on</code> အဆင့်နှင့် အထက် တွေ့ရှိချက် မရှိပါ။ (<code>--write-baseline</code> ပြီးရင်လည်း၊ <code>--fail-on never</code> မှာလည်း တွေ့ရှိချက်အတွက် အမြဲ ဒါပါ။)</td></tr>
+        <tr><td><code>1</code></td><td>ကျပါတယ်။ <code>--fail-on</code> အဆင့်နှင့် အထက် တွေ့ရှိချက်များ — merge ကို ဒါနဲ့ တားပါ။ Baseline ရှိရင် <em>အသစ်</em> တွေ့ရှိချက်တွေပဲ ရေတွက်ပါတယ်။</td></tr>
+        <tr><td><code>2</code></td><td>Run ကိုယ်တိုင်မှာ ပြဿနာရှိပါတယ် — မသိတဲ့ flag၊ ပျောက်နေတဲ့ config ဖိုင်၊ render အားလုံး load မဖြစ်တာ (server အလုပ်လုပ်နေလား?)၊ ဒါမှမဟုတ် render တစ်ခုကို <strong>INCOMPLETE</strong> လို့ အမှတ်အသားပြုထားတာပါ — load ဖြစ်လာတဲ့ စာမျက်နှာက app မဟုတ်ဘဲ block/error/intercept စာမျက်နှာလို ဖြစ်နေပါတယ် (title မရှိ၊ element ≤6 ခု၊ စာ ≤60 လုံး)၊ ဒါကြောင့် မစစ်ရသေးပါ၊ သန့်ရှင်းတာလည်း မဟုတ်ပါ။</td></tr>
+      </tbody>
+    </table></div>
+    <p>ပုံမှန်အားဖြင့် (<code>--fail-on error</code>) warning တွေကို အစီရင်ခံပေမဲ့ အောင်ပါတယ်။ <code>--fail-on warn</code> က warning တွေကိုပါ fail ဖြစ်စေပါတယ်။ <code>--fail-on never</code> က အမြဲ အောင်ပါတယ် — စတင်သုံးစွဲစဉ်မှာ အသုံးဝင်ပေမဲ့ <a href="ci.html#baseline">baseline mode</a> က ပုံမှန်အားဖြင့် ပိုကောင်းပါတယ်၊ ပျက်စီးမှုအသစ်တွေက fail ဖြစ်နေဆဲ မို့ပါ။</p>
+
+    <h3>Code ကနေ သုံးရန်</h3>
+    <pre data-lang="js"><code>const { runChecks } = require('shotverdict');
+
+const result = await runChecks({
+  targets: ['http://localhost:3000'],
+  viewports: [{ name: 'phone', width: 390, height: 844 }],
+  themes: ['light', 'dark'],
+  expandPercent: 40, // စာအရှည် ချဲ့ render များ (ရွေးချယ်နိုင်)
+  fontScale: 130, // font-scale render များ (100-300၊ ရွေးချယ်နိုင်)
+  reducedMotion: true, // prefers-reduced-motion render များ (ရွေးချယ်နိုင်)
+});
+console.log(result.summary, result.findings);</code></pre>
+    <p><code>runChecks</code> က <code>ignoreSelectors</code>, <code>severityOverrides</code>, <code>screenshotDir</code> (crop ကျော်ရန် ချန်ထားပါ), <code>timeoutMs</code> (စာမျက်နှာ load timeout၊ ပုံမှန် 30000), <code>proxy</code> (URL string၊ မဟုတ်ရင် <code>HTTPS_PROXY</code>/<code>HTTP_PROXY</code>) နှင့် <code>onProgress</code> callback တို့ကိုလည်း လက်ခံပါတယ်။ App အစား block/error စာမျက်နှာ load ဖြစ်တဲ့ render မှာ <code>incomplete</code> အကြောင်းပြချက် ပါပြီး <code>summary.incomplete</code> ထဲမှာ ရေတွက်ပါတယ်။</p>
+  </section>
+<section id="config">
+    <h2>Configuration</h2>
+    <p>Route များစွာ စစ်ဖို့ ဒါမှမဟုတ် ပုံမှန်တန်ဖိုးတွေ ပြောင်းဖို့ သင့် working directory ထဲမှာ <code>shotverdict.config.json</code> ဖိုင် ထားပါ။ ပြီးရင် <code>shotverdict check</code> သက်သက်က ၎င်းကို သုံးပါမယ်။ တခြားဖိုင်အတွက် <code>--config &lt;path&gt;</code> သုံးပါ။ CLI flag တွေက config တန်ဖိုးတွေထက် အနိုင်ရပါတယ်။</p>
+    <pre data-lang="json"><code>{
+  "baseUrl": "http://localhost:3000",
+  "routes": ["/", "/pricing", "/docs"],
+  "viewports": [
+    { "name": "phone", "width": 390, "height": 844 },
+    { "name": "desktop", "width": 1280, "height": 800 }
+  ],
+  "themes": ["light", "dark"],
+  "ignoreSelectors": [".marquee", "#cookie-banner"],
+  "severityOverrides": { "tap-target": "error", "console-error": "off" },
+  "expandPercent": 40,
+  "failOn": "error",
+  "baseline": "shotverdict-baseline.json",
+  "sarif": "shotverdict.sarif",
+  "proxy": "http://proxy:3128",
+  "browser": "chromium",
+  "storybook": "http://localhost:6006",
+  "maxStories": 50,
+  "outputDir": "shotverdict-report"
+}</code></pre>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Field</th><th>အမျိုးအစား</th><th>အဓိပ္ပာယ်</th></tr></thead>
+      <tbody>
+        <tr><td><code>baseUrl</code></td><td>string</td><td>Relative <code>routes</code> တွေ အခြေခံဖြေရှင်းမယ့် base URL။ Route မရှိရင် ဒီ URL ကိုပဲ စစ်ပါတယ်။</td></tr>
+        <tr><td><code>routes</code></td><td>string[]</td><td>စစ်မယ့် route များ — <code>"/pricing"</code> လို path များ၊ ဒါမှမဟုတ် absolute URL များ။</td></tr>
+        <tr><td><code>viewports</code></td><td>object[]</td><td><code>{ "name", "width", "height" }</code> စာရင်း။ ပုံမှန် — ဖုန်း 390×844, desktop 1280×800။</td></tr>
+        <tr><td><code>themes</code></td><td>string[]</td><td><code>"light"</code> နှင့်/သို့မဟုတ် <code>"dark"</code>။ ပုံမှန် — နှစ်မျိုးလုံး။</td></tr>
+        <tr><td><code>ignoreSelectors</code></td><td>string[]</td><td>DOM စစ်ဆေးမှုအားလုံးကနေ ချန်ထားမယ့် subtree များ — တမင် design အတွက်ပါ (marquee များ၊ clip လုပ်ထားသော hero art၊ floating button များ)။</td></tr>
+        <tr><td><code>severityOverrides</code></td><td>object</td><td>စစ်ဆေးမှုတစ်ခုချင်းစီရဲ့ ပြင်းထန်မှုအဆင့် — <code>"error"</code>, <code>"warn"</code>, <code>"info"</code>, ဒါမှမဟုတ် <code>"off"</code>။ Key တွေက <a href="checks.html#checks">စစ်ဆေးမှု id</a> တွေပါ။</td></tr>
+        <tr><td><code>expandPercent</code></td><td>number</td><td>စာကို ဒီ percent ရှည်အောင် လုပ်ပြီး ထပ် render လုပ်ပါ (0–200)။ <code>--expand</code> နဲ့ အတူတူပါ။</td></tr>
+        <tr><td><code>fontScale</code></td><td>number</td><td>Root font-size ကို ဒီ percent အထိ ချဲ့ပြီး ထပ် render လုပ်ပါ (100–300)။ <code>--font-scale</code> နဲ့ အတူတူပါ။</td></tr>
+        <tr><td><code>failOn</code></td><td>string</td><td><code>"error"</code> (ပုံမှန်), <code>"warn"</code> ဒါမှမဟုတ် <code>"never"</code>။</td></tr>
+        <tr><td><code>outputDir</code></td><td>string</td><td>အစီရင်ခံစာ ရေးမယ့်နေရာ။ ပုံမှန် <code>shotverdict-report</code>။</td></tr>
+        <tr><td><code>baseline</code></td><td>string</td><td><a href="ci.html#baseline">Baseline ဖိုင်</a> path။ <code>--baseline</code> နဲ့ အတူတူပါ။</td></tr>
+        <tr><td><code>writeBaseline</code></td><td>string</td><td>လက်ရှိ တွေ့ရှိချက်တွေကို ဒီနေရာမှာ baseline အဖြစ် ရေးပြီး exit 0။ <code>--write-baseline</code> နဲ့ အတူတူပါ။</td></tr>
+        <tr><td><code>sarif</code></td><td>string</td><td><a href="ci.html#sarif">SARIF</a> ရလဒ်တွေကိုပါ ဒီနေရာမှာ ရေးပါ။ <code>--sarif</code> နဲ့ အတူတူပါ။</td></tr>
+        <tr><td><code>proxy</code></td><td>string | object</td><td>Browser proxy URL၊ ဒါမှမဟုတ် <code>{ "server", "username"?, "password"?, "bypass"? }</code>။ <code>--proxy</code> နဲ့ အတူတူပါ၊ flag က အနိုင်ရပြီး၊ ပြီးရင် ဒါ၊ ပြီးရင် <code>HTTPS_PROXY</code>/<code>HTTP_PROXY</code> ပါ။</td></tr>
+        <tr><td><code>browser</code></td><td>string</td><td><code>"chromium"</code> (ပုံမှန်), <code>"firefox"</code> ဒါမှမဟုတ် <code>"webkit"</code>။ <code>--browser</code> နဲ့ အတူတူပါ။</td></tr>
+        <tr><td><code>storybook</code></td><td>string</td><td>Storybook base URL။ သတ်မှတ်ထားရင် <code>baseUrl</code>/<code>routes</code> အစား story တွေကို စစ်ပါတယ်။ <code>--storybook</code> နဲ့ အတူတူပါ။</td></tr>
+        <tr><td><code>maxStories</code></td><td>number</td><td>Storybook mode မှာ စစ်မယ့် story အရေအတွက် ကန့်သတ်ချက်။ ပုံမှန် 50။ <code>--max-stories</code> နဲ့ အတူတူပါ။</td></tr>
+        <tr><td><code>reducedMotion</code></td><td>boolean</td><td>Prefers-reduced-motion render များ + <code>reduced-motion</code> စစ်ဆေးမှု။ <code>--reduced-motion</code> နဲ့ အတူတူပါ။</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout callout-tip">
+      <p class="callout-label">အကြံပြုချက်</p>
+      <p>တမင် design က bug လို ထင်ရနိုင်ပါတယ် — off-canvas drawer များ၊ content ပေါ်က floating button များ၊ avatar ပေါ်က badge များ၊ ဖွင့်ထားတဲ့ dropdown များပါ။ အဲဒါတွေအတွက် <code>ignoreSelectors</code> နဲ့ <code>severityOverrides</code> ရှိတာပါ — စစ်ဆေးမှုတစ်ခုလုံးကို အားနည်းစေမယ့်အစား အတိအကျ subtree ကို ချန်ပြီး အကြောင်းပြချက် ရေးပါ။</p>
+    </div>
+  </section>
+
+<nav class="pager" aria-label="Pager"><a class="pager-prev" href="checks.html">← စစ်ဆေးမှု ၂၈ မျိုး</a><a class="pager-next" href="complex-scripts.html">ရှုပ်ထွေးသော အက္ခရာစနစ်များ →</a></nav>
+  </main>
+</div>
+<footer>
+<div class="footer-inner">
+    <p><strong>ShotVerdict v3.0.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <nav class="footer-links" aria-label="အောက်ခြေ">
+      <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+      <a href="index.html">ထိပ်ဆုံးသို့ ပြန်သွားရန်</a>
+    </nav>
+  </div>
+</footer>
+<script src="../app.js"></script>
+</body>
+</html>

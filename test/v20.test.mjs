@@ -462,18 +462,18 @@ test('MCP + Vite: performance options pass through, budget fails the gate', asyn
 
 test('version 2.0.0 + performance documented on every surface', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '2.9.0');
+  assert.equal(pkg.version, '3.0.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '2.9.0');
-  assert.equal(lock.packages[''].version, '2.9.0');
+  assert.equal(lock.version, '3.0.0');
+  assert.equal(lock.packages[''].version, '3.0.0');
   const { stdout } = await execFileAsync(process.execPath, [cli, '--version'], {
     timeout: 300000,
   });
-  assert.equal(stdout.trim(), 'shotverdict 2.9.0');
+  assert.equal(stdout.trim(), 'shotverdict 3.0.0');
 
   const surfaces = {
     'README.md': fs.readFileSync(path.join(root, 'README.md'), 'utf8'),
-    'docs/index.html': fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8'),
+    'docs/checks.html': fs.readdirSync(path.join(root, 'docs'), { recursive: true }).filter((f) => String(f).endsWith('.html')).map((f) => fs.readFileSync(path.join(root, 'docs', f), 'utf8')).join('\n'),
     'skills/shotverdict/SKILL.md': fs.readFileSync(
       path.join(root, 'skills/shotverdict/SKILL.md'),
       'utf8'
@@ -493,8 +493,8 @@ test('version 2.0.0 + performance documented on every surface', async () => {
     );
   }
   // Myanmar docs carry the performance section too.
-  assert.ok(surfaces['docs/index.html'].includes('v2.0.0 အသစ်များ'));
-  assert.ok(surfaces['docs/index.html'].includes('--reuse-contexts'));
+  assert.ok(surfaces['docs/checks.html'].includes('v2.0.0 အသစ်များ'));
+  assert.ok(surfaces['docs/checks.html'].includes('--reuse-contexts'));
   // Action inputs declared.
   for (const input of ['render-workers', 'reuse-contexts', 'cache', 'timing-budget']) {
     assert.match(surfaces['action.yml'], new RegExp(`^  ${input}:$`, 'm'), input);

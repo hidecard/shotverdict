@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>စတင်အသုံးပြုနည်း — ShotVerdict</title>
+<meta name="description" content="ShotVerdict က သင့် web app ကို ဖုန်းနှင့် desktop၊ light နှင့် dark mode တို့မှာ စစ်ဆေးပြီး layout bug များကို screenshot နှင့် ပြင်ဆင်ရန် အကြံပြုချက်တို့နှင့်အတူ အစီရင်ခံပါတယ်။ Command တစ်ခုတည်းပါ။ Cloud မလို၊ API key မလိုပါ။">
+<link rel="alternate" hreflang="en" href="../getting-started.html">
+<link rel="alternate" hreflang="my" href="getting-started.html">
+
+<link rel="stylesheet" href="../styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a6b4a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">အကြောင်းအရာသို့ ကျော်သွားရန်</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="ShotVerdict home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ShotVerdict
+    </a>
+    <span class="ver">v3.0.0</span>
+    <nav class="top-links" aria-label="External">
+      <a href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+    </nav>
+    <div class="lang-toggle" role="group" aria-label="Language / ဘာသာစကား">
+      <a class="lang-btn" href="../getting-started.html" hreflang="en">EN</a>
+      <a class="lang-btn" href="getting-started.html" hreflang="my" lang="my" aria-current="true">မြန်မာ</a>
+    </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">မီနူး</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="စာတမ်းများ">
+    <a href="index.html">ပင်မစာမျက်နှာ</a>
+    <a href="getting-started.html" aria-current="page">စတင်အသုံးပြုနည်း</a>
+    <a href="checks.html">စစ်ဆေးမှု ၂၈ မျိုး</a>
+    <a href="usage.html">အသုံးပြုနည်း နှင့် Configuration</a>
+    <a href="complex-scripts.html">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+    <a href="flutter.html">Engine များ၊ Storybook နှင့် Flutter</a>
+    <a href="ci.html">CI၊ baseline၊ SARIF နှင့် framework များ</a>
+    <a href="integrations.html">MCP၊ plugin များနှင့် agent workflow</a>
+    <a href="community.html">Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ</a>
+    <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+    <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>စာတမ်းများ</h2>
+    <nav aria-label="စာတမ်းများ">
+      <a href="index.html">ပင်မစာမျက်နှာ</a>
+      <a href="getting-started.html" aria-current="page" class="active">စတင်အသုံးပြုနည်း</a>
+      <a href="checks.html">စစ်ဆေးမှု ၂၈ မျိုး</a>
+      <a href="usage.html">အသုံးပြုနည်း နှင့် Configuration</a>
+      <a href="complex-scripts.html">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+      <a href="flutter.html">Engine များ၊ Storybook နှင့် Flutter</a>
+      <a href="ci.html">CI၊ baseline၊ SARIF နှင့် framework များ</a>
+      <a href="integrations.html">MCP၊ plugin များနှင့် agent workflow</a>
+      <a href="community.html">Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ</a>
+    </nav>
+  </aside>
+  <main id="main">
+<section id="getting-started">
+    <h2>စတင်အသုံးပြုနည်း</h2>
+    <p><strong>Node.js 18 သို့မဟုတ် အထက်</strong> လိုအပ်ပြီး၊ သင့် app က အလုပ်လုပ်နေပြီး ဖြစ်ရပါမယ် (ShotVerdict က live URL ကို စစ်ဆေးတာပါ။ သင့် dev server ကို စတင်ပေးတာ မဟုတ်ပါ)။ အဆင့် ၅ ဆင့်ပါ —</p>
+    <ol class="steps">
+      <li>
+        <h3>ShotVerdict ကို install လုပ်ပါ</h3>
+        <p>Dev dependency အဖြစ် install လုပ်ပြီး Playwright ရဲ့ Chromium browser ကို တစ်ကြိမ် download လုပ်ပါ —</p>
+        <pre data-lang="bash"><code>npm install -D shotverdict
+npx playwright install chromium   # browser ကို တစ်ကြိမ်သာ download လုပ်ရန်</code></pre>
+        <p>ဒါမှမဟုတ် install မလုပ်ဘဲ <code>npx shotverdict check &lt;url&gt;</code> နဲ့ တိုက်ရိုက် run လို့လည်း ရပါတယ်။</p>
+      </li>
+      <li>
+        <h3>သင့် app ကို စတင်ပါ</h3>
+        <p>သင့် app ကို ပုံမှန်အတိုင်း run ပါ — ဥပမာ <code>npm run dev</code> — ပြီးတော့ <code>http://localhost:3000</code> လို URL ကို မှတ်ထားပါ။ Deploy လုပ်ထားတဲ့ URL လည်း ရပါတယ်။</p>
+      </li>
+      <li>
+        <h3>စစ်ဆေးမှုကို run ပါ</h3>
+        <pre data-lang="bash"><code>npx shotverdict check http://localhost:3000</code></pre>
+        <p>ShotVerdict က စာမျက်နှာကို ၄ ကြိမ် render လုပ်ပြီး (ဖုန်း/desktop × light/dark) render တိုင်းမှာ layout/script စစ်ဆေးမှု ၁၂ မျိုး run ကာ၊ လုံခြုံရေး စစ်ဆေးမှု ၁၁ မျိုးကို route တစ်ခုအတွက် တစ်ကြိမ်သာ run ပါတယ်။</p>
+      </li>
+      <li>
+        <h3>အစီရင်ခံစာကို ဖတ်ပါ</h3>
+        <p>စာမျက်နှာ သန့်ရှင်းရင် <code>No findings. Clean.</code> လို့ မြင်ရပြီး command က exit code 0 နဲ့ ပြီးပါတယ်။ Bug တွေရှိရင် တစ်ခုချင်းစီကို ဒီလို ထုတ်ပြပါတယ် (တကယ့် output ကို ချုံ့ထားတာပါ) —</p>
+        <pre data-lang="text"><code>ShotVerdict checked 1 route(s) x 4 render(s) (phone/desktop x light/dark by default).
+  20 error(s), 22 warning(s), 0 info.
+  [error] horizontal-overflow ... (phone 390x844, light) #culprit
+      Element extends 172px beyond the 390px viewport, causing
+      horizontal page scroll (page is 562px wide).
+  [error] contrast ... (phone 390x844, light) #low-contrast
+      Text "This faint text fails WCAG AA contrast." has contrast 2:1
+      (#b6b6b6 on #ffffff), below WCAG AA 4.5:1 for normal text.
+  [warn] tap-target ... (phone 390x844, light) #tiny-button
+      Tap target is 28x28px on a 390px-wide viewport; minimum
+      recommended is 44x44px.
+  ... and 22 more (see report).
+Result: FAIL (error-severity findings present)</code></pre>
+        <p>စာကြောင်းတိုင်းက <strong>ဘာမှားနေလဲ</strong>၊ <strong>ဘယ်နေရာမှာလဲ</strong> (route, မျက်နှာပြင်အရွယ်အစား, theme, CSS selector)၊ <strong>ဘယ်လောက်မှားနေလဲ</strong> ဆိုတာကို ပြောပြပါတယ်။ အစီရင်ခံစာ အပြည့်အစုံကို <code>shotverdict-report/</code> ထဲမှာ ရေးထားပါတယ် —</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Output</th><th>ဘာလဲ</th></tr></thead>
+          <tbody>
+            <tr><td>terminal summary</td><td>ပြင်းထန်မှုအဆင့်နှင့် စစ်ဆေးမှုအလိုက် အရေအတွက်၊ ပထမ တွေ့ရှိချက်များ၊ PASS/FAIL</td></tr>
+            <tr><td><code>report.html</code></td><td>တွေ့ရှိချက်တိုင်း — အမှတ်အသားပြထားသော screenshot အပိုင်း၊ တိုင်းတာထားသော တန်ဖိုးများ၊ ပြင်ဆင်ရန် အကြံပြုချက်တို့နှင့်အတူ</td></tr>
+            <tr><td><code>evidence.json</code></td><td>Coding agent များနှင့် CI tool များအတွက် စက်ဖတ်နိုင်သော တွေ့ရှိချက်များ</td></tr>
+            <tr><td><code>screenshots/*.png</code></td><td>မှားနေသော element တိုင်းကို အနီ/အဝါ အကွက်နှင့် label ဖြင့် ခတ်ပြထားသော screenshot အပိုင်းများ</td></tr>
+          </tbody>
+        </table></div>
+      </li>
+      <li>
+        <h3>ပြင်ပြီး ပြန် run ပါ</h3>
+        <p>တိုင်းတာထားတဲ့ တန်ဖိုးတွေကို သုံးပြီး error တွေကို သင့် code ထဲမှာ ပြင်ပါ (ဥပမာ — ဒီ element က 172px ကျော်ထွက်နေတယ်၊ ဒီစာက 267px လိုပေမဲ့ button က 110px ပဲ ရှိတယ်)။ ပြီးရင် command အတူတူကို ပြန် run ပါ။ Exit 0 ရတဲ့အထိ ထပ်လုပ်ပါ။ ဖုန်းအကျယ်အတွက် ပြင်လိုက်တာက desktop အကျယ်ကို ပျက်စေနိုင်ပြီး၊ အပြန်အလှန်လည်း ဖြစ်နိုင်ပါတယ် — render ၄ ခုက အဲဒါကို ဖမ်းပေးပါတယ်။</p>
+      </li>
+      <li>
+        <h3>CI ထဲ ထည့်ပါ</h3>
+        <p>Local မှာ စစ်ဆေးမှု အောင်ပြီဆိုရင် <a href="ci.html#github-action">GitHub Action</a> နဲ့ pull request တိုင်းကို စစ်ဆေးခိုင်းပါ။ Error တွေ့ရင် command က exit 1 ဖြစ်လို့ layout မပြင်မချင်း CI က fail ဖြစ်နေပါမယ်။ သင့် app မှာ ဒီနေ့ မပြင်နိုင်သေးတဲ့ တွေ့ရှိချက်ဟောင်းတွေ ရှိနေရင် <a href="ci.html#baseline">baseline mode</a> နဲ့ စပါ — <em>အသစ်</em> bug တွေပဲ fail ဖြစ်ပါမယ်။</p>
+      </li>
+    </ol>
+    <div class="callout callout-warning">
+      <p class="callout-label">သတိပြုရန်</p>
+      <p>ShotVerdict က screenshot ဖိုင်ကို မဟုတ်ဘဲ <strong>live စာမျက်နှာ</strong>ကို စစ်ဆေးတာပါ။ Render အားလုံး load မဖြစ်ရင် exit code 2 ဖြစ်ပါတယ် — အရင်ဆုံး သင့် server အလုပ်လုပ်နေလား၊ URL မှန်လား စစ်ပါ။</p>
+    </div>
+  </section>
+<section id="how-it-works">
+    <h2>ဘယ်လိုအလုပ်လုပ်သလဲ</h2>
+    <p>သင်ပေးတဲ့ route တိုင်းအတွက် ShotVerdict က —</p>
+    <ol>
+      <li><strong>စာမျက်နှာကို ၄ ကြိမ် render လုပ်ပါတယ်</strong> — headless Chromium ထဲမှာ ဖုန်း 390×844 နဲ့ desktop 1280×800၊ တစ်ခုချင်းစီကို light နဲ့ dark နှစ်မျိုးလုံးပါ။</li>
+      <li><strong>စာမျက်နှာကို တစ်ကြိမ် scroll လုပ်ပါတယ်</strong> — lazy-load content တွေ ပေါ်လာစေဖို့ပါ၊ ပြီးရင် ထိပ်ဆုံးကို ပြန်သွားပါတယ်။</li>
+      <li><strong>DOM ကို တိုင်းတာပြီး response ကို ဖတ်ပါတယ်</strong> — element အရွယ်အစားနှင့် တည်နေရာ၊ computed style များ၊ ပုံ load ဖြစ်မှု၊ console error များ၊ အပြင် main document ရဲ့ လုံခြုံရေး header များ၊ mixed content၊ form များနှင့် cookie များပါ။ AI ခန့်မှန်းချက် မပါပါ — စာမျက်နှာအတူတူဆိုရင် ရလဒ်အတူတူ အမြဲရပါတယ်။</li>
+      <li><strong>တွေ့ရှိချက်တိုင်းကို အစီရင်ခံပါတယ်</strong> — route, viewport, theme, CSS selector, တိုင်းတာထားသော တန်ဖိုးများ၊ ပြင်ဆင်ရန် အကြံပြုချက်နှင့် အမှတ်အသားပြထားသော screenshot အပိုင်းတို့နှင့်အတူပါ။</li>
+    </ol>
+    <p>တွေ့ရှိချက်တွေမှာ ပြင်းထန်မှုအဆင့် ရှိပါတယ် — <span class="sev sev-error">error</span> က ပုံမှန်အားဖြင့် run ကို fail ဖြစ်စေပါတယ်။ <span class="sev sev-warn">warn</span> က အစီရင်ခံပေမဲ့ အောင်ပါတယ်၊ <code>--fail-on warn</code> ထည့်မှသာ fail ဖြစ်ပါတယ်။ စစ်ဆေးမှုတိုင်းရဲ့ ပြင်းထန်မှုအဆင့်ကို <a href="usage.html#config">config ဖိုင်</a>ထဲမှာ ပြောင်းလို့ရသလို ပိတ်ထားလို့လည်း ရပါတယ်။</p>
+    <div class="callout callout-tip">
+      <p class="callout-label">အကြံပြုချက်</p>
+      <p>သင့် UI ကို ဘာသာပြန်မှာလား။ <code>--expand 40</code> ထည့်ပါ — route တိုင်းကို စာ 40% ပိုရှည်အောင် လုပ်ပြီး ပြန် render လုပ်ပါတယ်။ English မှာ ဆန့်ပေမဲ့ German ဒါမှမဟုတ် မြန်မာမှာ ပျက်မယ့် nav bar ကို ဘာသာပြန် မရှိသေးခင်ကတည်းက တွေ့နိုင်ပါတယ်။ <a href="complex-scripts.html#expansion">စာအရှည် ချဲ့စမ်းသပ်မှု</a> ကို ကြည့်ပါ။</p>
+    </div>
+  </section>
+
+<nav class="pager" aria-label="Pager"><a class="pager-prev" href="index.html">← ပင်မစာမျက်နှာ</a><a class="pager-next" href="checks.html">စစ်ဆေးမှု ၂၈ မျိုး →</a></nav>
+  </main>
+</div>
+<footer>
+<div class="footer-inner">
+    <p><strong>ShotVerdict v3.0.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <nav class="footer-links" aria-label="အောက်ခြေ">
+      <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+      <a href="index.html">ထိပ်ဆုံးသို့ ပြန်သွားရန်</a>
+    </nav>
+  </div>
+</footer>
+<script src="../app.js"></script>
+</body>
+</html>

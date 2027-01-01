@@ -91,7 +91,7 @@ test('engineInstallCommand names the exact install command per engine', () => {
 
 test('doctor reports all three engines with installed/ok/installCommand', async () => {
   const doctor = await mcpDoctor({});
-  assert.equal(doctor.version, '2.9.0');
+  assert.equal(doctor.version, '3.0.0');
   for (const engine of ['chromium', 'firefox', 'webkit']) {
     const info = doctor.engines[engine];
     assert.ok(info, `engines.${engine} present`);
@@ -351,8 +351,8 @@ test('version 1.5.0 and the new options are documented on README, docs and skill
   for (const flag of ['--browser', '--storybook', '--max-stories', 'doctor']) {
     assert.ok(stdout.includes(flag), `help mentions ${flag}`);
   }
-  for (const file of ['README.md', 'docs/index.html', 'skills/shotverdict/SKILL.md']) {
-    const text = fs.readFileSync(path.join(root, file), 'utf8');
+  for (const file of ['README.md', 'docs/checks.html', 'skills/shotverdict/SKILL.md']) {
+    const text = file === 'docs/checks.html' ? fs.readdirSync(path.join(root, 'docs'), { recursive: true }).filter((f) => String(f).endsWith('.html')).map((f) => fs.readFileSync(path.join(root, 'docs', f), 'utf8')).join('\n') : fs.readFileSync(path.join(root, file), 'utf8');
     assert.ok(text.includes('1.5.0'), `${file} mentions 1.5.0`);
     assert.ok(text.includes('--browser'), `${file} documents --browser`);
     assert.ok(text.includes('--storybook'), `${file} documents --storybook`);

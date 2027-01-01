@@ -1,0 +1,75 @@
+{
+  "$schema": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.config.schema.json",
+  "framework": "sveltekit",
+  "baseUrl": "http://127.0.0.1:5173",
+  "routes": [
+    "/",
+    "/contact"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "scenarios": [
+    {
+      "name": "sveltekit form action error state",
+      "routes": [
+        "/contact"
+      ],
+      "actions": [
+        {
+          "type": "fill",
+          "selector": "#email",
+          "value": "not-an-email"
+        },
+        {
+          "type": "click",
+          "selector": "button[type=submit]"
+        },
+        {
+          "type": "waitForSelector",
+          "selector": "[data-form-error]"
+        },
+        {
+          "type": "assertVisible",
+          "selector": "[data-form-error]"
+        }
+      ]
+    },
+    {
+      "name": "sveltekit form action filled state",
+      "routes": [
+        "/contact"
+      ],
+      "actions": [
+        {
+          "type": "fill",
+          "selector": "#name",
+          "value": "Aye Chan"
+        },
+        {
+          "type": "fill",
+          "selector": "#email",
+          "value": "aye@example.com"
+        },
+        {
+          "type": "fill",
+          "selector": "#message",
+          "value": "Hello from the ShotVerdict recipe."
+        },
+        {
+          "type": "assertVisible",
+          "selector": "button[type=submit]"
+        }
+      ]
+    }
+  ],
+  "security": {
+    "profile": "balanced",
+    "sensitiveRoutes": [
+      "/admin/*",
+      "/login"
+    ]
+  },
+  "failOn": "error"
+}

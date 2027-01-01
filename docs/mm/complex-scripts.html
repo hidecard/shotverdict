@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ရှုပ်ထွေးသော အက္ခရာစနစ်များ — ShotVerdict</title>
+<meta name="description" content="ShotVerdict က သင့် web app ကို ဖုန်းနှင့် desktop၊ light နှင့် dark mode တို့မှာ စစ်ဆေးပြီး layout bug များကို screenshot နှင့် ပြင်ဆင်ရန် အကြံပြုချက်တို့နှင့်အတူ အစီရင်ခံပါတယ်။ Command တစ်ခုတည်းပါ။ Cloud မလို၊ API key မလိုပါ။">
+<link rel="alternate" hreflang="en" href="../complex-scripts.html">
+<link rel="alternate" hreflang="my" href="complex-scripts.html">
+
+<link rel="stylesheet" href="../styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a6b4a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">အကြောင်းအရာသို့ ကျော်သွားရန်</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="ShotVerdict home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ShotVerdict
+    </a>
+    <span class="ver">v3.0.0</span>
+    <nav class="top-links" aria-label="External">
+      <a href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+    </nav>
+    <div class="lang-toggle" role="group" aria-label="Language / ဘာသာစကား">
+      <a class="lang-btn" href="../complex-scripts.html" hreflang="en">EN</a>
+      <a class="lang-btn" href="complex-scripts.html" hreflang="my" lang="my" aria-current="true">မြန်မာ</a>
+    </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">မီနူး</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="စာတမ်းများ">
+    <a href="index.html">ပင်မစာမျက်နှာ</a>
+    <a href="getting-started.html">စတင်အသုံးပြုနည်း</a>
+    <a href="checks.html">စစ်ဆေးမှု ၂၈ မျိုး</a>
+    <a href="usage.html">အသုံးပြုနည်း နှင့် Configuration</a>
+    <a href="complex-scripts.html" aria-current="page">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+    <a href="flutter.html">Engine များ၊ Storybook နှင့် Flutter</a>
+    <a href="ci.html">CI၊ baseline၊ SARIF နှင့် framework များ</a>
+    <a href="integrations.html">MCP၊ plugin များနှင့် agent workflow</a>
+    <a href="community.html">Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ</a>
+    <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+    <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>စာတမ်းများ</h2>
+    <nav aria-label="စာတမ်းများ">
+      <a href="index.html">ပင်မစာမျက်နှာ</a>
+      <a href="getting-started.html">စတင်အသုံးပြုနည်း</a>
+      <a href="checks.html">စစ်ဆေးမှု ၂၈ မျိုး</a>
+      <a href="usage.html">အသုံးပြုနည်း နှင့် Configuration</a>
+      <a href="complex-scripts.html" aria-current="page" class="active">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+      <a href="flutter.html">Engine များ၊ Storybook နှင့် Flutter</a>
+      <a href="ci.html">CI၊ baseline၊ SARIF နှင့် framework များ</a>
+      <a href="integrations.html">MCP၊ plugin များနှင့် agent workflow</a>
+      <a href="community.html">Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ</a>
+    </nav>
+  </aside>
+  <main id="main">
+<section id="complex-scripts">
+    <h2>ရှုပ်ထွေးသော အက္ခရာစနစ်များ</h2>
+    <p>Visual QA tool အများစုကို English နဲ့ ဆောက်ပြီး စမ်းထားတာပါ။ ဒါပေမဲ့ အက္ခရာစနစ်များစွာက မတူတဲ့ ပုံစံနဲ့ ပျက်ပါတယ် — အမှတ်အသားတွေက အက္ခရာတွေရဲ့ အပေါ်အောက် ထပ်နေတယ်၊ အက္ခရာတွေက font မှာ ပျောက်နေတယ်၊ ဘာသာပြန်တွေက English မူရင်းထက် အများကြီး ပိုရှည်ပါတယ်။ ShotVerdict က သုံးမျိုးလုံးကို စစ်ပါတယ်။</p>
+    <div class="script-sample" aria-label="ရှုပ်ထွေးသော အက္ခရာစနစ် နမူနာများ">
+      <p lang="my">မြန်မာစာ — ကင်းစီးနှင့် ထပ်ဆင့်အမှတ်အသားများအတွက် ဒေါင်လိုက် နေရာ လိုအပ်သည်။</p>
+      <p lang="th">ภาษาไทย — vowels and tone marks stack above and below.</p>
+      <p lang="ar">العربية — Arabic script, right to left.</p>
+    </div>
+
+    <h3>ပျောက်နေသော အက္ခရာများ — <code>tofu-glyph</code></h3>
+    <p><strong>ဘာလုပ်လဲ —</strong> □ အကွက်အဖြစ် render ဖြစ်နေတဲ့ အက္ခရာတွေကို ရှာပါတယ်။ <strong>မြန်မာ၊ ထိုင်း၊ ခမာ၊ လာအို၊ အာရဗီ၊ Devanagari၊ Bengali၊ Tamil၊ Sinhala၊ Ethiopic</strong> တို့ကို လွှမ်းခြုံပါတယ်။ Latin, ဂဏန်းနှင့် emoji တွေကို ဘယ်တော့မှ မစမ်းပါ။</p>
+    <p><strong>ဘယ်လိုအလုပ်လုပ်လဲ —</strong> မတူညီတဲ့ အက္ခရာတိုင်းအတွက် element ရဲ့ font stack ကိုယ်တိုင်ကို သုံးပြီး canvas ပေါ်မှာ အက္ခရာကို ဆွဲပြီး U+FFFF နဲ့ pixel နှိုင်းယှဉ်ပါတယ် — U+FFFF က font တစ်ခုမှာမှ မရှိလို့ ပျောက်နေတဲ့ အက္ခရာအကွက်ကိုပဲ အမြဲ ဆွဲပါတယ်။ Pixel တူညီရင် (ဒါမှမဟုတ် လွတ်နေရင်) font chain ထဲမှာ အဲဒီအက္ခရာ မရှိဘဲ user တွေက □ ကို မြင်ရပါတယ်။ Fallback font တစ်ခုခုက အက္ခရာကို ပေးရင် pixel တွေ ကွဲပြားပြီး အက္ခရာက အောင်ပါတယ် — စာမျက်နှာပေါ်မှာ render ဖြစ်တဲ့အတိုင်းပါပဲ။</p>
+    <div class="callout callout-warning">
+      <p class="callout-label">သတိပြုရန် — ရိုးသားသော ကန့်သတ်ချက်</p>
+      <p>ဒီစစ်ဆေးမှုက <strong>စစ်ဆေးနေတဲ့ စက်</strong>ရဲ့ font တွေကို တိုင်းတာတာပါ။ အဲဒီစက်မှာ system font အပြည့်အစုံ ရှိရင် ပျောက်နေတဲ့ webfont ကို fallback က တိတ်တိတ် ဖုံးပေးပြီး အောင်သွားပါတယ် — ဒါပေမဲ့ အဲဒီ font တွေ မရှိတဲ့ user ဖုန်းမှာတော့ □ ပဲ ပေါ်နေပါတယ်။ သင့်အက္ခရာစနစ်အတွက် တကယ့် webfont ထည့်ပါ။ Fallback ကို မအားကိုးပါနဲ့။ အနည်းဆုံး CI container ထဲမှာ run တာက တကယ်တော့ ပိုတင်းကြပ်ပြီး ပိုရိုးသားတဲ့ စမ်းသပ်မှုပါ။</p>
+    </div>
+
+    <h3>ပြတ်နေသော အမှတ်အသားများ — <code>line-clipping</code></h3>
+    <p><strong>ဘာလုပ်လဲ —</strong> line box ထက် ပိုမြင့်လို့ ပြတ်နေတဲ့ ဒါမှမဟုတ် အပေါ်စာကြောင်းနဲ့ တိုက်နေတဲ့ ထပ်ဆင့်အမှတ်အသားတွေကို ရှာပါတယ်။ မြန်မာ ကင်းစီး၊ ထိုင်း tone mark များ၊ ခမာ subscript များ၊ Devanagari matra များ၊ အာရဗီ harakat များ — ဒါတွေအားလုံးက English စာမှာ မလိုတဲ့ ဒေါင်လိုက် နေရာ လိုအပ်ပါတယ်။</p>
+    <p><strong>ဘယ်လိုအလုပ်လုပ်လဲ —</strong> စာရဲ့ တကယ့် မင်အမြင့် (canvas <code>actualBoundingBoxAscent/Descent</code>) ကို computed line-height နဲ့ တိုင်းပြီး လိုနေတာကို pixel နဲ့ ဖော်ပြပါတယ်။ မြန်မာစာက <code>line-height: 1.0</code> မှာ အမှတ်အသားတွေအတွက်တင် font size ရဲ့ 1.35 ဆ လောက် လိုပါတယ်။ ပြင်ဆင်ရန် အကြံပြုချက်က 1.6–1.8 ကို အကြံပြုပါတယ်။</p>
+
+    <h3 id="expansion">ပိုရှည်သော ဘာသာပြန်များ — စာအရှည် ချဲ့စမ်းသပ်မှု</h3>
+    <p><strong>ဘာလုပ်လဲ —</strong> ဘာသာပြန် မရှိသေးခင် ပိုရှည်တဲ့ ဘာသာပြန်စာကို အတုယူ စမ်းပါတယ်။ English မှာ ဆန့်တဲ့ nav bar က German ဒါမှမဟုတ် မြန်မာမှာ စာမျက်နှာကို ဘေးတိုက် တွန်းထုတ်လေ့ ရှိပါတယ်။</p>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --expand 40</code></pre>
+    <p>Route တိုင်းကို မြင်ရတဲ့ စာအားလုံး 40% လောက် ပိုရှည်အောင် လုပ်ပြီး (text node တစ်ခုချင်းစီကို သူ့စာလုံးတွေနဲ့ပဲ ဖြည့်ပြီး) ပြန် render လုပ်ကာ စစ်ဆေးမှုအတူတူ run ပါတယ်။ အဲဒီ render တွေက တွေ့ရှိချက်တွေကို terminal, HTML အစီရင်ခံစာနဲ့ <code>evidence.json</code> တို့မှာ <code>+40% text expansion</code> လို့ တံဆိပ်တပ်ထားပါတယ်။ Code block တွေကို မချဲ့ပါ။</p>
+    <div class="callout callout-tip">
+      <p class="callout-label">အကြံပြုချက်</p>
+      <p>ချဲ့တာက အတုယူစမ်းသပ်မှုပါ၊ ဘာသာပြန် မဟုတ်ပါ — သင့် layout မှာ ပိုရှည်တဲ့ စာအတွက် <em>နေရာ</em> ရှိတယ်ဆိုတာကို သက်သေပြတာပါ၊ တကယ့် ဘာသာပြန် စာကြောင်းတွေ ဆန့်တယ်ဆိုတာ မဟုတ်ပါ။ ချဲ့စမ်းသပ်မှု တွေ့ရှိချက်တွေ ပေါ်လာရင် nav bar နဲ့ button တွေကို လျှံထွက်မယ့်အစား wrap ဖြစ်စေ၊ ကျုံ့စေ၊ ဒါမှမဟုတ် တမင် ဖြတ်စေပါ။</p>
+    </div>
+
+    <h3 id="font-scale">User font ပိုကြီးတာ — font-scale mode</h3>
+    <p><strong>ဘာလုပ်လဲ —</strong> browser font size မြှင့်ထားတဲ့ user ကို အတုယူစမ်းပါတယ်။ Route တိုင်းကို root font-size ချဲ့ပြီး ပြန် render လုပ်ပါတယ် — စစ်ဆေးမှု မစခင် <code>html { font-size: 130% !important }</code> ထည့်ပေးတာပါ — ဒါကြောင့် <code>rem</code>/<code>em</code> layout က ကြီးလာပြီး fixed-px box တွေနဲ့ px အရွယ်စာတွေက မကြီးပါ။ အဲဒီ မကိုက်ညီမှုကပဲ label တွေ button ထဲက လျှံထွက်တာ၊ nav bar တွေ အချင်းချင်း wrap ဖြစ်ဝင်တာတွေ ဖြစ်စေတာပါ။</p>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --font-scale 130
+shotverdict check http://localhost:3000 --font-scale-sweep   # 130 + 150 + 200, 100% နှင့် 200% နှိုင်းယှဉ်ချက်ပါ</code></pre>
+    <p><strong>Sweep + နှိုင်းယှဉ်ချက် (v2.5.0) —</strong> အရွယ်တစ်ခုတည်း စစ်ရင် layout ပျက်တဲ့ အရွယ်ကို လွတ်သွားနိုင်ပါတယ်။ <code>--font-scale</code> က comma စာရင်း (<code>130,150,200</code>၊ ထပ်ခါထပ်ခါ သုံးနိုင်)၊ config <code>"fontScale": [130, 150, 200]</code>၊ MCP array၊ Action input ထဲက comma စာရင်း ရပါတယ်။ <code>--font-scale-sweep</code> (config <code>"fontScaleSweep": true</code>) က အတိုကောက်ပါ။ အရွယ်တစ်ခုချင်းစီက သီးခြား တံဆိပ်တပ်ထားတဲ့ render ဖြစ်ပြီး terminal, report.html (<em>Font scale: 100% vs 200%</em>), <code>evidence.json</code> (<code>fontScaleCompare</code>) နှင့် MCP ရလဒ်မှာ route/viewport/theme အလိုက် <strong>200% မှာ အသစ်ပေါ်လာတဲ့</strong> တွေ့ရှိချက်တွေကို စာရင်းပြုပါတယ်။</p>
+    <p>သုံးနိုင်တဲ့ အတိုင်းအတာက 100–300 ပါ။ 100 က ပုံမှန်အရွယ်ဖြစ်ပြီး render အပို မရှိပါ။ အဲဒီ render တွေက တွေ့ရှိချက်တွေကို terminal နဲ့ HTML အစီရင်ခံစာမှာ <code>font scale 130%</code> လို့ တံဆိပ်တပ်ပြီး <code>evidence.json</code> မှာ <code>"fontScale": 130</code> ပါပါတယ်။ Baseline fingerprint မှာလည်း font scale ပါပါတယ်။ Config ထဲက <code>"fontScale"</code>၊ MCP tool ထဲက <code>fontScale</code>၊ GitHub Action input <code>font-scale</code> အဖြစ်လည်း ရပါတယ်။ <code>--expand 40</code> နဲ့ ပေါင်းရင် ဖိစီးမှု နှစ်ခုလုံး သီးခြားစီနဲ့အတူ ပေါင်းပြီးပါ render လုပ်ပါတယ်။</p>
+    <div class="callout callout-warning">
+      <p class="callout-label">သတိပြုရန် — ရိုးသားသော ကန့်သတ်ချက်</p>
+      <p>ဒါက root font-size ကိုပဲ ချဲ့တာပါ။ <code>px</code> နဲ့ အရွယ်သတ်မှတ်ထားတဲ့ စာက မကြီးပါ — တကယ့် browser font-size သတ်မှတ်ချက်အတွက်လည်း အဲလိုပါပဲ — ဒါကြောင့် သန့်ရှင်းတဲ့ font-scale render က သင့် <code>rem</code>/<code>em</code> layout မှာ နေရာလွတ် ရှိတယ်ဆိုတာကို သက်သေပြတာပါ၊ pixel အရွယ် label တိုင်း ဆန့်တယ်ဆိုတာ မဟုတ်ပါ။ Browser zoom လည်း မဟုတ်ပါ — zoom က effective viewport ကို ကျုံ့စေပြီး အဲဒါကို ပိုကျဉ်းတဲ့ <code>--viewport</code> က အတုယူစမ်းနိုင်ပါတယ်။</p>
+    </div>
+  </section>
+
+<nav class="pager" aria-label="Pager"><a class="pager-prev" href="usage.html">← အသုံးပြုနည်း နှင့် Configuration</a><a class="pager-next" href="flutter.html">Engine များ၊ Storybook နှင့် Flutter →</a></nav>
+  </main>
+</div>
+<footer>
+<div class="footer-inner">
+    <p><strong>ShotVerdict v3.0.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <nav class="footer-links" aria-label="အောက်ခြေ">
+      <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+      <a href="index.html">ထိပ်ဆုံးသို့ ပြန်သွားရန်</a>
+    </nav>
+  </div>
+</footer>
+<script src="../app.js"></script>
+</body>
+</html>

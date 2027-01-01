@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Complex scripts — ShotVerdict</title>
+<meta name="description" content="ShotVerdict checks your web app on phone and desktop, in light and dark mode, and reports layout bugs with screenshots and fix hints. One command. No cloud, no API key.">
+<link rel="alternate" hreflang="en" href="complex-scripts.html">
+<link rel="alternate" hreflang="my" href="mm/complex-scripts.html">
+
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a6b4a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="ShotVerdict home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ShotVerdict
+    </a>
+    <span class="ver">v3.0.0</span>
+    <nav class="top-links" aria-label="External">
+      <a href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+    </nav>
+    <div class="lang-toggle" role="group" aria-label="Language / ဘာသာစကား">
+      <a class="lang-btn" href="complex-scripts.html" hreflang="en" aria-current="true">EN</a>
+      <a class="lang-btn" href="mm/complex-scripts.html" hreflang="my" lang="my">မြန်မာ</a>
+    </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Documentation">
+    <a href="index.html">Home</a>
+    <a href="getting-started.html">Getting started</a>
+    <a href="checks.html">The 28 checks</a>
+    <a href="usage.html">Usage & configuration</a>
+    <a href="complex-scripts.html" aria-current="page">Complex scripts</a>
+    <a href="flutter.html">Engines, Storybook & Flutter</a>
+    <a href="ci.html">CI, baseline, SARIF & frameworks</a>
+    <a href="integrations.html">MCP, plugins & agent workflow</a>
+    <a href="community.html">Showcase, community & FAQ</a>
+    <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+    <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>Documentation</h2>
+    <nav aria-label="Documentation">
+      <a href="index.html">Home</a>
+      <a href="getting-started.html">Getting started</a>
+      <a href="checks.html">The 28 checks</a>
+      <a href="usage.html">Usage & configuration</a>
+      <a href="complex-scripts.html" aria-current="page" class="active">Complex scripts</a>
+      <a href="flutter.html">Engines, Storybook & Flutter</a>
+      <a href="ci.html">CI, baseline, SARIF & frameworks</a>
+      <a href="integrations.html">MCP, plugins & agent workflow</a>
+      <a href="community.html">Showcase, community & FAQ</a>
+    </nav>
+  </aside>
+  <main id="main">
+<section id="complex-scripts">
+    <h2>Complex scripts</h2>
+    <p>Most visual QA tools are built and tested in English. But many scripts break differently: marks stack above and below the letters, glyphs go missing from the font, and translations run far longer than the English original. ShotVerdict checks all three.</p>
+    <div class="script-sample" aria-label="Complex script samples">
+      <p lang="my">မြန်မာစာ — kinzi and stacked marks need vertical room.</p>
+      <p lang="th">ภาษาไทย — vowels and tone marks stack above and below.</p>
+      <p lang="ar">العربية — Arabic script, right to left.</p>
+    </div>
+
+    <h3>Missing glyphs: <code>tofu-glyph</code></h3>
+    <p><strong>What it does:</strong> finds characters that render as □ boxes. It covers <strong>Myanmar, Thai, Khmer, Lao, Arabic, Devanagari, Bengali, Tamil, Sinhala and Ethiopic</strong>. Latin, digits and emoji are never tested.</p>
+    <p><strong>How it works:</strong> for each distinct character, it draws the glyph on a canvas using the element's own font stack, and compares the pixels with U+FFFF — a character no font has, so it always draws the missing-glyph box. Identical pixels (or a blank) mean no font in the chain has that character, and users see □. If any fallback font supplies the glyph, the pixels differ and the character passes — exactly as it renders on the page.</p>
+    <div class="callout callout-warning">
+      <p class="callout-label">Warning — honest limit</p>
+      <p>This check measures the <strong>checking machine's</strong> fonts. If the machine has full system fonts, a missing webfont is silently covered by fallback and passes — but a user's phone without those fonts still shows □. Ship a real webfont for your script; do not rely on fallback. Running in a minimal CI container is actually the stricter, more honest test.</p>
+    </div>
+
+    <h3>Clipped marks: <code>line-clipping</code></h3>
+    <p><strong>What it does:</strong> finds stacked marks that are taller than their line box, so they get clipped or collide with the line above. Myanmar kinzi, Thai tone marks, Khmer subscripts, Devanagari/Bengali/Tamil/Sinhala matras, Arabic harakat — all of these need vertical room that English text does not.</p>
+    <p><strong>How it works:</strong> it measures the real ink height of the text (canvas <code>actualBoundingBoxAscent/Descent</code>) against the computed line-height, and flags the shortfall in px. Myanmar at <code>line-height: 1.0</code> needs about 1.35× the font size just for the marks; the fix hint suggests 1.6–1.8.</p>
+
+    <h3 id="expansion">Longer translations: text-expansion mode</h3>
+    <p><strong>What it does:</strong> simulates longer translated text before the translation exists. The nav bar that fits in English often pushes the page sideways in German or Myanmar.</p>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --expand 40</code></pre>
+    <p>Every route is rendered again with all visible text lengthened by about 40% (each text node padded with its own words), and the same checks run. Findings from those renders are tagged <code>+40% text expansion</code> in the terminal, the HTML report and <code>evidence.json</code>. Code blocks are not expanded.</p>
+    <div class="callout callout-tip">
+      <p class="callout-label">Tip</p>
+      <p>Expansion is a simulation, not a translation: it proves your layout has <em>room</em> for longer text, not that real translated strings fit. If expansion findings appear, make nav bars and buttons wrap, shrink, or truncate on purpose instead of overflowing.</p>
+    </div>
+
+    <h3 id="stress-scripts">Script-stress renders: <code>--stress-scripts</code></h3>
+    <p><strong>What it does:</strong> renders every route again with visible text replaced by Arabic sample words (<code>dir=rtl</code>, <code>lang=ar</code>) and Devanagari/Hindi sample words (<code>lang=hi</code>) at roughly the original length — pseudo-localization with real complex scripts, labelled <code>stressScript</code> in report and <code>evidence.json</code>. It catches tofu, line-clipping, <code>bidi-overflow</code> and fixed-box overflow in those scripts before a translation exists.</p>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --stress-scripts</code></pre>
+    <p>Also available as <code>"stressScripts": true</code> in config, <code>stressScripts</code> in MCP, and the <code>stress-scripts</code> Action input. Honest limits: the sample is a stress fixture, not a translation; length is held near the original (run <code>--expand</code> separately for longer text); stress renders do not combine with expand/font-scale/scenario passes. Fixtures: <code>fixtures/clean-arabic-hindi.html</code>, <code>fixtures/broken-bidi.html</code>.</p>
+
+    <h3 id="font-scale">Bigger user font: font-scale mode</h3>
+    <p><strong>What it does:</strong> simulates a user who raised their browser font size. Every route is rendered again with the root font-size scaled — an injected <code>html { font-size: 130% !important }</code> before any check runs — so <code>rem</code>/<code>em</code> layout grows while fixed-px boxes and px-sized text do not. That mismatch is exactly where labels spill out of buttons and nav bars wrap into each other.</p>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --font-scale 130
+shotverdict check http://localhost:3000 --font-scale-sweep   # 130 + 150 + 200, with 100%-vs-200% compare</code></pre>
+    <p><strong>Sweep + compare (v2.5.0):</strong> one size can miss the size where the layout breaks. <code>--font-scale</code> takes a comma list (<code>130,150,200</code>, repeatable), config <code>"fontScale": [130, 150, 200]</code>, an MCP array, or a comma list in the Action input; <code>--font-scale-sweep</code> (config <code>"fontScaleSweep": true</code>) is the shortcut. Each scale is its own labelled render, and the terminal, report.html (<em>Font scale: 100% vs 200%</em>), <code>evidence.json</code> (<code>fontScaleCompare</code>) and MCP result list findings <strong>new at 200%</strong> per route/viewport/theme.</p>
+    <p>Valid range is 100–300; 100 is the normal size and adds no renders. Findings from these renders are tagged <code>font scale 130%</code> in the terminal and HTML report and carry <code>"fontScale": 130</code> in <code>evidence.json</code>; the baseline fingerprint includes the font scale. It is also available as <code>"fontScale"</code> in config, <code>fontScale</code> in the MCP tool, and the <code>font-scale</code> GitHub Action input. Combined with <code>--expand 40</code>, both stresses render as well as each alone.</p>
+    <div class="callout callout-warning">
+      <p class="callout-label">Warning — honest limit</p>
+      <p>This scales the root font-size only. Text sized in <code>px</code> does not grow — which is also true for a real browser font-size setting — so a clean font-scale render proves your <code>rem</code>/<code>em</code> layout has headroom, not that every pixel-sized label fits. It is not browser zoom either: zoom shrinks the effective viewport, which a narrower <code>--viewport</code> simulates.</p>
+    </div>
+  </section>
+
+<nav class="pager" aria-label="Pager"><a class="pager-prev" href="usage.html">← Usage & configuration</a><a class="pager-next" href="flutter.html">Engines, Storybook & Flutter →</a></nav>
+  </main>
+</div>
+<footer>
+<div class="footer-inner">
+    <p><strong>ShotVerdict v3.0.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+      <a href="index.html">Back to top</a>
+    </nav>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

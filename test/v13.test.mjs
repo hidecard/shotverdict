@@ -365,7 +365,7 @@ test('init generates config+workflow+gitignore, never overwrites without --force
     assert.equal(config.security.profile, 'balanced');
     assert.ok(config.ignore[0].reason.length > 10, 'ignore example shows the required reason');
     const workflow = fs.readFileSync(path.join(dir, '.github/workflows/shotverdict.yml'), 'utf8');
-    assert.match(workflow, /hidecard\/shotverdict@v2\.9\.0/);
+    assert.match(workflow, /hidecard\/shotverdict@v3\.0\.0/);
     assert.match(workflow, /security-profile: balanced/);
     assert.match(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), /shotverdict-report\//);
 
@@ -413,7 +413,7 @@ test('config JSON schema exists, example config references it and covers the new
 
 test('v1.5.0 scope + profiles + network policy documented EN/MM, README, skill, changelog', () => {
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
-  const docs = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
+  const docs = fs.readdirSync(path.join(root, 'docs'), { recursive: true }).filter((f) => String(f).endsWith('.html')).map((f) => fs.readFileSync(path.join(root, 'docs', f), 'utf8')).join('\n');
   const skill = fs.readFileSync(path.join(root, 'skills/shotverdict/SKILL.md'), 'utf8');
   const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
   for (const [name, text] of [['README', readme], ['docs', docs], ['skill', skill]]) {

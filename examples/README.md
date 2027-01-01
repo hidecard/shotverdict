@@ -12,8 +12,8 @@ release.
 | [`laravel/`](laravel/README.md) | Laravel adapter: safe-route discovery from `routes/web.php`, CI workflow + form-state recipe |
 | [`django/`](django/README.md) | Django adapter: `urls.py` source-only discovery + form-state recipe |
 | [`rails/`](rails/README.md) | Rails adapter: `config/routes.rb` source-only discovery + Turbo form-state recipe |
-| [`sveltekit/`](sveltekit/README.md) | SvelteKit adapter: `src/routes/+page.svelte` discovery |
-| [`nuxt/`](nuxt/README.md) | Nuxt adapter: `pages/*.vue` discovery |
+| [`sveltekit/`](sveltekit/README.md) | SvelteKit adapter: `src/routes/+page.svelte` discovery + form-action recipe |
+| [`nuxt/`](nuxt/README.md) | Nuxt adapter: `pages/*.vue` discovery + server-route form-state recipe |
 | [`astro/`](astro/README.md) | Astro adapter: `src/pages` discovery |
 | [`remix/`](remix/README.md) | Remix/React Router adapter: `app/routes` flat-file discovery |
 | [`solidstart/`](solidstart/README.md) | SolidStart adapter: `src/routes` discovery |

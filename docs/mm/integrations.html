@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP၊ plugin များနှင့် agent workflow — ShotVerdict</title>
+<meta name="description" content="ShotVerdict က သင့် web app ကို ဖုန်းနှင့် desktop၊ light နှင့် dark mode တို့မှာ စစ်ဆေးပြီး layout bug များကို screenshot နှင့် ပြင်ဆင်ရန် အကြံပြုချက်တို့နှင့်အတူ အစီရင်ခံပါတယ်။ Command တစ်ခုတည်းပါ။ Cloud မလို၊ API key မလိုပါ။">
+<link rel="alternate" hreflang="en" href="../integrations.html">
+<link rel="alternate" hreflang="my" href="integrations.html">
+
+<link rel="stylesheet" href="../styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a6b4a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">အကြောင်းအရာသို့ ကျော်သွားရန်</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="ShotVerdict home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ShotVerdict
+    </a>
+    <span class="ver">v3.0.0</span>
+    <nav class="top-links" aria-label="External">
+      <a href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+    </nav>
+    <div class="lang-toggle" role="group" aria-label="Language / ဘာသာစကား">
+      <a class="lang-btn" href="../integrations.html" hreflang="en">EN</a>
+      <a class="lang-btn" href="integrations.html" hreflang="my" lang="my" aria-current="true">မြန်မာ</a>
+    </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">မီနူး</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="စာတမ်းများ">
+    <a href="index.html">ပင်မစာမျက်နှာ</a>
+    <a href="getting-started.html">စတင်အသုံးပြုနည်း</a>
+    <a href="checks.html">စစ်ဆေးမှု ၂၈ မျိုး</a>
+    <a href="usage.html">အသုံးပြုနည်း နှင့် Configuration</a>
+    <a href="complex-scripts.html">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+    <a href="flutter.html">Engine များ၊ Storybook နှင့် Flutter</a>
+    <a href="ci.html">CI၊ baseline၊ SARIF နှင့် framework များ</a>
+    <a href="integrations.html" aria-current="page">MCP၊ plugin များနှင့် agent workflow</a>
+    <a href="community.html">Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ</a>
+    <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+    <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>စာတမ်းများ</h2>
+    <nav aria-label="စာတမ်းများ">
+      <a href="index.html">ပင်မစာမျက်နှာ</a>
+      <a href="getting-started.html">စတင်အသုံးပြုနည်း</a>
+      <a href="checks.html">စစ်ဆေးမှု ၂၈ မျိုး</a>
+      <a href="usage.html">အသုံးပြုနည်း နှင့် Configuration</a>
+      <a href="complex-scripts.html">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+      <a href="flutter.html">Engine များ၊ Storybook နှင့် Flutter</a>
+      <a href="ci.html">CI၊ baseline၊ SARIF နှင့် framework များ</a>
+      <a href="integrations.html" aria-current="page" class="active">MCP၊ plugin များနှင့် agent workflow</a>
+      <a href="community.html">Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ</a>
+    </nav>
+  </aside>
+  <main id="main">
+<section id="mcp">
+    <h2>MCP server</h2>
+    <p><strong>အယူအဆ —</strong> သင့် coding agent က terminal စာကို ခွဲခြမ်းဖတ်မယ့်အစား ShotVerdict ကို tool တစ်ခုအဖြစ် run ပါစေ။ <code>shotverdict mcp</code> က stdio ပေါ်မှာ Model Context Protocol server တစ်ခု စတင်ပါတယ်။ သင့် app က အလုပ်လုပ်နေပြီး ဖြစ်ရပါမယ် — server က URL တွေကို စစ်ဆေးတာပါ၊ dev server ကို စတင်ပေးတာ မဟုတ်ပါ။</p>
+    <h3>သင့် agent နဲ့ မှတ်ပုံတင်ပါ</h3>
+    <p>Claude Code — သင့် project ထဲက <code>.mcp.json</code> ထဲမှာ ဒါကို ထည့်ပါ၊ ဒါမှမဟုတ် <code>claude mcp add shotverdict -- npx shotverdict mcp</code> ကို run ပါ။ Cursor က <code>.cursor/mcp.json</code> ထဲမှာ ပုံစံအတူတူ သုံးပါတယ် —</p>
+    <pre data-lang="json"><code>{
+  "mcpServers": {
+    "shotverdict": {
+      "command": "npx",
+      "args": ["shotverdict", "mcp"]
+    }
+  }
+}</code></pre>
+    <p>Server က သူ့ working directory က <code>./shotverdict.config.json</code> ရှိရင် ဖတ်ပါတယ်။ တခြားနေရာကို ညွှန်ဖို့ <code>shotverdict mcp</code> ကို <code>--config &lt;path&gt;</code> ပေးပါ။</p>
+
+    <h3>Tool — <code>shotverdict_check</code></h3>
+    <p>စစ်ဆေးမှုတွေကို run ပြီး verdict (<code>pass</code> / <code>fail</code> / render တချို့ load မဖြစ်ရင် ဒါမှမဟုတ် app အစား block/error စာမျက်နှာ load ဖြစ်ရင် <code>incomplete</code> — ဘယ်တော့မှ သန့်ရှင်းတာ မဟုတ် / အားလုံး load မဖြစ်ရင် <code>error</code>)၊ အကျဉ်းချုပ် အရေအတွက်များ၊ selector၊ တိုင်းတာထားသော တန်ဖိုးများ၊ ပြင်ဆင်ရန် အကြံပြုချက်တို့နှင့်အတူ တွေ့ရှိချက်များ၊ အထောက်အထား path များကို ပြန်ပေးပါတယ်။ တွေ့ရှိချက် အများဆုံး ၁၀၀ ပဲ inline ပြန်လာပါတယ်။ စာရင်းအပြည့်အစုံက <code>evidence.json</code> ထဲမှာ ရှိပါတယ်။</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Argument</th><th>အဓိပ္ပာယ်</th></tr></thead>
+      <tbody>
+        <tr><td><code>url</code></td><td>အလုပ်လုပ်နေတဲ့ app ရဲ့ base URL၊ ဥပမာ <code>http://localhost:3000</code>။ Config က <code>baseUrl</code> + <code>routes</code> ပေးထားရင် ရွေးချယ်နိုင်ပါတယ်။</td></tr>
+        <tr><td><code>routes</code></td><td><code>url</code> ကို အခြေခံဖြေရှင်းမယ့် <code>"/pricing"</code> လို path များ၊ ဒါမှမဟုတ် absolute URL များ။ Config route တွေကို အစားထိုးပါတယ်။</td></tr>
+        <tr><td><code>viewports</code></td><td><code>"phone:390x844"</code> string များ ဒါမှမဟုတ် <code>{name, width, height}</code> object များ။ ပုံမှန် ဖုန်း+desktop။</td></tr>
+        <tr><td><code>themes</code></td><td><code>"light"</code> / <code>"dark"</code> array။ ပုံမှန် နှစ်မျိုးလုံး။</td></tr>
+        <tr><td><code>expand</code></td><td>စာကို ဒီ percent ရှည်အောင် လုပ်ပြီး ထပ် render လုပ်ပါ (ဥပမာ 40)။</td></tr>
+        <tr><td><code>fontScale</code></td><td>Root font-size ကို ဒီ percent အထိ ချဲ့ပြီး ထပ် render လုပ်ပါ (100–300၊ ဥပမာ 130)။</td></tr>
+        <tr><td><code>reducedMotion</code></td><td>Prefers-reduced-motion render များ၊ ဆက်ဖြစ်နေတဲ့ motion ကို ဖော်ပြပါတယ်။</td></tr>
+        <tr><td><code>ignoreSelectors</code></td><td>Subtree တွေကို ချန်ထားမယ့် CSS selector များ (တမင် design)။</td></tr>
+        <tr><td><code>configPath</code></td><td><code>shotverdict.config.json</code> ရဲ့ path။</td></tr>
+        <tr><td><code>baseline</code></td><td>Baseline ဖိုင် path၊ တွေ့ရှိချက်အသစ်တွေပဲ verdict ကို fail ဖြစ်စေပါတယ်။</td></tr>
+        <tr><td><code>sarif</code></td><td>SARIF 2.1.0 ရလဒ်တွေကိုပါ ဒီ path မှာ ရေးပါ။</td></tr>
+        <tr><td><code>proxy</code></td><td>Browser proxy URL။ ဦးစားပေး — ဒါ &gt; config <code>proxy</code> &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>။</td></tr>
+        <tr><td><code>browser</code></td><td><code>"chromium"</code> (ပုံမှန်), <code>"firefox"</code> ဒါမှမဟုတ် <code>"webkit"</code>။ Engine ကို install လုပ်ထားရပါမယ်၊ doctor က ဘယ်ဟာ launch ဖြစ်လဲ ပြောပါတယ်။</td></tr>
+        <tr><td><code>storybook</code></td><td>Storybook base URL။ Story တွေကို ရှာပြီး story iframe တစ်ခုချင်းစီကို စစ်ပါ။ <code>url</code> နဲ့ တွဲမသုံးပါနဲ့။</td></tr>
+        <tr><td><code>maxStories</code></td><td>Storybook mode မှာ စစ်မယ့် story ကန့်သတ်ချက်။ ပုံမှန် 50၊ ဖြတ်ထားရင် အစီရင်ခံပါတယ်။</td></tr>
+        <tr><td><code>outDir</code></td><td>အစီရင်ခံစာ directory။ ပုံမှန် <code>shotverdict-report</code>။</td></tr>
+        <tr><td><code>screenshots</code></td><td>အမှတ်အသားပြထားသော screenshot crop များ ရေးပါ (ပုံမှန် true)။</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Tool — <code>shotverdict_doctor</code></h3>
+    <p>Node နှင့် Playwright ဗားရှင်းများ၊ browser engine တိုင်း (chromium, firefox, webkit — install လုပ်ထား၊ အလုပ်လုပ်ကြောင်း သက်သေပြဖို့ တကယ် launch လုပ်ထား၊ ဗားရှင်း၊ မဖြစ်ရင် အတိအကျ install command)၊ ထိရောက်တဲ့ proxy server (credential တွေကို ဘယ်တော့မှ မဟုတ်) နှင့် config ဖိုင် တွေ့၊ မတွေ့ကို အစီရင်ခံပါတယ်။ စစ်ဆေးမှုတွေ run လို့ မရရင် ဒါကို အရင် ခေါ်ပါ။ CLI မှာ အတူတူ အစီရင်ခံစာက <code>shotverdict doctor</code> ပါ။</p>
+    <div class="callout callout-warning">
+      <p class="callout-label">သတိပြုရန် — ရိုးသားသော ကန့်သတ်ချက်</p>
+      <p>Request တွေကို ရောက်လာတဲ့ အစဉ်အတိုင်း တစ်ခုချင်းစီ ကိုင်တွယ်ပါတယ်။ ရှည်လျားတဲ့ စစ်ဆေးမှုတစ်ခုက ပြီးတဲ့အထိ နောက် request တွေကို နှောင့်နှေးစေပါတယ်။</p>
+    </div>
+  </section>
+<section id="plugins-vite">
+    <h2>Custom check (plugin) များ၊ Vite နှင့် VS Code</h2>
+    <p><strong>v1.6.0 အသစ်များ။</strong> Built-in စစ်ဆေးမှု ၂၇ မျိုးဘေးမှာ ကိုယ်ပိုင် စစ်ဆေးမှုတွေ ထည့်နိုင်ပါပြီ။ Plugin တစ်ခုက <code>{ name, check }</code> ပုံစံပါ — <code>name</code> က နေရာတိုင်းမှာ check id ဖြစ်သွားပြီး (တွေ့ရှိချက်များ၊ <code>severityOverrides</code>၊ <code>ignore</code> rule များ၊ baseline၊ SARIF၊ report)၊ <code>check(ctx)</code> က load ပြီးသား Playwright စာမျက်နှာနဲ့အတူ render တစ်ခုချင်းစီမှာ တစ်ကြိမ် run ပါတယ်။ Plugin တွေက function တွေ ဖြစ်လို့ <strong>JavaScript config</strong> (<code>shotverdict.config.cjs</code> — <code>shotverdict.config.json</code> မရှိရင် CLI နဲ့ MCP server က ကောက်ယူပါတယ်၊ နှစ်ခုစလုံး ရှိရင် JSON config က အနိုင်ရပါတယ်)၊ JS API (<code>runChecks({ plugins })</code>) ဒါမှမဟုတ် Vite plugin option တွေထဲမှာ နေရပါတယ်။ <code>plugins</code> ကို JSON config ထဲ ထည့်ရင် အဲဒါကိုပဲ ရှင်းပြတဲ့ config error တက်ပါတယ်။</p>
+    <pre data-lang="js"><code>// shotverdict.config.cjs
+module.exports = {
+  baseUrl: 'http://localhost:3000',
+  routes: ['/', '/pricing'],
+  plugins: [
+    {
+      name: 'no-lorem-ipsum',        // check id; built-in နဲ့ မတိုက်ရပါ
+      label: 'Placeholder copy',     // ရွေးချယ်နိုင်၊ report/SARIF မှာ ပြပါတယ်
+      description: 'Placeholder lorem ipsum copy must not ship.',
+      severity: 'error',             // ရွေးချယ်နိုင်၊ ပုံမှန် ပြင်းထန်မှုအဆင့် (မထည့်ရင် "warn")
+      async check(ctx) {
+        // ctx: { page (Playwright), route, url, routeName?, viewport,
+        //        theme, expansionPercent?, fontScale?, scenario?,
+        //        stressScript?, ignoreSelectors }
+        const hits = await ctx.page.evaluate(() =&gt;
+          [...document.querySelectorAll('p, h1, h2')]
+            .filter((el) =&gt; /lorem ipsum/i.test(el.textContent || ''))
+            .map((el) =&gt; el.tagName.toLowerCase())
+        );
+        return hits.map((selector) =&gt; ({
+          selector,
+          message: 'Placeholder lorem ipsum copy is still on the page.',
+          measured: { viewport: ctx.viewport.name },
+          fixHint: 'Replace it with real copy before shipping.',
+          // severity?, confidence?, suggestedFix?, bbox? လည်း လက်ခံပါတယ်
+        }));
+      },
+    },
+  ],
+};</code></pre>
+    <ul>
+      <li>ဘာမှ မပြန်တာ၊ တွေ့ရှိချက် တစ်ခု၊ ဒါမှမဟုတ် array တစ်ခု ပြန်နိုင်ပါတယ်။ <code>message</code> က လိုအပ်ပါတယ်၊ <code>selector</code> က ပုံမှန်အားဖြင့် <code>document</code>၊ ပြင်းထန်မှုအဆင့်က plugin ရဲ့ ပုံမှန်အဆင့်ပါ။ Render တစ်ခုမှာ plugin တစ်ခုက တွေ့ရှိချက် အများဆုံး ၁၀၀ အထိပဲ ပြန်နိုင်ပါတယ် (ပိုနေတာကို truncation တွေ့ရှိချက် တစ်ခုအဖြစ် အစီရင်ခံပြီး တိတ်တဆိတ် ဘယ်တော့မှ မချပါ)။</li>
+      <li>Plugin တွေက render တိုင်းမှာ run ပါတယ် (route × viewport × theme၊ အဲဒါအပြင် scenario / expansion / font-scale / script-stress render များ၊ reduced-motion render တွေကတော့ ခြွင်းချက်ပါ)။ စစ်ဆေးမှုတစ်ခုကို ပိုနည်းနည်း run စေချင်ရင် <code>ctx.viewport</code>၊ <code>ctx.theme</code>၊ <code>ctx.scenario</code> စတာတွေနဲ့ ကန့်သတ်ပါ။</li>
+      <li>Plugin တွေ့ရှိချက်တွေက first-class ပါ — <code>severityOverrides: { "no-lorem-ipsum": "off" }</code>၊ အကြောင်းပြချက်ပါတဲ့ တွေ့ရှိချက်တစ်ခုချင်း <code>ignore</code> rule များ၊ baseline fingerprint များ၊ SARIF rule များ (<code>custom-check</code> tag တပ်ထားပါတယ်)၊ selector ကိုက်ရင် အမှတ်အသားပြထားတဲ့ screenshot crop များ၊ ပြီးတော့ <code>evidence.json</code> ထဲမှာ <code>plugin: "no-lorem-ipsum"</code> + <code>source: "plugin:no-lorem-ipsum"</code> (run ရဲ့ <code>plugins</code> စာရင်းမှာ name/label လည်း ပါပါတယ်)။ MCP <code>shotverdict_suggest_fix</code> က custom တွေ့ရှိချက်ရဲ့ ကိုယ်ပိုင် ပြင်ဆင်ချက်ကို ပြန်ပေးပါတယ်။</li>
+      <li>Plugin က error တက်ရင် ဒါမှမဟုတ် ပုံစံမမှန်တဲ့ တွေ့ရှိချက် ပြန်ရင် အဲဒီ render ကို <strong>INCOMPLETE</strong> (exit 2) လို့ အမှတ်အသားပြုပါတယ် — စစ်ဆေးမှု မ run လိုက်ရလို့ စာမျက်နှာကို သန့်ရှင်းတယ်လို့ အစီရင်မခံပါ။ အဲဒီ render က built-in တွေ့ရှိချက်တွေကိုတော့ ဆက်ပြီး အစီရင်ခံပါတယ်။</li>
+      <li>JavaScript config ကို <code>vite.config.js</code> လိုပဲ execute လုပ်ပါတယ် — ယုံကြည်ရတဲ့ config တွေကိုပဲ load လုပ်ပါ။ <code>shotverdict flutter</code> က <code>plugins</code> ကို လျစ်လျူရှုပါတယ် (web စစ်ဆေးမှုအတွက်ပဲပါ)။</li>
+    </ul>
+    <h3>Vite plugin — <code>shotverdict/vite</code></h3>
+    <p>Production build တိုင်းပြီးရင် ShotVerdict ကို run ပါ —</p>
+    <pre data-lang="ts"><code>// vite.config.ts
+import { defineConfig } from 'vite';
+import shotverdict from 'shotverdict/vite';
+
+export default defineConfig({
+  plugins: [
+    shotverdict({
+      routes: ['/', '/pricing'],
+      failOn: 'error', // ပုံမှန်၊ 'warn' ဒါမှမဟုတ် 'never' = အစီရင်ခံရုံပဲ
+    }),
+  ],
+});</code></pre>
+    <p>Bundle ရေးပြီးရင် (<code>closeBundle</code>၊ build မှာပဲ — <code>vite dev</code> မှာ ဘယ်တော့မှ မဟုတ်ပါ) plugin က build output ကို Vite ရဲ့ ကိုယ်ပိုင် preview server နဲ့ serve လုပ်ပြီး စစ်ဆေးကာ (ပုံမှန်အားဖြင့် ဖုန်း + desktop၊ light + dark) <code>shotverdict-report/</code> (report.html၊ evidence.json၊ screenshot များ) ရေးပြီး အကျဉ်းချုပ် print ထုတ်ကာ <code>failOn</code> အဆင့်နှင့် အထက် တွေ့ရှိချက်ရှိရင် <strong>build ကို fail လုပ်ပါတယ်</strong> — INCOMPLETE / load မရတဲ့ render ရှိရင်လည်း <code>failOn: 'never'</code> နဲ့တောင် fail ပါတယ်၊ မ run လိုက်ရတဲ့ စစ်ဆေးမှုက အောင်သွားလို့ မရလို့ပါ။ Option တွေက <code>runChecks</code> နဲ့ အတူတူပါပဲ — <code>viewports</code>၊ <code>themes</code>၊ <code>expandPercent</code>၊ <code>fontScale</code>၊ <code>scenarios</code>၊ <code>stressScripts</code>၊ <code>reducedMotion</code>၊ <code>securityProfile</code>၊ <code>plugins</code> (custom check များ)၊ <code>outputDir</code>၊ <code>screenshots</code>၊ <code>enabled</code> (ဥပမာ env နဲ့ ကန့်သတ်ရန်)၊ <code>onResult</code>။ Preview မစဘဲ run နေပြီးသား server ကို စစ်ဖို့ <code>url</code> ပေးပါ၊ <code>port</code>/<code>host</code> က preview server ကို override လုပ်ပါတယ် (ပုံမှန်တန်ဖိုးတွေက သင့် Vite <code>preview</code> config က လာပါတယ်)။ Vite က optional peer dependency ပါ — main entry point က သူ့ကို ဘယ်တော့မှ load မလုပ်ပါ။ Copy လုပ်ဖို့ အသင့်ဥပမာ — <code>examples/vite.config.example.ts</code>။</p>
+    <h3>VS Code extension</h3>
+    <p>VS Code Marketplace ကနေ install လုပ်ပါ — <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict</a> (publisher <code>ArkarYan</code>၊ extension <code>ArkarYan.shotverdict</code>)။ <strong>ShotVerdict: Run on URL</strong>၊ <code>evidence.json</code> ကနေ route အလိုက် အုပ်စုခွဲထားတဲ့ Findings tree (ဖိုင် ပြောင်းရင် အလိုအလျောက် refresh ဖြစ်ပြီး INCOMPLETE render တွေ အရင်ဆုံးပါ)၊ တိုင်းတာထားတဲ့ တန်ဖိုးတွေနဲ့ အကြံပြုပြင်ဆင်ချက်တွေ ပါတဲ့ တွေ့ရှိချက် အသေးစိတ်များ၊ အမှတ်အသားပြထားတဲ့ <code>report.html</code> အတွက် <strong>Open Report</strong> တို့ ပါဝင်ပါတယ်။ CLI ကို shell out လုပ်တာပါ (ပုံမှန်အားဖြင့် <code>npx shotverdict</code>၊ command/args/output dir က setting တွေပါ)၊ ဒါကြောင့် သင့် workspace ထဲက config ဖိုင်တွေ၊ scenario တွေနဲ့ custom-check plugin တွေက command line မှာလိုပဲ အတိအကျ အလုပ်လုပ်ပါတယ်။</p>
+  </section>
+<section id="agent-skill">
+    <h2>Agent workflow (မြန်မာ)</h2>
+    <p><strong>v1.6.0 အသစ်များ —</strong> custom-check plugin API (<code>plugins: [{ name, check }]</code> — JavaScript config၊ JS API၊ Vite plugin; plugin error တက်ရင် INCOMPLETE)၊ Vite plugin (<code>shotverdict/vite</code> — build ပြီးရင် စစ်ဆေးပြီး တွေ့ရှိချက်ရှိရင် build fail) နှင့် VS Code extension (<a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">Marketplace: ArkarYan.shotverdict</a>) ပါဝင်လာပါတယ်။</p>
+    <p><strong>v1.5.0 အသစ်များ —</strong> <code>reduced-motion</code> စစ်ဆေးမှု (<code>--reduced-motion</code> render များတွင် <code>prefers-reduced-motion: reduce</code> ကို အတုယူစမ်းပြီး ဆက်ဖြစ်နေတဲ့ animation/transition/smooth scrolling တွေကို ဖော်ပြခြင်း — စုစုပေါင်း စစ်ဆေးမှု ၂၇ မျိုး)၊ network inventory အကျဉ်းချုပ် (အမျိုးအစားနှင့် domain အလိုက် request အရေအတွက်၊ first-party နှင့် third-party၊ status အတန်းများ၊ မအောင်မြင်သော request များ — terminal/report/evidence/Action summary မှာ) နှင့် Next.js ဥပမာ (<code>examples/nextjs/</code> — config, workflow, README) ပါဝင်လာပါတယ်။</p>
+    <p><strong>v1.4.0 အသစ်များ —</strong> တွေ့ရှိချက်တိုင်းတွင် <code>suggestedFix {css?, diff?, note?}</code> (တိုင်းတာထားတဲ့ တန်ဖိုးများမှ စတင်ပြင်ဆင်ချက်)၊ config <code>scenarios</code> (click/hover/fill action များကို route/story တိုင်းတွင် အမည်တပ် render အပိုများဖြင့် စမ်းသပ်ခြင်း)၊ <code>--stress-scripts</code> (Arabic-RTL + Devanagari နမူနာစာ render များ) နှင့် <code>bidi-overflow</code> စစ်ဆေးမှုအသစ် (စုစုပေါင်း ၂၆ မျိုး)၊ MCP tool အသစ်များ <code>shotverdict_suggest_fix</code> / <code>shotverdict_security_summary</code> / <code>shotverdict_diff_baseline</code>၊ security summary ထဲက third-party risk score (0–100၊ formula မှတ်တမ်းတင်ထားပြီး security အဆင့်သတ်မှတ်ချက် မဟုတ်ပါ) နှင့် GitHub Action job summary ဇယားများ ပါဝင်လာပါတယ်။</p>
+    <p><strong>အယူအဆ —</strong> သင့် coding agent ကို “ShotVerdict မအောင်မချင်း UI အလုပ် ပြီးပြီလို့ ဘယ်တော့မှ မပြောနဲ့” ဆိုတဲ့ စည်းကမ်း သင်ပေးပါ။ Repo မှာ Claude Code / Codex / Cursor ပုံစံ agent များအတွက် <code>skills/shotverdict/SKILL.md</code> ပါဝင်ပါတယ်။ npm package ထဲမှာလည်း <code>skills/</code> အောက်မှာ ပါဝင်ပါတယ်။ MCP ထောက်ပံ့တဲ့ agent တွေက <code>shotverdict_check</code> tool ကို အစား ခေါ်နိုင်ပါတယ် (<a href="#mcp">MCP server</a> ကို ကြည့်ပါ)။</p>
+    <div class="callout callout-tip">
+      <p class="callout-label">စည်းကမ်း</p>
+      <p><strong>UI အလုပ် ပြီးပြီလို့ မပြောခင် ShotVerdict ကို run ပါ၊ error အရေအတွက် 0 ဖြစ်ရပါမယ်</strong> (CLI exit 0၊ MCP verdict <code>pass</code>)၊ <strong>အရေအတွက်များကို အစီရင်ခံပါ</strong> — စစ်ဆေးထားတဲ့ route/story/golden များ၊ render များ၊ မတိုင်ခင်နှင့် ပြီးနောက် error/warning အရေအတွက်များပါ။ ShotVerdict က error တွေ အစီရင်ခံနေစဉ်မှာ screenshot တစ်ခုတည်းကနေ “ကောင်းပုံရတယ်” လို့ မပြောပါနဲ့။ Warning တွေကို ပြင်ပါ၊ ဒါမှမဟုတ် အမည်တပ်ပြီး အကြောင်းပြချက်နဲ့အတူ အစီရင်ခံပါ။ INCOMPLETE ဒါမှမဟုတ် run မရရင် <strong>မစစ်ဆေးရသေးပါ</strong>၊ ပြီးတာ မဟုတ်ပါ။</p>
+    </div>
+    <h3>Skill က သင်ပေးတဲ့ ပြင်ဆင်မှု အဆင့်ဆင့်</h3>
+    <ol>
+      <li>အလုပ်လုပ်နေတဲ့ app ကို ShotVerdict run ပါ (UI ကို ဘာသာပြန်မှာဆိုရင် <code>--expand 40</code> ထည့်ပါ)။</li>
+      <li><code>shotverdict-report/evidence.json</code> ကို ဖတ်ပါ — တွေ့ရှိချက်တိုင်းမှာ စစ်ဆေးမှု၊ ပြင်းထန်မှုအဆင့်၊ route, viewport, theme, selector, တိုင်းတာထားသော တန်ဖိုးများ၊ ပြင်ဆင်ရန် အကြံပြုချက်နှင့် screenshot ပါဝင်ပါတယ်။</li>
+      <li>တိုင်းတာထားတဲ့ တန်ဖိုးတွေကို သုံးပြီး error တွေကို source ထဲမှာ ပြင်ပါ။ လက္ခဏာကို မဟုတ်ဘဲ အကြောင်းရင်းကို ပြင်ပါ။</li>
+      <li>ပြန် run ပါ။ Exit 0 ရတဲ့အထိ ထပ်လုပ်ပါ။</li>
+      <li>အရေအတွက်များကို အစီရင်ခံပါ (လိုအပ်သည်) — စစ်ဆေးထားတဲ့ route/story/golden များ၊ render များ၊ error အရေအတွက် 0 ဖြစ်ကြောင်း အတည်ပြုချက်၊ မတိုင်ခင်နှင့် ပြီးနောက် warning အရေအတွက်များပါ။ Warning တွေ ကျန်နေရင် အမည်တပ် ဖော်ပြပါ။ အရေအတွက် မပါရင် ပြီးတာ မဟုတ်ပါ။</li>
+    </ol>
+    <p>Skill က လှည့်ဖျားမှုတွေကိုလည်း တားမြစ်ပါတယ် — သန့်ရှင်းပုံရအောင် အစီရင်ခံစာကို ဘယ်တော့မှ မပြင်ပါနဲ့၊ အောင်ဖို့အတွက် စစ်ဆေးမှုကို ဘယ်တော့မှ မဖျက်ပါနဲ့ ဒါမှမဟုတ် threshold ကို မလျှော့ပါနဲ့၊ ကိုယ့် ပျက်စီးမှုအသစ်ကို baseline ထဲ ဘယ်တော့မှ မထည့်ပါနဲ့။ တမင် design က အကြောင်းပြချက် ဖော်ပြထားပြီး <code>ignoreSelectors</code> ထဲမှာ ရှိရပါမယ်။ Skill ကို ရယူရန် — <a href="https://github.com/hidecard/shotverdict/blob/main/skills/shotverdict/SKILL.md">GitHub ပေါ်က skills/shotverdict/SKILL.md</a>။</p>
+  </section>
+
+<nav class="pager" aria-label="Pager"><a class="pager-prev" href="ci.html">← CI၊ baseline၊ SARIF နှင့် framework များ</a><a class="pager-next" href="community.html">Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ →</a></nav>
+  </main>
+</div>
+<footer>
+<div class="footer-inner">
+    <p><strong>ShotVerdict v3.0.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <nav class="footer-links" aria-label="အောက်ခြေ">
+      <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+      <a href="index.html">ထိပ်ဆုံးသို့ ပြန်သွားရန်</a>
+    </nav>
+  </div>
+</footer>
+<script src="../app.js"></script>
+</body>
+</html>

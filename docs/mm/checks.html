@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>စစ်ဆေးမှု ၂၈ မျိုး — ShotVerdict</title>
+<meta name="description" content="ShotVerdict က သင့် web app ကို ဖုန်းနှင့် desktop၊ light နှင့် dark mode တို့မှာ စစ်ဆေးပြီး layout bug များကို screenshot နှင့် ပြင်ဆင်ရန် အကြံပြုချက်တို့နှင့်အတူ အစီရင်ခံပါတယ်။ Command တစ်ခုတည်းပါ။ Cloud မလို၊ API key မလိုပါ။">
+<link rel="alternate" hreflang="en" href="../checks.html">
+<link rel="alternate" hreflang="my" href="checks.html">
+
+<link rel="stylesheet" href="../styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a6b4a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">အကြောင်းအရာသို့ ကျော်သွားရန်</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="ShotVerdict home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ShotVerdict
+    </a>
+    <span class="ver">v3.0.0</span>
+    <nav class="top-links" aria-label="External">
+      <a href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+    </nav>
+    <div class="lang-toggle" role="group" aria-label="Language / ဘာသာစကား">
+      <a class="lang-btn" href="../checks.html" hreflang="en">EN</a>
+      <a class="lang-btn" href="checks.html" hreflang="my" lang="my" aria-current="true">မြန်မာ</a>
+    </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">မီနူး</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="စာတမ်းများ">
+    <a href="index.html">ပင်မစာမျက်နှာ</a>
+    <a href="getting-started.html">စတင်အသုံးပြုနည်း</a>
+    <a href="checks.html" aria-current="page">စစ်ဆေးမှု ၂၈ မျိုး</a>
+    <a href="usage.html">အသုံးပြုနည်း နှင့် Configuration</a>
+    <a href="complex-scripts.html">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+    <a href="flutter.html">Engine များ၊ Storybook နှင့် Flutter</a>
+    <a href="ci.html">CI၊ baseline၊ SARIF နှင့် framework များ</a>
+    <a href="integrations.html">MCP၊ plugin များနှင့် agent workflow</a>
+    <a href="community.html">Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ</a>
+    <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+    <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>စာတမ်းများ</h2>
+    <nav aria-label="စာတမ်းများ">
+      <a href="index.html">ပင်မစာမျက်နှာ</a>
+      <a href="getting-started.html">စတင်အသုံးပြုနည်း</a>
+      <a href="checks.html" aria-current="page" class="active">စစ်ဆေးမှု ၂၈ မျိုး</a>
+      <a href="usage.html">အသုံးပြုနည်း နှင့် Configuration</a>
+      <a href="complex-scripts.html">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+      <a href="flutter.html">Engine များ၊ Storybook နှင့် Flutter</a>
+      <a href="ci.html">CI၊ baseline၊ SARIF နှင့် framework များ</a>
+      <a href="integrations.html">MCP၊ plugin များနှင့် agent workflow</a>
+      <a href="community.html">Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ</a>
+    </nav>
+  </aside>
+  <main id="main">
+<section id="checks">
+    <h2>စစ်ဆေးမှု ၂၈ မျိုး</h2>
+    <p>Layout/script စစ်ဆေးမှု ၁၄ မျိုးက web render တိုင်းမှာ run ပြီး (<code>focus-visible</code> က ပုံမှန် render မှာပဲ tab နှိပ်စမ်းပါတယ် — အမှတ်အသားက စာအရှည် ဒါမှမဟုတ် root font size ပေါ် မမူတည်လို့ပါ)၊ <code>reduced-motion</code> က သူ့ရဲ့ <code>--reduced-motion</code> render တွေမှာသာ run ပြီး၊ လုံခြုံရေး စစ်ဆေးမှု ၁၁ မျိုးက <strong>route တစ်ခုအတွက် တစ်ကြိမ်သာ</strong> run ပါတယ် (viewport/theme ပေါ် မမူတည်လို့ render ၄ ခုမှာ ထပ်မပြပါ၊ Storybook story iframe များကြား တူညီတဲ့ header သတိပေးချက်တွေကိုလည်း တစ်ခုတည်းအဖြစ် ပေါင်းပါတယ်)။ Flutter mode က <code>tap-target</code>, <code>overlap</code>, <code>text-overflow</code> ကို semantics node တွေပေါ်မှာ ပြန်သုံးပြီး <code>missing-label</code> နဲ့ <code>blank-image</code> ကို ထည့်ပါတယ် — စုစုပေါင်း ၂၈ မျိုးပါ။ ဇယားက အကျဉ်းချုပ်ပါ။ အောက်မှာတော့ စစ်ဆေးမှုတစ်ခုချင်းစီကို ရှင်းရှင်းလင်းလင်း ရှင်းပြထားပါတယ် — ဘာကို ဖမ်းလဲ၊ ဘယ်အချိန်မှာ ပေါ်လဲ၊ ဘယ်လိုပြင်ရမလဲ ဆိုတာပါ။</p>
+    <p><strong>လုံခြုံရေး အတိုင်းအတာ — passive web security QA ပါ၊ penetration test မဟုတ်ပါ။</strong> လုံခြုံရေး စစ်ဆေးမှု ၁၁ မျိုးက main document ရဲ့ response header များ၊ cookie flag များနဲ့ သင် load လုပ်ခိုင်းတဲ့ စာမျက်နှာတွေရဲ့ render လုပ်ထားတဲ့ DOM ကိုသာ ဖတ်ပါတယ်။ တခြား endpoint တွေကို မ probe ပါ၊ authentication/authorization ကို မစမ်းပါ၊ SQL injection / XSS execution ကိုလည်း မစမ်းပါ။ သန့်ရှင်းတဲ့ run ဆိုတာ “ဒီ passive ပြဿနာတွေ မရှိဘူး” လို့ ဆိုလိုတာပါ၊ “ဒီ app လုံခြုံတယ်” လို့ မဟုတ်ပါ။ Profile များ (<code>--security-profile relaxed|balanced|strict|owasp-baseline</code>)၊ <code>--security-only</code>၊ reason မဖြစ်မနေ လိုအပ်တဲ့ တွေ့ရှိချက်တစ်ခုချင်း <code>ignore</code>၊ SSRF network policy (<code>--network-policy public-only</code>၊ cloud metadata <code>169.254.169.254</code> / <code>metadata.google.internal</code> အမြဲပိတ်) တို့ကို အောက်က စစ်ဆေးမှုစာရင်းအပြီး ရှင်းပြထားပါတယ်။</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>စစ်ဆေးမှု</th><th>ဘာကို ဖမ်းလဲ</th><th>ပုံမှန် ပြင်းထန်မှုအဆင့်</th></tr></thead>
+      <tbody>
+        <tr><td><a class="cell-link" href="#check-horizontal-overflow"><code>horizontal-overflow</code></a></td><td>စာမျက်နှာ ဘေးတိုက် scroll ဖြစ်နေခြင်း၊ ကျော်ထွက်နေသော element နှင့် pixel မည်မျှဟု အမည်တပ် ဖော်ပြသည်</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-text-clipped"><code>text-clipped</code></a></td><td>အမြင့်ပုံသေ အကွက်က ကျန်စာများကို ဖျောက်ထားသဖြင့် စာပြတ်နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-text-overflow"><code>text-overflow</code></a></td><td>စာက သူ့ button, link, card ထဲမှာ မဆန့်ခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-contrast"><code>contrast</code></a></td><td>စာ အလွန်မှိန်သဖြင့် ဖတ်မရခြင်း (WCAG AA အောက်)၊ light နှင့် dark သီးခြား စစ်သည်</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-tap-target"><code>tap-target</code></a></td><td>ဖုန်းပေါ်မှာ button နှင့် link များ 44×44px ထက် သေးနေခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-overlap"><code>overlap</code></a></td><td>နှိပ်နိုင်သော element များ တစ်ခုပေါ်တစ်ခု ထပ်နေပြီး နှိပ်မှုကို လုယူနေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-broken-image"><code>broken-image</code></a></td><td>Load မဖြစ်သော <code>&lt;img&gt;</code></td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-stretched-image"><code>stretched-image</code></a></td><td>ပုံ ပုံသဏ္ဌာန် ပျက်အောင် ပြား/ဆန့်နေခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-tofu-glyph"><code>tofu-glyph</code></a></td><td>Font တစ်ခုမှာမှ မရှိသဖြင့် အက္ခရာများ □ အကွက်အဖြစ် ပေါ်နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-line-clipping"><code>line-clipping</code></a></td><td>ထပ်ဆင့်အမှတ်အသားများ (မြန်မာ၊ ထိုင်း…) line-height ကျဉ်းသဖြင့် ပြတ်နေခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-bidi-overflow"><code>bidi-overflow</code></a></td><td>RTL စာ သူ့ box ကို ကျော်လွန်ထွက်ခြင်း (ဘယ်ဘက်သို့ ဖိတ်သည်)</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-console-error"><code>console-error</code></a></td><td>စာမျက်နှာ load ဖြစ်စဉ် JavaScript error များ</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-focus-visible"><code>focus-visible</code></a></td><td>Control တစ်ခုကို tab နှိပ်သွားတဲ့အခါ မြင်ရတဲ့ outline/box-shadow မရှိခြင်း — keyboard user တွေ focus ဘယ်မှာလဲ မမြင်ရပါ</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-reduced-motion"><code>reduced-motion</code></a></td><td><code>prefers-reduced-motion: reduce</code> မှာ animation, transition, smooth scrolling ဆက်ဖြစ်နေခြင်း (<code>--reduced-motion</code> render များ)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-unbroken-overflow"><code>unbroken-overflow</code></a></td><td>Space မပါတဲ့ စာကြောင်းရှည် (URL, email, space မခြားထားတဲ့ စာပိုဒ်) က သူ့ container မှာ ပြတ်နေခြင်း ဒါမှမဟုတ် လျှံထွက်နေခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-security-header"><code>security-header</code></a></td><td>လုံခြုံရေး — main document မှာ CSP / nosniff / Referrer-Policy / framing ကာကွယ်မှု ပျောက်နေခြင်း (https မှာ HSTS)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-mixed-content"><code>mixed-content</code></a></td><td>လုံခြုံရေး — https စာမျက်နှာက http ပုံ၊ script၊ stylesheet ဒါမှမဟုတ် iframe load လုပ်နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-insecure-form"><code>insecure-form</code></a></td><td>လုံခြုံရေး — form က http နဲ့ ပို့နေခြင်း၊ ဒါမှမဟုတ် password ကို မလုံခြုံစွာ / method=get နဲ့ ပို့နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-unsafe-target-blank"><code>unsafe-target-blank</code></a></td><td>လုံခြုံရေး — rel="noopener" မပါတဲ့ target="_blank" link</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-inline-script"><code>inline-script</code></a></td><td>လုံခြုံရေး — inline on* event handler ဒါမှမဟုတ် javascript: URL</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-insecure-cookie"><code>insecure-cookie</code></a></td><td>လုံခြုံရေး — https မှာ Secure / HttpOnly / SameSite မပါဘဲ set ထားတဲ့ cookie</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-permissions-policy"><code>permissions-policy</code></a></td><td>လုံခြုံရေး — Permissions-Policy မရှိခြင်း၊ ဒါမှမဟုတ် camera/microphone/geolocation/payment/usb ကို origin တိုင်းကို (*) ခွင့်ပြုထားခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-coop"><code>coop</code></a></td><td>လုံခြုံရေး — Cross-Origin-Opener-Policy မရှိခြင်း၊ ဒါမှမဟုတ် unsafe-none</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-corp"><code>corp</code></a></td><td>လုံခြုံရေး — Cross-Origin-Resource-Policy မရှိခြင်း၊ ဒါမှမဟုတ် cross-origin</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-sri"><code>sri</code></a></td><td>လုံခြုံရေး — integrity hash မပါတဲ့ ပြင်ပ script/stylesheet (SRI)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-cache-control"><code>cache-control</code></a></td><td>လုံခြုံရေး — သတ်မှတ်ထားတဲ့ sensitive route မှာ Cache-Control: no-store မရှိခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-missing-label"><code>missing-label</code></a></td><td>Flutter — screen reader အတွက် label မရှိသော tappable element</td><td><span class="sev sev-error">error</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-blank-image"><code>blank-image</code></a></td><td>Flutter — golden screenshot က blank ဒါမှမဟုတ် near-blank ဖြစ်နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
+      </tbody>
+    </table></div>
+    <p>စစ်ဆေးမှုတိုင်းမှာ repo ထဲ၌ test စာမျက်နှာများ ရှိပါတယ် — ဖမ်းမိရမယ့် တမင်ပျက်အောင် လုပ်ထားတဲ့ စာမျက်နှာတစ်ခုနဲ့၊ render ၄ ခုလုံးမှာ တိတ်တိတ်နေရမယ့် သန့်ရှင်းတဲ့ စာမျက်နှာတွေပါ။ အမှားအယွင်း သတိပေးချက်တွေက QA tool တွေကို သေစေတာမို့ “သန့်ရှင်းတဲ့ စာမျက်နှာမှာ တိတ်နေခြင်း” က ကတိမဟုတ်ဘဲ test suite ရဲ့ အစိတ်အပိုင်း ဖြစ်ပါတယ်။</p>
+
+    <article class="check" id="check-horizontal-overflow">
+      <h3><code>horizontal-overflow</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> စာမျက်နှာက မျက်နှာပြင်ထက် ပိုကျယ်နေလို့ user တွေက ဘေးတိုက် scroll လုပ်လို့ ရနေပါတယ်။ ဖုန်း bug တွေထဲမှာ အဖြစ်အများဆုံးတစ်ခုပါ။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> စာမျက်နှာအကျယ်က viewport ထက် ကြီးနေတဲ့အခါပါ။ တွေ့ရှိချက်က ကျော်ထွက်နေတဲ့ element တွေ (အများဆုံး ၅ ခု) ကို pixel ဘယ်လောက်လဲဆိုတာနဲ့အတူ အမည်တပ် ဖော်ပြပါတယ်။ Scroll လုပ်လို့ရတဲ့ ဒါမှမဟုတ် clip လုပ်ထားတဲ့ container ထဲက element တွေကိုတော့ အပြစ်မတင်ပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> element ကို <code>max-width: 100%</code> ပေးပါ၊ wrap ဖြစ်စေ/ကျုံ့စေ လုပ်ပါ (flex/grid မှာ <code>min-width: 0</code>)၊ ဒါမှမဟုတ် container မှာ <code>overflow-x: hidden</code> နဲ့ clip လုပ်ပါ။ ကျော်ထွက်နေတဲ့ element တစ်ခုတည်း မရှိရင် <code>100vw</code> အကျယ် (scrollbar ပါ ပါဝင်တယ်)၊ negative margin၊ wrap မဖြစ်နိုင်တဲ့ ရှည်လျားတဲ့ content တွေကို ရှာပါ။</p>
+    </article>
+
+    <article class="check" id="check-text-clipped">
+      <h3><code>text-clipped</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> စာရှိနေပေမဲ့ အကွက်က တစ်စိတ်တစ်ပိုင်းကို ဖျောက်ထားပါတယ် — ဥပမာ အမြင့်ပုံသေ စာပိုဒ်တစ်ခုက နောက်ဆုံးစာကြောင်းတွေကို တိတ်တိတ် ဖြတ်ထားတာမျိုးပါ။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> စာက သူ့ container ထက် 3px ထက် ပိုမြင့်ပြီး container က ပိုနေတာကို ဖျောက်ထားတဲ့အခါ (<code>overflow-y: hidden</code> ဒါမှမဟုတ် <code>clip</code>) ပါ။ တမင်ဖြတ်ထားတာကိုတော့ လေးစားပါတယ် — ellipsis (<code>text-overflow: ellipsis</code>)၊ line-clamp၊ scroll လုပ်လို့ရတဲ့ container တွေကို မဖော်ပြပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> အမြင့်ပုံသေကို ဖယ်ပါ၊ line-height ကို နေရာပိုပေးပါ၊ ဒါမှမဟုတ် စာဖြတ်တာက design ဆိုရင် ellipsis ဒါမှမဟုတ် line-clamp ကို တမင် သုံးပါ။</p>
+    </article>
+
+    <article class="check" id="check-text-overflow">
+      <h3><code>text-overflow</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> စာလုံးတွေက သူတို့ button, link, card ထဲမှာ မဆန့်လို့ အပြင်ကို လျှံထွက်နေတယ် ဒါမှမဟုတ် ကျပ်နေပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> button, link, label, card ပုံစံ element ထဲက စာက အကွက်ပေးထားတာထက် အကျယ်/အမြင့် 3px ထက် ပိုလိုတဲ့အခါပါ။ တွေ့ရှိချက်က အရွယ်အစားနှစ်ခုလုံးကို ဖော်ပြပါတယ် — ဥပမာ “267px လိုတယ်၊ အကွက်က 110px” ပါ။ Ellipsis နဲ့ line-clamp ကို ဒီမှာလည်း လေးစားပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> label ကို နှစ်ကြောင်း wrap ဖြစ်စေပါ၊ အကျယ်/အမြင့် ပုံသေကို ဖယ်ပါ၊ font သေးပါ၊ ဒါမှမဟုတ် စာကို တိုပါ။ <a href="complex-scripts.html#expansion">စာအရှည် ချဲ့စမ်းသပ်မှု</a> နဲ့ ပိုရှည်တဲ့ ဘာသာပြန်တွေကိုလည်း စမ်းပါ။</p>
+    </article>
+
+    <article class="check" id="check-contrast">
+      <h3><code>contrast</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> စာအရောင်က နောက်ခံအရောင်နဲ့ အလွန်နီးနေလို့ လူတွေ ဖတ်မရပါဘူး။ အဖြစ်များတဲ့ ပုံစံကတော့ light mode မှာ အဆင်ပြေပေမဲ့ dark mode မှာ အဖြူစာက အဖြူ card ပေါ် ရောက်နေတာပါ။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> contrast က WCAG AA အောက် ရောက်တဲ့အခါပါ — ပုံမှန်စာအတွက် 4.5:1၊ စာကြီးအတွက် 3:1 ပါ။ Light နဲ့ dark မှာ သီးခြား တိုင်းတာပြီး ဖောက်ထွင်းမြင်ရတဲ့ နောက်ခံနဲ့ element opacity ကိုပါ ထည့်တွက်ပါတယ်။ အလှဆင် <code>aria-hidden</code> စာနဲ့ disabled control တွေကို ချန်ထားပါတယ်။ ဓာတ်ပုံ/gradient ပေါ်က စာကိုတော့ ခန့်မှန်းမနေဘဲ ကျော်သွားပါတယ် (<a href="community.html#faq">ကန့်သတ်ချက်များ</a> ကို ကြည့်ပါ)။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> အချိုး အောင်တဲ့အထိ စာကို ပိုမှောင်ပါ ဒါမှမဟုတ် နောက်ခံကို ပိုလင်းပါ (dark mode မှာ ပုံမှန်အားဖြင့် ပြောင်းပြန်ပါ)။ Theme နှစ်ခုလုံးကို စစ်ပါ။</p>
+    </article>
+
+    <article class="check" id="check-tap-target">
+      <h3><code>tap-target</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> button ဒါမှမဟုတ် link က လက်ချောင်းနဲ့ သက်သက်သာသာ နှိပ်ဖို့ အလွန်သေးနေပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> ကျဉ်းတဲ့ viewport (600px နှင့် အောက် — ပုံမှန်အားဖြင့် ဖုန်း render) ပေါ်မှာ နှိပ်နိုင်တဲ့ element က 44×44px ထက် သေးတဲ့အခါပါ။ စာကြောင်းထဲက link တွေနဲ့ label ကြီးထဲက checkbox သေးသေးလေးကို ချန်ထားပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> နှိပ်နိုင်တဲ့ နေရာက အနည်းဆုံး 44×44px ဖြစ်တဲ့အထိ padding ထည့်ပါ (font ကြီးရုံတင် မဟုတ်ပါ)။</p>
+    </article>
+
+    <article class="check" id="check-overlap">
+      <h3><code>overlap</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> နှိပ်နိုင်တဲ့အရာ နှစ်ခု တစ်ခုပေါ်တစ်ခု ထပ်နေလို့ တစ်ခုကို နှိပ်ရင် နောက်တစ်ခုကို ထိနိုင်ပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> နှိပ်နိုင်တဲ့ element နှစ်ခု နှစ်ဖက်လုံးမှာ 8px ထက် ပိုထပ်ပြီး သေးတဲ့တစ်ခုရဲ့ အနည်းဆုံး 15% ကို ဖုံးနေတဲ့အခါပါ။ Parent က သူ့ child ကို ပါဝင်ထားတာက အဆင်ပြေပြီး <code>pointer-events: none</code> element တွေကို လျစ်လျူရှုပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> margin ဒါမှမဟုတ် gap နဲ့ ခွဲပါ။ ထပ်နေတာက design ဆိုရင် (avatar ပေါ်က badge၊ floating action button) config ထဲက <code>ignoreSelectors</code> မှာ ထည့်ပြီး အကြောင်းပြချက် ရေးပါ။</p>
+    </article>
+
+    <article class="check" id="check-broken-image">
+      <h3><code>broken-image</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> ပုံတစ်ပုံ load မဖြစ်ပါဘူး — user တွေက အကွက်လွတ် ဒါမှမဟုတ် ပျက်နေတဲ့ပုံ icon ကို မြင်ရပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> <code>&lt;img&gt;</code> တစ်ခု natural width 0 နဲ့ load ပြီးတဲ့အခါပါ — ဖိုင် 404 ဖြစ်တယ်၊ path မှားတယ်၊ ဒါမှမဟုတ် format ကို decode လုပ်မရတာပါ။ တွေ့ရှိချက်က ဖြေရှင်းထားတဲ့ <code>src</code>၊ render လုပ်ထားတဲ့ အရွယ်အစားနဲ့ alt စာတို့ကို ပြပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> <code>src</code> path ကို ပြင်ပါ ဒါမှမဟုတ် <code>img</code> ကို ဖယ်ပါ။ အကြီးအသေး စာလုံးနဲ့ ဖိုင် တကယ် deploy ဖြစ်ထားလား စစ်ပါ။ မှတ်ချက် — 404 ပုံကို browser ကလည်း log လုပ်တာမို့ နှစ်ကြိမ် ပေါ်ပါတယ် — ဒီမှာ တစ်ကြိမ်၊ <code>console-error</code> အဖြစ် တစ်ကြိမ်ပါ။ ဒါက တမင် လုပ်ထားတာပါ။</p>
+    </article>
+
+    <article class="check" id="check-stretched-image">
+      <h3><code>stretched-image</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> ပုံတစ်ပုံ သူ့ မူလပုံသဏ္ဌာန်ကနေ ပြားနေတယ် ဒါမှမဟုတ် ဆန့်နေပါတယ် — မျက်နှာတွေ ကျယ်နေတယ်၊ logo တွေ ရှည်နေပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> load ဖြစ်တဲ့ ပုံတစ်ပုံ မူလ aspect ratio ကနေ 8% ထက် ပိုဝေးအောင် render လုပ်ထားတဲ့အခါပါ။ SVG ပုံတွေကို ကျော်သွားပြီး <code>object-fit: cover</code>/<code>contain</code> (တမင် ဖြတ်တောက်ခြင်း) ကို လေးစားပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> <code>height: auto</code> (ဒါမှမဟုတ် <code>width: auto</code>) သတ်မှတ်ပါ၊ ဒါမှမဟုတ် အကွက်ပြည့်အောင် ဖြတ်တာက ရည်ရွယ်ချက်ဆိုရင် <code>object-fit: cover</code> သုံးပါ။</p>
+    </article>
+
+    <article class="check" id="check-tofu-glyph">
+      <h3><code>tofu-glyph</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> အက္ခရာတချို့ အကွက်လွတ် (□) အဖြစ် ပေါ်နေပါတယ်၊ စာမျက်နှာပေါ်က font တစ်ခုမှာမှ အဲဒီအက္ခရာတွေ မရှိလို့ပါ။ English တည်းနဲ့ စမ်းရင် ဒါကို ဘယ်တော့မှ မမြင်ရပါဘူး။ မြန်မာ၊ ထိုင်း၊ အာရဗီ စတဲ့ စနစ်တွေမှာ မကြာခဏ ဖြစ်ပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> မြန်မာ၊ ထိုင်း၊ ခမာ၊ လာအို၊ အာရဗီ၊ Devanagari၊ Bengali၊ Tamil၊ Sinhala၊ Ethiopic ထဲက အက္ခရာတစ်ခု fallback font တွေ အပါအဝင် element ရဲ့ font stack ထဲမှာ ပျောက်နေတဲ့ အက္ခရာအကွက်အဖြစ် render ဖြစ်တဲ့အခါပါ။ တွေ့ရှိချက်က ပျောက်နေတဲ့ အက္ခရာတွေကို code point (ဥပမာ <code>U+1000</code>)၊ အက္ခရာစနစ်၊ font stack တို့နဲ့အတူ စာရင်းပြုပါတယ်။ ဘယ်လို တိုင်းတာလဲ၊ သူ့ရဲ့ ရိုးသားတဲ့ ကန့်သတ်ချက်က ဘာလဲဆိုတာ <a href="complex-scripts.html#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a> မှာ ရှိပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> အဲဒီအက္ခရာစနစ်အတွက် တကယ့် webfont (ဥပမာ Noto Sans Myanmar ဒါမှမဟုတ် Padauk) ထည့်ပြီး load ဖြစ်အောင် သေချာလုပ်ပါ။ Device ရဲ့ system font တွေကို မအားကိုးပါနဲ့ — user device တွေမှာ မရှိနိုင်ပါဘူး။</p>
+    </article>
+
+    <article class="check" id="check-line-clipping">
+      <h3><code>line-clipping</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> မြန်မာနဲ့ ထိုင်းလို စနစ်တွေမှာ အမှတ်အသားတွေက အက္ခရာတွေရဲ့ အပေါ်အောက် ထပ်နေပါတယ်။ Line-height အလွန်ကျဉ်းရင် အဲဒီအမှတ်အသားတွေ ပြတ်သွားတယ် ဒါမှမဟုတ် အပေါ်စာကြောင်းနဲ့ တိုက်မိပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> ထပ်ဆင့်အမှတ်အသား စာရဲ့ တကယ့် မင်အမြင့်က line box ထက် ပိုမြင့်တဲ့အခါပါ — အနည်းဆုံး 3px နဲ့ 8% ထက် ပိုပါတယ်။ မြန်မာစာက <code>line-height: 1.0</code> မှာ အမှတ်အသားတွေအတွက်တင် font size ရဲ့ 1.35 ဆ လောက် လိုပါတယ်။ <code>line-height: normal</code> ကိုတော့ ယုံကြည်ပါတယ်၊ browser က font ကနေ ဆင်းသက်လာတာမို့ပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> ရှုပ်ထွေးသော အက္ခရာစနစ် စာအတွက် line-height မြှင့်ပါ — မြန်မာနဲ့ ထိုင်းအတွက် 1.6 ကနေ 1.8 က လုံခြုံတဲ့ အပိုင်းအခြားပါ — ပြီးတော့ စာ container မှာ <code>overflow: hidden</code> ကို ရှောင်ပါ။</p>
+    </article>
+
+    <article class="check" id="check-bidi-overflow">
+      <h3><code>bidi-overflow</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> ညာမှဘယ် စာ (Arabic, Hebrew) က သူ့ box ထက် ပိုကျယ်နေပါတယ်။ RTL layout မှာ လျှံထွက်မှုက <strong>ဘယ်ဘက်</strong>သို့ ဖိတ်ပါတယ် — LTR သက်သက် စမ်းသပ်မှုက ဘယ်တော့မှ မကြည့်တဲ့နေရာပါ။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> computed <code>direction: rtl</code> ရှိတဲ့ element ဒါမှမဟုတ် RTL အက္ခရာ စာပါတဲ့ element ရဲ့ အကြောင်းအရာက box ထက် ပိုကျယ်ပြီး တမင် scroll လုပ်နိုင်တာ ဒါမှမဟုတ် ellipsis လုပ်ထားတာ မဟုတ်တဲ့အခါပါ။ RTL button/card ကို generic <code>text-overflow</code> အဖြစ် ထပ်မပြဘဲ <code>bidi-overflow</code> အဖြစ် တစ်ကြိမ်သာ ပြပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> စာကို wrap ဖြစ်ခွင့်ပေးပါ (<code>white-space: normal; overflow-wrap: anywhere</code>)၊ box ကို <code>max-width: 100%</code> / <code>min-width: 0</code> ပေးပြီး left/right အစား logical CSS property များ (<code>margin-inline-start</code>, <code>text-align: start</code>) သုံးပါ။ Finding ရဲ့ <code>suggestedFix</code> မှာ ဒါပါပြီးသားပါ။ ဘာသာပြန် မရှိသေးခင် ပေါ်လာစေဖို့ <code>--stress-scripts</code> စမ်းပါ။</p>
+    </article>
+
+    <article class="check" id="check-console-error">
+      <h3><code>console-error</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> စာမျက်နှာရဲ့ JavaScript က load ဖြစ်စဉ်မှာ error တက်နေပါတယ်။ Layout က အဆင်ပြေပုံရပေမဲ့ user တွေက တစ်ဝက်ပျက်နေတဲ့ စာမျက်နှာကို မြင်ရနိုင်ပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> load ဖြစ်စဉ်မှာ console error ဒါမှမဟုတ် မဖမ်းထားတဲ့ exception ပေါ်တဲ့အခါပါ။ စာမျက်နှာကို အရင် တစ်ကြိမ် auto-scroll လုပ်တာမို့ lazy-load content က error တွေလည်း ပါပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> အခြေခံ error ကို ပြင်ပါ။ Console error တွေက <code>broken-image</code> အဖြစ် အစီရင်ခံပြီးသား 404 ပုံတွေပဲ ဆိုရင် ဒီစစ်ဆေးမှုကို <code>severityOverrides</code> ထဲမှာ <code>"off"</code> လုပ်တာက ကျိုးကြောင်းဆီလျော်တဲ့ ရှင်းလင်းတဲ့ ရွေးချယ်မှုပါ။</p>
+    </article>
+
+
+    <article class="check" id="check-focus-visible">
+      <h3><code>focus-visible</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> စာမျက်နှာထဲမှာ Tab နှိပ်ပြီး ရွေ့သွားတဲ့အခါ button နဲ့ link တချို့မှာ ကိုယ် ဘယ်ရောက်နေလဲ မသိနိုင်ပါ — focus ရတဲ့အခါ မြင်ရအောင် ဘာမှ မပြောင်းပါ။ Mouse နဲ့ဆို စာမျက်နှာက အဆင်ပြေထင်ရပေမဲ့ keyboard နဲ့ဆို သုံးမရပါ။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> ShotVerdict က တကယ့် Tab key နှိပ်ချက်တွေနဲ့ စာမျက်နှာထဲ tab နှိပ်သွားပါတယ် (ဒါကြောင့် <code>:focus-visible</code> က keyboard user အတွက် ဖြစ်တဲ့အတိုင်း ကိုက်ညီပါတယ်)၊ ပုံမှန် render တိုင်းမှာ focus လုပ်နိုင်တဲ့ element ပထမ ၅၀ အထိပါ။ Focus ရတဲ့အခါ computed <code>outline</code> နဲ့ <code>box-shadow</code> မြင်ရအောင် မပြောင်းတဲ့ element ကို focus ဖြစ်စဉ်/မဖြစ်စဉ် တန်ဖိုးတွေ တိုင်းတာပြီး ဖော်ပြပါတယ်။ ပုံမှန် အကြောင်းရင်းက အစားထိုးမပါတဲ့ <code>outline: none</code> ပါ။ Screen-reader-only skip link တွေ၊ disabled control တွေ၊ <code>aria-hidden</code> subtree တွေနဲ့ <code>ignoreSelectors</code> တွေကို ချန်ထားပါတယ်။ နောက်ခံအရောင် တစ်ခုတည်း ပြောင်းတာကိုလည်း ဆက်ပြီး ဖော်ပြပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> keyboard focus ကို မြင်ရတဲ့ outline ဒါမှမဟုတ် ring ပေးပါ၊ ဥပမာ <code>:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }</code>။ CI ကို gate လုပ်ဖို့ စစ်ဆေးမှုကို မြှင့်ပါ — <code>"severityOverrides": { "focus-visible": "error" }</code>။ ရိုးသားသော ကန့်သတ်ချက် — iframe ဒါမှမဟုတ် shadow DOM ထဲက element တွေနဲ့ interaction ပြီးမှ ပေါ်လာတဲ့ focus style တွေကို မဆုံးဖြတ်ပါ။</p>
+    </article>
+
+    <article class="check" id="check-reduced-motion">
+      <h3><code>reduced-motion</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> user တချို့က animation ကြောင့် မူးဝေတာ၊ ခေါင်းကိုက်တာ ဖြစ်တတ်လို့ system မှာ “reduce motion” သတ်မှတ်ထားပါတယ်။ သင့်စာမျက်နှာက အဲဒီဦးစားပေးကို မကာရံထားလို့ ဆက်ပြီး animate လုပ်နေပါတယ် — မရပ်တဲ့ spinner၊ မှိတ်တုတ်မှိတ်တုတ် banner၊ smooth scrolling စတာတွေပါ။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> <code>--reduced-motion</code> render တွေမှာသာ (config <code>"reducedMotion": true</code>, MCP <code>reducedMotion</code>, Action <code>reduced-motion: 'true'</code>) — viewport/theme တစ်ခုချင်းစီအတွက် အမည်တပ် render အပိုတစ်ခုမှာ <code>prefers-reduced-motion: reduce</code> ကို navigation မတိုင်ခင် အတုယူစမ်းပါတယ်။ ဒါကြောင့် CSS media query တွေရော load ဖြစ်စဉ် <code>matchMedia()</code> စစ်ဆေးမှုတွေပါ မြင်ရပါတယ်။ ဖမ်းတာတွေက — ဆက်ဖြစ်နေတဲ့ CSS animation နဲ့ Web Animation (<code>element.animate()</code>)၊ မြင်ရတဲ့ element တွေမှာ 50ms ထက် ကြာတဲ့ transition များ (hover/focus မှာ animate လုပ်ပါတယ်)၊ <code>scroll-behavior: smooth</code> ပါ။ 50ms နှင့် အောက် duration တွေကို ချက်ချင်းဖြစ်တယ်လို့ သတ်မှတ်လို့ အသုံးများတဲ့ <code>0.01ms</code> reset က အောင်ပါတယ်။ အတုယူစမ်းမှု မသက်ရောက်ရင် render က INCOMPLETE ဖြစ်ပြီး တိတ်တိတ် အောင်တာ မဟုတ်ပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> motion ကို <code>@media (prefers-reduced-motion: no-preference)</code> အောက်မှာသာ သတ်မှတ်ပါ (Tailwind ဆိုရင် <code>motion-safe:</code> variant များ)၊ ဒါမှမဟုတ် reduce reset ထည့်ပါ (<code>animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto</code>)။ JS animation မစခင် <code>matchMedia('(prefers-reduced-motion: reduce)')</code> ကို စစ်ပါ။ မြှင့်ဖို့ — <code>"severityOverrides": { "reduced-motion": "error" }</code>။ ရိုးသားတဲ့ ကန့်သတ်ချက် — <code>requestAnimationFrame</code>/canvas motion, SMIL, animated ပုံနဲ့ video ကို မဆုံးဖြတ်ပါ။ Fixture များ — <code>fixtures/broken-reduced-motion.html</code>, <code>fixtures/clean-reduced-motion.html</code>။</p>
+    </article>
+
+    <article class="check" id="check-unbroken-overflow">
+      <h3><code>unbroken-overflow</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> space မပါတဲ့ စာကြောင်းရှည် (URL, email လိပ်စာ, hash, space မခြားထားတဲ့ စာပိုဒ်) က space မှာ wrap မဖြစ်နိုင်လို့ ပုံမှန် wrap ဖြစ်တဲ့ စာတွေ ဆန့်နေရင်တောင် ပြတ်တာ ဒါမှမဟုတ် လျှံထွက်တာ ဖြစ်ပါတယ်။ Font size ပိုကြီးရင် ပိုဆိုးပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> element ရဲ့ ကိုယ်ပိုင်စာထဲမှာ space မပါတဲ့ အက္ခရာ ၂၄ လုံးနှင့်အထက် token ပါပြီး အကြောင်းအရာက box ထက် ပိုကျယ်ကာ element ကိုယ်တိုင် ဒါမှမဟုတ် အထက် element က <code>overflow: hidden/clip</code> နဲ့ ဖြတ်ထားတာ ဒါမှမဟုတ် viewport အစွန်းကို ကျော်လျှံထွက်နေတဲ့အခါပါ။ တမင် scroll လုပ်နိုင်တာ (<code>overflow: auto/scroll</code>)၊ ellipsis လုပ်ထားတာ၊ <code>overflow-wrap: anywhere</code> ထားတာတွေကို လေးစားပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်ရမလဲ —</strong> <code>overflow-wrap: anywhere</code> (suggestedFix) ထားပါ၊ ဒါမှမဟုတ် scroll/ellipsis ကို တမင် ခွင့်ပြုပါ။ Fixture များ — <code>fixtures/broken-unbroken.html</code>, <code>fixtures/clean-unbroken.html</code>။</p>
+    </article>
+
+    <article class="check" id="check-security-header">
+      <h3><code>security-header</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> server က စာမျက်နှာကို ဘယ်လို ကာကွယ်ရမလဲဆိုတာ browser ကို ပြောပြတဲ့ response header တွေ မပို့ထားပါ — ဒါကြောင့် ထိုးသွင်းထားတဲ့ script များ၊ MIME sniffing၊ referrer ယိုစိမ့်မှုနဲ့ clickjacking framing တို့မှာ browser က အတည်ပြု ကန့်သတ်ချက် မရှိပါ။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> main document မှာ <code>Content-Security-Policy</code> (report-only က မတွက်ပါ)၊ <code>X-Content-Type-Options: nosniff</code>၊ <code>Referrer-Policy</code>၊ framing ကာကွယ်မှု (<code>X-Frame-Options: DENY/SAMEORIGIN</code> လည်း မရှိ၊ CSP <code>frame-ancestors</code> လည်း မရှိ) ပျောက်နေတဲ့အခါ၊ ပြီးတော့ https မှာသာ max-age အပေါင်းပါတဲ့ <code>Strict-Transport-Security</code> (HSTS) ပျောက်နေတဲ့အခါပါ။ Header တစ်ခုအတွက် သတိပေးချက်တစ်ခု၊ route တစ်ခုအတွက် တစ်ကြိမ်သာ။ Header မပါတဲ့ local dev server က run ကို မ fail စေဖို့ ပုံမှန်အားဖြင့် warn ပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> header တွေကို server ဒါမှမဟုတ် framework ကနေ ပို့ပါ — ဥပမာ <code>Content-Security-Policy: default-src 'self'</code> (အရင် report-only နဲ့ စမ်းပါ)၊ <code>X-Content-Type-Options: nosniff</code>၊ <code>Referrer-Policy: strict-origin-when-cross-origin</code>၊ <code>X-Frame-Options: SAMEORIGIN</code>၊ https မှာ <code>Strict-Transport-Security: max-age=31536000; includeSubDomains</code> ပါ။ CI ကို header ပေါ် မူတည်ပြီး gate လုပ်ဖို့ စစ်ဆေးမှုကို မြှင့်ပါ — <code>"severityOverrides": { "security-header": "error" }</code>။ Header လုံးဝ သတ်မှတ်မရတဲ့ host တချို့ (GitHub Pages) ရှိပါတယ် — အဲဒီ သတိပေးချက်တွေကို သိသိနဲ့ baseline လုပ်ပါ။</p>
+    </article>
+
+    <article class="check" id="check-mixed-content">
+      <h3><code>mixed-content</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> စာမျက်နှာက https ဖြစ်ပေမဲ့ တစ်ခုခုကို plain http နဲ့ load လုပ်နေပါတယ် — အဲဒီ အစိတ်အပိုင်းကို network ပေါ်က မည်သူမဆို ဖတ်လို့ရ၊ ပြောင်းလို့ရပြီး browser တွေက ပိတ်တယ် ဒါမှမဟုတ် auto-upgrade လုပ်ပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> https စာမျက်နှာက http subresource ကို ရည်ညွှန်းတဲ့အခါပါ — <code>img</code> (<code>srcset</code> အပါအဝင်)၊ <code>script</code>၊ stylesheet/icon/preload <code>link</code>၊ ဒါမှမဟုတ် <code>iframe</code> ပါ။ Protocol-relative <code>//</code> URL တွေက https ကို ဆက်ခံလို့ အောင်ပြီး၊ <code>rel=canonical</code> http URL တွေက metadata ဖြစ်လို့ mixed content မဟုတ်ပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> subresource ကို https နဲ့ (ဒါမှမဟုတ် same-origin) serve လုပ်ပြီး ရည်ညွှန်းချက်ကို update လုပ်ပါ။</p>
+    </article>
+
+    <article class="check" id="check-insecure-form">
+      <h3><code>insecure-form</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> form တစ်ခုက user ရိုက်ထည့်ထားတာ — သူ့ password ဖြစ်နိုင်တယ် — ကို မလုံခြုံတဲ့ နေရာကို ပို့နေပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> form က https စာမျက်နှာကနေ http နဲ့ ပို့တဲ့အခါ (submit button ရဲ့ <code>formaction</code> အပါအဝင်)၊ password field ကို https မဟုတ်တဲ့ action ကို ပို့တဲ့အခါ၊ ဒါမှမဟုတ် password ကို <code>method=get</code> နဲ့ ပို့ပြီး URL၊ browser history နဲ့ server log တွေထဲ ရောက်သွားတဲ့အခါပါ။ Local http dev server ပေါ်က password form လည်း error ဖြစ်ပါတယ် — markup အတူတူပဲ production ကို ရောက်သွားတာမို့ပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> https URL ကို <code>method="post"</code> နဲ့ ပို့ပါ။ Password ကို GET form ထဲ ဘယ်တော့မှ မထည့်ပါနဲ့။</p>
+    </article>
+
+    <article class="check" id="check-unsafe-target-blank">
+      <h3><code>unsafe-target-blank</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> link တစ်ခုက သင့်စာမျက်နှာဆီ ပြန်ဆက်သွယ်မှုကို မဖြတ်ဘဲ tab အသစ် ဖွင့်ပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> <code>rel</code> မှာ <code>noopener</code> လည်း မရှိ၊ <code>noreferrer</code> လည်း မရှိတဲ့ <code>&lt;a target="_blank"&gt;</code> ပါ (noreferrer က noopener ကို ဆိုလိုတာမို့ တစ်ခုခု ရှိရင် အောင်ပါတယ်)။ Browser အဟောင်းတွေနဲ့ embedded webview တွေမှာ ဖွင့်လိုက်တဲ့ စာမျက်နှာက <code>window.opener</code> မှတစ်ဆင့် ပြန်ရောက်လာနိုင်ပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> target="_blank" link တွေမှာ <code>rel="noopener noreferrer"</code> ထည့်ပါ။</p>
+    </article>
+
+    <article class="check" id="check-inline-script">
+      <h3><code>inline-script</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> JavaScript ကို HTML ထဲမှာပဲ ရေးထားလို့ ပိုအားနည်းတဲ့ Content-Security-Policy ကို အတင်းသုံးရပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> element တစ်ခုမှာ inline <code>on*</code> event handler (<code>onclick=…</code>) ဒါမှမဟုတ် <code>href</code>/<code>src</code>/<code>action</code>/<code>formaction</code> ထဲမှာ <code>javascript:</code> URL ပါတဲ့အခါပါ။ နှစ်ခုလုံးက CSP ထဲမှာ <code>'unsafe-inline'</code> လိုအပ်ပြီး XSS အတွက် အဖြစ်များတဲ့ ဝင်ပေါက်ပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> handler တွေကို <code>addEventListener</code> နဲ့ script ဖိုင်ထဲ ရွှေ့ပါ၊ javascript: URL အစား တကယ့် URL (ဒါမှမဟုတ် <code>&lt;button&gt;</code>) သုံးပါ။ ပြီးရင် CSP က 'unsafe-inline' ကို ဖြုတ်နိုင်ပါပြီ။</p>
+    </article>
+
+    <article class="check" id="check-insecure-cookie">
+      <h3><code>insecure-cookie</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> https နဲ့ set ထားတဲ့ cookie မှာ သူ့ကို https-only ထားဖို့၊ page script က ဖတ်မရအောင် လုပ်ဖို့၊ cross-site request တွေကနေ ဖယ်ထားဖို့ flag တွေ ပျောက်နေပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> https document ပေါ်က <code>Set-Cookie</code> မှာ <code>Secure</code>၊ <code>HttpOnly</code> နှင့်/သို့မဟုတ် <code>SameSite</code> ပျောက်နေတဲ့အခါပါ — cookie တစ်ခုအတွက် သတိပေးချက်တစ်ခု၊ ပျောက်နေတဲ့ flag တွေကို အမည်တပ် ဖော်ပြပါတယ်။ Cookie တန်ဖိုးကို အစီရင်ခံစာထဲ ဘယ်တော့မှ မဖတ်ပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> cookie တွေကို <code>Secure; HttpOnly; SameSite=Lax</code> နဲ့ set ပါ (sensitive session cookie အတွက် <code>SameSite=Strict</code>)။ Script က ဖတ်ရမယ့် ဒါမှမဟုတ် cross-site ပို့ရမယ့် cookie ကို အကြောင်းပြချက် ဖော်ပြပြီး baseline လုပ်နိုင်ပါတယ်။</p>
+    </article>
+
+    <article class="check" id="check-permissions-policy">
+      <h3><code>permissions-policy</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> camera, microphone, location, payment, USB လို အားကောင်းတဲ့ browser feature တွေကို ကာရံမထားဘူး၊ ဒါမှမဟုတ် embedded third-party frame တွေ အပါအဝင် origin တိုင်းကို ခွင့်ပြုထားပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> main document က <code>Permissions-Policy</code> header မပို့တဲ့အခါ၊ ဒါမှမဟုတ် <code>camera</code>/<code>microphone</code>/<code>geolocation</code>/<code>payment</code>/<code>usb</code> ကို <code>*</code> ခွင့်ပြုထားတဲ့အခါပါ။ ကျယ်ပြန့်တဲ့ ခွင့်ပြုချက်က <code>relaxed</code> profile မှာတောင် warn အဖြစ်ပဲ ကျန်ပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> ဥပမာ <code>Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()</code> ပို့ပါ။ Feature တစ်ခုကို လိုအပ်တဲ့ origin တွေအတွက်သာ ခွင့်ပြုပါ။</p>
+    </article>
+
+    <article class="check" id="check-coop">
+      <h3><code>coop</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> သင့်စာမျက်နှာကို ဖွင့်တဲ့ cross-origin စာမျက်နှာက window reference ကို ဆက်ကိုင်ထားပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> <code>Cross-Origin-Opener-Policy</code> header မရှိတဲ့အခါ၊ ဒါမှမဟုတ် <code>unsafe-none</code> ဖြစ်တဲ့အခါပါ (<code>owasp-baseline</code> ကလွဲလို့ <code>same-origin-allow-popups</code> က အောင်ပါတယ်)။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> <code>Cross-Origin-Opener-Policy: same-origin</code> ပို့ပါ။</p>
+    </article>
+
+    <article class="check" id="check-corp">
+      <h3><code>corp</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> တခြား origin တွေက ဒီ response ကို subresource အဖြစ် embed လုပ်နိုင်ပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> <code>Cross-Origin-Resource-Policy</code> header မရှိတဲ့အခါ၊ ဒါမှမဟုတ် <code>cross-origin</code> ဖြစ်တဲ့အခါပါ (<code>same-origin</code>/<code>same-site</code> က အောင်ပါတယ်)။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> <code>Cross-Origin-Resource-Policy: same-origin</code> ပို့ပါ (sibling subdomain တွေအတွက် <code>same-site</code>)။</p>
+    </article>
+
+    <article class="check" id="check-sri">
+      <h3><code>sri</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> တခြား origin (CDN) က script ဒါမှမဟုတ် stylesheet က စစ်ဆေးမှုမရှိဘဲ load ဖြစ်နေပါတယ် — အဲဒီဖိုင် ထိခိုက်ခံရရင် ဒါမှမဟုတ် ပြောင်းသွားရင် သင့်စာမျက်နှာထဲမှာ ဒီအတိုင်း run ပါမယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> ပြင်ပ <code>&lt;script src&gt;</code> ဒါမှမဟုတ် stylesheet <code>&lt;link&gt;</code> မှာ မှန်ကန်တဲ့ <code>integrity="sha256/384/512-…"</code> hash မပါတဲ့အခါပါ။ Same-origin ဖိုင်တွေကို မဖမ်းပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> <code>integrity</code> + <code>crossorigin="anonymous"</code> ထည့်ပါ၊ ဒါမှမဟုတ် ဖိုင်ကို ကိုယ်တိုင် host လုပ်ပါ။</p>
+    </article>
+
+    <article class="check" id="check-cache-control">
+      <h3><code>cache-control</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> private စာမျက်နှာ (account, admin, checkout) ကို browser ဒါမှမဟုတ် shared cache ထဲမှာ သိမ်းထားနိုင်ပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> route က config <code>security.sensitiveRoutes</code> နဲ့ ကိုက်ညီပြီး (substring၊ ဒါမှမဟုတ် <code>*</code> ပါတဲ့ glob — <code>"/account"</code>, <code>"/admin/*"</code>, <code>"*checkout*"</code>) response က <code>Cache-Control: no-store</code> မပို့တဲ့အခါပါ။ ကိုယ်တိုင် ဖွင့်မှသာ — pattern မရှိရင် စစ်ဆေးမှု မရှိပါ။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> sensitive route တွေမှာ <code>Cache-Control: no-store</code> ပို့ပါ။</p>
+    </article>
+
+    <article class="check" id="security-profiles">
+      <h3>Security profile များ၊ <code>--security-only</code>၊ ignore၊ network policy၊ init</h3>
+      <p><strong>Profile များ</strong> (<code>--security-profile</code>, config <code>security.profile</code>) — <code>relaxed</code> = header တွေ info + HSTS ပိတ် (local dev အတွက်)၊ <code>balanced</code> = ပုံမှန်၊ <code>strict</code> = header/cookie/SRI/cache error (CI gate အတွက်)၊ <code>owasp-baseline</code> = strict + အားနည်းတဲ့ တန်ဖိုးစည်းမျဉ်းများ (CSP <code>'unsafe-inline'</code>/<code>'unsafe-eval'</code>၊ တစ်နှစ်အောက် HSTS ဒါမှမဟုတ် <code>includeSubDomains</code> မပါခြင်း၊ အားနည်းတဲ့ Referrer-Policy၊ COOP allow-popups၊ <code>SameSite=None</code>)။ <code>severityOverrides</code> က profile ထက် အရင်အကျုံးဝင်ပါတယ်။ တွေ့ရှိချက်တွေမှာ <code>confidence</code> နဲ့ <code>source</code> ကို evidence၊ report နဲ့ SARIF မှာ ဖော်ပြပါတယ်။</p>
+      <p><strong><code>--security-only</code></strong> က passive လုံခြုံရေး စစ်ဆေးမှု ၁၁ မျိုးကိုသာ route တစ်ခုအတွက် render တစ်ခုနဲ့ run ပါတယ်။ Web run တိုင်းမှာ လုံခြုံရေး အကျဉ်းချုပ်နဲ့ <strong>ပြင်ပ resource စာရင်း</strong> (cross-origin subresource များ၊ origin များ၊ SRI ပါ/မပါ) ကို terminal၊ report နဲ့ <code>evidence.json</code> မှာ ပြပါတယ်။</p>
+      <p><strong>Network inventory အကျဉ်းချုပ် (v1.5.0) —</strong> web run တိုင်းမှာ route တစ်ခုချင်းစီ ပထမဆုံး အောင်မြင်တဲ့ ပုံမှန် render အတွင်း (navigation, load, auto-scroll, စစ်ဆေးမှုများ — scenario/stress/expansion render တွေကို ထပ်မရေတွက်ပါ) တကယ် fetch လုပ်ခဲ့တာတွေကိုပါ မှတ်တမ်းတင်ပါတယ် — <strong>resource အမျိုးအစားအလိုက်</strong> (document/script/stylesheet/image/font/xhr/fetch…) နဲ့ <strong>domain အလိုက်</strong> request အရေအတွက်၊ <strong>first-party နှင့် third-party</strong> ခွဲခြားမှု (third-party domain များအပါအဝင်)၊ response status အတန်းများ၊ မအောင်မြင်သော request များနှင့် browser က အစီရင်ခံတဲ့ response byte များပါ — terminal၊ <code>report.html</code> ဇယားများ၊ <code>evidence.json</code> (<code>networkInventory</code> + <code>summary.network</code>)၊ MCP check ရလဒ်နှင့် Action job summary (<code>network-requests</code> / <code>third-party-requests</code> output များ) မှာ ပြပါတယ်။ စုပေါင်းအရေအတွက်သာဖြစ်ပြီး request URL တစ်ခုချင်းစီကို မသိမ်းပါ (query string တွေမှာ token ပါနိုင်ပါတယ်)၊ မအောင်မြင်တဲ့ request တွေက origin + path ကိုသာ ပြပါတယ်။ Inventory တစ်ခုသာဖြစ်ပြီး performance budget မဟုတ်ပါ — အတိုင်းအတာ သတ်မှတ်ချက် မရှိ၊ တွေ့ရှိချက် မရှိပါ။</p>
+      <p><strong>တွေ့ရှိချက်တစ်ခုချင်း ignore —</strong> config <code>ignore: [{ "check": "sri", "selector": "#cdn-script", "reason": "…" }]</code> က လက်ခံထားတဲ့ တွေ့ရှိချက်တစ်ခုကို ဖျောက်ပေးပါတယ်။ <code>reason</code> က မဖြစ်မနေ လိုအပ်ပါတယ် — မပါရင် config error (exit 2) ဖြစ်ပြီး၊ ignore လုပ်ထားတဲ့ အရေအတွက်ကို အစီရင်ခံပါတယ်၊ တိတ်တဆိတ် မပျောက်ပါ။</p>
+      <p><strong>Network policy (SSRF guard) —</strong> <code>--network-policy allow-private</code> က ပုံမှန်ပါ (local dev အတွက် localhost/private target တွေ ခွင့်ပြုပါတယ်)။ <code>public-only</code> က localhost/private/link-local target တွေကို browser မစခင် ငြင်းပယ်ပြီး (exit 2) အဲဒီလို subresource fetch တွေကိုလည်း ပိတ်ပါတယ်။ Cloud metadata <code>169.254.169.254</code> နဲ့ <code>metadata.google.internal</code> ကို config <code>network.allowedHosts</code> မှာ စာရင်းမသွင်းထားရင် အမြဲပိတ်ပါတယ် (<code>blockedHosts</code> က အမြဲအနိုင်ရပြီး၊ exact host ဒါမှမဟုတ် <code>*.suffix</code> သုံးနိုင်ပါတယ်)။ ရိုးသားတဲ့ ကန့်သတ်ချက် — host စစ်ဆေးမှုက စာသားအရသာ ဖြစ်ပြီး <strong>DNS rebinding</strong> (public hostname က private IP ကို resolve ဖြစ်ခြင်း) ကို မဖမ်းနိုင်ပါ။ မယုံကြည်ရတဲ့ target တွေကို network sandbox ထဲမှာ စစ်ပါ။</p>
+      <p><strong><code>shotverdict init [url] [--force]</code></strong> က <code>shotverdict.config.json</code> (<code>$schema</code> ပါ)၊ <code>.github/workflows/shotverdict.yml</code> နဲ့ <code>.gitignore</code> entry ကို ဖန်တီးပေးပါတယ်။ ရှိပြီးသား ဖိုင်တွေကို <code>--force</code> မပါရင် မပြောင်းပါ။ Config JSON schema က <code>shotverdict.config.schema.json</code> အဖြစ် ပါလာပါတယ်။</p>
+    </article>
+
+    <article class="check" id="check-missing-label">
+      <h3><code>missing-label</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> နှိပ်နိုင်တဲ့ Flutter element တစ်ခုမှာ အမည် မရှိပါ။ Screen reader က အမည်မရှိတဲ့ button လို့ ကြေညာတာမို့ မျက်မမြင် user တွေက သူ ဘာလုပ်တယ်ဆိုတာ မသိနိုင်ပါ။ (Flutter mode သက်သက်ပါ — <a href="flutter.html#flutter">Flutter</a> ကို ကြည့်ပါ။)</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> tap/long-press action, <code>isButton</code> ဒါမှမဟုတ် <code>isLink</code> flag ပါတဲ့ semantics node မှာ label, text, hint, tooltip တစ်ခုမှ မရှိတဲ့အခါပါ။ Disabled element တွေလည်း label လိုပါတယ်၊ hidden node တွေကို လျစ်လျူရှုပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> <code>Semantics(label: "...", button: true)</code> နဲ့ ပတ်ပါ ဒါမှမဟုတ် <code>IconButton</code> ကို <code>tooltip</code> ပေးပါ။</p>
+    </article>
+
+    <article class="check" id="check-blank-image">
+      <h3><code>blank-image</code> <span class="sev sev-error">error</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> Flutter golden screenshot က အရောင်အပြည့်တစ်ခုတည်းပါ — မျက်နှာပြင်က ဘာမှ render မလုပ်ခဲ့တာ၊ ဒါမှမဟုတ် ပထမ frame မတိုင်ခင် capture လုပ်ခဲ့တာပါ။ (Flutter mode သက်သက်ပါ။)</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> အရောင်တစ်ခုက pixel တွေရဲ့ အနည်းဆုံး 99.95% ကို ဖုံးတဲ့အခါ (blank, error) ဒါမှမဟုတ် အနည်းဆုံး 99.5% ဖုံးတဲ့အခါ (near-blank, warn — splash ဒါမှမဟုတ် loading မျက်နှာပြင်က တကယ်ကို အဲလိုထင်ရနိုင်တာမို့ ရည်ရွယ်ထားတာလား စစ်ပါ) ပါ။ အပြည့်အဝ ဖောက်ထွင်းမြင်ရတဲ့ golden ကိုလည်း blank လို့ သတ်မှတ်ပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်မလဲ —</strong> widget က တကယ် build ဖြစ်လား စစ်ပါ (test log ထဲက exception တွေလား?)၊ capture မလုပ်ခင် pump/settle လုပ်ပါ၊ golden က အလွတ် placeholder မဟုတ်ကြောင်း သေချာလုပ်ပါ။ ရည်ရွယ်ထားတဲ့ အလွတ်အခြေအနေတွေကို baseline ထဲမှာ မှတ်တမ်းတင်နိုင်ပါတယ်။</p>
+    </article>
+  </section>
+
+<nav class="pager" aria-label="Pager"><a class="pager-prev" href="getting-started.html">← စတင်အသုံးပြုနည်း</a><a class="pager-next" href="usage.html">အသုံးပြုနည်း နှင့် Configuration →</a></nav>
+  </main>
+</div>
+<footer>
+<div class="footer-inner">
+    <p><strong>ShotVerdict v3.0.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <nav class="footer-links" aria-label="အောက်ခြေ">
+      <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+      <a href="index.html">ထိပ်ဆုံးသို့ ပြန်သွားရန်</a>
+    </nav>
+  </div>
+</footer>
+<script src="../app.js"></script>
+</body>
+</html>

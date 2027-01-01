@@ -102,9 +102,9 @@ test('CLI routes/init/doctor django+rails',async()=>{
 });
 test('version 1.9.0 surfaces still documented (current version in v20 tests)',()=>{
  const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
- assert.equal(pkg.version,'2.9.0');
+ assert.equal(pkg.version,'3.0.0');
  const lock=JSON.parse(fs.readFileSync(path.join(root,'package-lock.json'),'utf8'));
- assert.equal(lock.version,'2.9.0'); assert.equal(lock.packages[''].version,'2.9.0');
- for(const f of ['README.md','docs/index.html','skills/shotverdict/SKILL.md','examples/django/README.md','examples/rails/README.md'])
-   assert.ok(fs.readFileSync(path.join(root,f),'utf8').includes('1.9.0'),f);
+ assert.equal(lock.version,'3.0.0'); assert.equal(lock.packages[''].version,'3.0.0');
+ for(const f of ['README.md','docs/checks.html','skills/shotverdict/SKILL.md','examples/django/README.md','examples/rails/README.md'])
+   assert.ok((f==='docs/checks.html'?fs.readdirSync(path.join(root, 'docs'), { recursive: true }).filter((f) => String(f).endsWith('.html')).map((f) => fs.readFileSync(path.join(root, 'docs', f), 'utf8')).join('\n'):fs.readFileSync(path.join(root,f),'utf8')).includes('1.9.0'),f);
 });

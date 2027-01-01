@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI, baseline, SARIF & frameworks — ShotVerdict</title>
+<meta name="description" content="ShotVerdict checks your web app on phone and desktop, in light and dark mode, and reports layout bugs with screenshots and fix hints. One command. No cloud, no API key.">
+<link rel="alternate" hreflang="en" href="ci.html">
+<link rel="alternate" hreflang="my" href="mm/ci.html">
+
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a6b4a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="ShotVerdict home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ShotVerdict
+    </a>
+    <span class="ver">v3.0.0</span>
+    <nav class="top-links" aria-label="External">
+      <a href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+    </nav>
+    <div class="lang-toggle" role="group" aria-label="Language / ဘာသာစကား">
+      <a class="lang-btn" href="ci.html" hreflang="en" aria-current="true">EN</a>
+      <a class="lang-btn" href="mm/ci.html" hreflang="my" lang="my">မြန်မာ</a>
+    </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Documentation">
+    <a href="index.html">Home</a>
+    <a href="getting-started.html">Getting started</a>
+    <a href="checks.html">The 28 checks</a>
+    <a href="usage.html">Usage & configuration</a>
+    <a href="complex-scripts.html">Complex scripts</a>
+    <a href="flutter.html">Engines, Storybook & Flutter</a>
+    <a href="ci.html" aria-current="page">CI, baseline, SARIF & frameworks</a>
+    <a href="integrations.html">MCP, plugins & agent workflow</a>
+    <a href="community.html">Showcase, community & FAQ</a>
+    <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+    <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>Documentation</h2>
+    <nav aria-label="Documentation">
+      <a href="index.html">Home</a>
+      <a href="getting-started.html">Getting started</a>
+      <a href="checks.html">The 28 checks</a>
+      <a href="usage.html">Usage & configuration</a>
+      <a href="complex-scripts.html">Complex scripts</a>
+      <a href="flutter.html">Engines, Storybook & Flutter</a>
+      <a href="ci.html" aria-current="page" class="active">CI, baseline, SARIF & frameworks</a>
+      <a href="integrations.html">MCP, plugins & agent workflow</a>
+      <a href="community.html">Showcase, community & FAQ</a>
+    </nav>
+  </aside>
+  <main id="main">
+<section id="baseline">
+    <h2>Baseline mode</h2>
+    <p><strong>The idea:</strong> your app already has layout bugs you cannot fix today. You still want CI to catch <em>new</em> ones. Baseline mode records today's findings once; after that, only new findings fail the run.</p>
+    <ol class="steps">
+      <li>
+        <h3>Record today's findings</h3>
+        <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json</code></pre>
+        <p>This writes the baseline file and exits 0. Commit the file to your repo.</p>
+      </li>
+      <li>
+        <h3>Gate on new findings only</h3>
+        <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --baseline shotverdict-baseline.json</code></pre>
+        <p>Known findings are still reported (tagged <code>(baselined)</code>), but only findings <em>not</em> in the baseline decide pass/fail. Baseline entries that no longer occur are reported as stale, so you can refresh the file after fixing things.</p>
+      </li>
+    </ol>
+    <p><strong>How matching works:</strong> a finding's fingerprint is check + route path + viewport + theme + expansion percent + font scale + selector — deliberately <em>not</em> the measured values. So a known overflow growing from 172px to 201px stays baselined, while a new element breaking fails. The origin is ignored, so a baseline written against <code>localhost:3000</code> matches CI on another port. Matching is count-aware: baseline has 2 of a fingerprint, run produces 3, the third is new.</p>
+    <div class="callout callout-warning">
+      <p class="callout-label">Warning</p>
+      <p>A baseline is an adoption ramp, not a hiding place: a baselined finding is still a real bug on a real phone. Shrink the file over time. And because fingerprints are identity, not severity, a baselined bug that gets worse still passes, while renaming an id/class makes a known bug look new. Review baseline diffs like code.</p>
+    </div>
+
+    <h3>Baseline in CI (example)</h3>
+    <p>The full loop, end to end — record the baseline once on your machine, commit it, then let CI fail only on new findings:</p>
+    <pre data-lang="bash"><code># 1. Locally, against your running app: record today's findings.
+#    Review the file before committing it — it is a list of known
+#    defects you are accepting for now, not a rubber stamp.
+shotverdict check http://localhost:3000 --write-baseline shotverdict-baseline.json
+git add shotverdict-baseline.json
+git commit -m "chore: record ShotVerdict baseline"</code></pre>
+    <pre data-lang="yaml"><code># 2. In CI (.github/workflows/visual-qa.yml): the committed baseline
+#    is checked out with the repo, and only NEW findings fail the job.
+name: Visual QA
+on: [pull_request]
+
+jobs:
+  shotverdict:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # Start your app however you normally do, e.g.:
+      - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
+      - uses: hidecard/shotverdict@v3.0.0
+        with:
+          url: http://localhost:3000
+          baseline: shotverdict-baseline.json  # only new findings fail
+          expand: '40'        # optional: also check +40% text length
+          font-scale: '130'   # optional: also check 130% root font size
+          fail-on: error      # error (default) | warn | never</code></pre>
+    <p>A pull request that introduces a <strong>new</strong> finding fails the job; the job summary and the <code>shotverdict-report</code> artifact name it, while baselined findings are listed tagged <code>(baselined)</code> and do not fail. A pull request that <strong>fixes</strong> a baselined finding passes and the entry is reported stale — refresh the file (re-run <code>--write-baseline</code> and commit the smaller file) so it keeps shrinking. Matching uses the route <strong>path</strong>, not the origin, so a baseline recorded against <code>localhost:3000</code> matches CI on another port. Keep the same <code>--expand</code> / <code>--font-scale</code> / viewport / theme settings in CI as when you recorded it, or those renders' findings will (correctly) look new. Never add your own new breakage to the baseline to make a job pass.</p>
+  </section>
+<section id="sarif">
+    <h2>SARIF output</h2>
+    <p><strong>The idea:</strong> send ShotVerdict findings to GitHub code scanning, so they appear in the Security tab next to your other scanning results.</p>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
+    <p>This writes <strong>SARIF 2.1.0</strong>: one rule per check type, one result per finding, with viewport/theme/selector/measured values in <code>properties</code> and a stable fingerprint for deduplication. Baselined findings are included as suppressed, not dropped. In GitHub Actions, upload it like this:</p>
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v3.0.0
+        with:
+          url: http://localhost:3000
+          sarif: shotverdict.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: shotverdict.sarif
+          category: shotverdict</code></pre>
+    <div class="callout callout-warning">
+      <p class="callout-label">Warning — honest limit</p>
+      <p>SARIF locations identify the checked <strong>route</strong> (for example <code>pricing</code>), not a source file — ShotVerdict measures a rendered page and does not know which source line made an element. Alerts appear in the Security tab, but PR diff annotations may not attach to a file.</p>
+    </div>
+  </section>
+<section id="github-action">
+    <h2>GitHub Action</h2>
+    <p><strong>The idea:</strong> every pull request must pass visual QA before it merges. Start your app however you normally do, then add the action:</p>
+    <pre data-lang="yaml"><code>name: Visual QA
+on: [pull_request]
+
+jobs:
+  shotverdict:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # Start your app however you normally do, e.g.:
+      - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
+      - uses: hidecard/shotverdict@v3.0.0
+        with:
+          url: http://localhost:3000
+          expand: '40'        # optional: also check +40% text length
+          # font-scale: '130' # optional: also check 130% root font size
+          fail-on: error      # error (default) | warn | never
+          # baseline: shotverdict-baseline.json   # optional: only new findings fail
+          # sarif: shotverdict.sarif              # optional: SARIF for code scanning
+          # proxy: http://proxy:3128              # optional: browser proxy (secret if it has credentials)
+          # browser: firefox                      # optional: chromium (default) | firefox | webkit
+          # storybook: http://localhost:6006      # optional: check stories instead of url
+          # max-stories: '20'                     # optional: Storybook story cap (default 50)
+          # flutter-dir: shotverdict-goldens      # optional: Flutter goldens instead of url (no browser)
+          # stress-scripts: 'true'                # optional: Arabic-RTL + Devanagari renders (scenarios from config)
+          # reduced-motion: 'true'                # optional: flag motion still running under prefers-reduced-motion</code></pre>
+    <p>The action installs ShotVerdict and the chosen Playwright engine, runs the check, writes job-summary tables (result counts, findings by check, top findings, a security summary with third-party risk score and factors, and a network inventory table), and uploads <code>report.html</code> + <code>evidence.json</code> + annotated crops as the <code>shotverdict-report</code> artifact — even when the check fails. Then the job fails with the check's exit code.</p>
+    <h3>Inputs</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Input</th><th>Default</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>url</code></td><td>—</td><td>URL to check. Optional when a config file provides <code>baseUrl</code>/<code>routes</code>.</td></tr>
+        <tr><td><code>config</code></td><td>—</td><td>Path to <code>shotverdict.config.json</code></td></tr>
+        <tr><td><code>expand</code></td><td>—</td><td>Also render with text lengthened by this percent (e.g. <code>40</code>)</td></tr>
+        <tr><td><code>font-scale</code></td><td>—</td><td>Also render with the root font-size scaled to this percent (100–300, e.g. <code>130</code> or sweep <code>130,150,200</code>)</td></tr>
+        <tr><td><code>fail-on</code></td><td><code>error</code></td><td>Fail the job at or above this severity: <code>error</code>, <code>warn</code>, <code>never</code></td></tr>
+        <tr><td><code>baseline</code></td><td>—</td><td>Baseline file path; only new findings fail</td></tr>
+        <tr><td><code>sarif</code></td><td>—</td><td>Also write SARIF results to this path</td></tr>
+        <tr><td><code>proxy</code></td><td>—</td><td>Browser proxy URL, e.g. <code>http://proxy:3128</code>. Flag &gt; config &gt; <code>HTTPS_PROXY</code> &gt; <code>HTTP_PROXY</code>; localhost bypasses it</td></tr>
+        <tr><td><code>browser</code></td><td><code>chromium</code></td><td>Engine to render with: <code>chromium</code>, <code>firefox</code> or <code>webkit</code> (the action installs it)</td></tr>
+        <tr><td><code>storybook</code></td><td>—</td><td>Storybook base URL; stories are checked instead of <code>url</code></td></tr>
+        <tr><td><code>max-stories</code></td><td>—</td><td>Cap stories checked in Storybook mode (default 50)</td></tr>
+        <tr><td><code>flutter-dir</code></td><td>—</td><td>Directory of Flutter golden PNGs (+ semantics) to check instead of <code>url</code>; no browser is installed</td></tr>
+        <tr><td><code>stress-scripts</code></td><td>—</td><td><code>'true'</code> adds Arabic-RTL + Devanagari renders (scenarios come from config)</td></tr>
+        <tr><td><code>reduced-motion</code></td><td>—</td><td><code>'true'</code> adds prefers-reduced-motion renders (motion still running is flagged)</td></tr>
+        <tr><td><code>workers</code> / <code>render-workers</code></td><td>—</td><td>Route / within-route render parallelism (1–16)</td></tr>
+        <tr><td><code>reuse-contexts</code> / <code>cache</code></td><td>—</td><td><code>'true'</code> pools browser contexts / enables the static-asset cache</td></tr>
+        <tr><td><code>timing-budget</code></td><td>—</td><td>Whole-run budget in ms; exceeding it fails the job</td></tr>
+        <tr><td><code>report-dir</code></td><td><code>shotverdict-report</code></td><td>Where report files are written</td></tr>
+        <tr><td><code>node-version</code></td><td><code>22</code></td><td>Node.js version used to run ShotVerdict</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Outputs</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Output</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>report-dir</code></td><td>Directory containing <code>report.html</code> and <code>evidence.json</code></td></tr>
+        <tr><td><code>errors</code></td><td>Error-severity findings (only new ones when <code>baseline</code> is set)</td></tr>
+        <tr><td><code>warnings</code></td><td>Warning-severity findings (only new ones when <code>baseline</code> is set)</td></tr>
+        <tr><td><code>third-party-risk</code></td><td>Third-party risk score 0–100 (documented formula; triage signal, not a security rating)</td></tr>
+        <tr><td><code>network-requests</code></td><td>Total requests in the network inventory (first normal render per route)</td></tr>
+        <tr><td><code>third-party-requests</code></td><td>Third-party (cross-origin) requests in the network inventory</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+<section id="framework">
+    <h2>Framework adapters, evidence contract &amp; timing</h2>
+    <p>A <strong>framework adapter</strong> detects your project, knows its start command as a <em>plan</em>, and discovers routes safely from source:</p>
+    <pre data-lang="bash"><code>shotverdict routes --framework laravel     # list discovered routes (read-only)
+shotverdict check --framework laravel      # check safe routes; app must be running
+shotverdict check --framework laravel --start   # confirm: start, wait, check, stop
+shotverdict init --framework laravel       # config seeded with safe routes
+shotverdict doctor --framework laravel     # detection, PHP, routes, plan</code></pre>
+    <ul>
+      <li><strong>Laravel:</strong> detected from <code>artisan</code> + <code>composer.json</code> requiring <code>laravel/framework</code>. Routes are parsed from <code>routes/web.php</code> source only — no PHP is executed. <code>Route::get</code>/<code>Route::view</code> routes are safe unless they have required <code>{parameters}</code>, <code>auth</code> middleware, or a destructive segment (<code>logout</code>, <code>delete</code>, …); skipped routes are listed with reasons and never auto-checked. Plan: <code>php artisan serve --host=127.0.0.1 --port=8000</code>.</li>
+      <li><strong>Next.js (v1.8.0):</strong> <code>--framework nextjs</code> (alias <code>next</code>) detects the <code>next</code> dependency + <code>next.config.*</code> / <code>app</code>|<code>pages</code> directory (incl. <code>src/</code> variants) and discovers page routes from the file system — app-router <code>page.*</code> (route groups stripped) and pages-router files. Dynamic <code>[param]</code>, API, private <code>_folder</code>, parallel <code>@slot</code> and destructive-segment routes are skipped with reasons. Plan: the <code>dev</code> (else <code>start</code>) script, port from <code>-p</code> or 3000. Rewrites, middleware auth and i18n prefixes are not applied — verify with <code>shotverdict routes --framework nextjs</code>.</li>
+      <li><strong>Django + Rails (v1.9.0):</strong> <code>--framework django</code> detects <code>manage.py</code>/Django dependency/settings.py and discovers safe GET routes from <code>urls.py</code> source only (<code>include()</code> followed, ROOT_URLCONF honoured; converter params, <code>admin/</code>, login decorators, non-literal <code>re_path</code> skipped with reasons), plan <code>python manage.py runserver 127.0.0.1:8000</code>. <code>--framework rails</code> detects Gemfile <code>rails</code>/<code>config/application.rb</code> and discovers from <code>config/routes.rb</code> source only (<code>root</code>/<code>get</code>/<code>resources</code> index+new, namespace prefixes; <code>:id</code>, authenticate/constraints, destructive skipped), plan <code>bin/rails server -b 127.0.0.1 -p 3000</code>. No Python/Ruby executed; confirm-before-start; examples in <code>examples/django/</code> + <code>examples/rails/</code>. VS Code <strong>0.1.2</strong> adds Problems-panel diagnostics deduped across renders (INCOMPLETE = error).</li>
+      <li><strong>SvelteKit + Nuxt + Astro (v2.3.0):</strong> <code>--framework sveltekit</code> (alias <code>svelte</code>) detects <code>@sveltejs/kit</code>/<code>svelte.config.*</code> and discovers from <code>src/routes/**/+page.{svelte,md,svx}</code>, plan dev script port 5173. <code>--framework nuxt</code> detects <code>nuxt</code>/<code>nuxt.config.*</code>, discovers from <code>pages/*.vue</code> (Nuxt 4: <code>app/pages/</code>), port 3000. <code>--framework astro</code> detects <code>astro</code>/<code>astro.config.*</code>, discovers from <code>src/pages/*.{astro,md,mdx,html}</code>, port 4321. Route groups stripped, <code>[[optional]]</code> checks the bare path; dynamic <code>[param]</code>/destructive skipped with reasons, endpoints and <code>_</code>-private files never listed. Middleware/hooks auth, redirects and i18n/base config are not applied — verify with <code>shotverdict routes</code>. Examples in <code>examples/sveltekit/</code>, <code>examples/nuxt/</code>, <code>examples/astro/</code>.</li>
+      <li><strong>Remix + SolidStart + Qwik City (v2.4.0):</strong> <code>--framework remix</code> (အတိုကောက် <code>react-router</code>) က <code>@remix-run/dev</code>/<code>@react-router/dev</code> ကနေ သိရှိပြီး <code>app/routes/</code> flat file များကနေ route ရှာပေးပါတယ်၊ plan က dev script port 5173 ဖြစ်ပါတယ်။ <code>--framework solidstart</code> (အတိုကောက် <code>solid</code>) က <code>@solidjs/start</code> ကနေ သိရှိပြီး <code>src/routes/*.tsx</code> ကနေ ရှာပေးပါတယ်၊ port 3000 ဖြစ်ပါတယ်။ <code>--framework qwik</code> (အတိုကောက် <code>qwik-city</code>) က <code>@builder.io/qwik-city</code> ကနေ သိရှိပြီး <code>src/routes/**/index.tsx</code> ကနေ ရှာပေးပါတယ်၊ port 5173 ဖြစ်ပါတယ်။ Optional segment များက bare path ကို စစ်ပြီး dynamic/destructive များကို အကြောင်းပြချက်နှင့်တကွ ကျော်ကာ API/resource/layout ဖိုင်များကို ဘယ်တော့မှ မပြပါ။ Loader/middleware auth၊ redirect နှင့် code ဖြင့် သတ်မှတ်သော route များကို မသုံးပါ — <code>shotverdict routes</code> ဖြင့် စစ်ဆေးပါ။</li>
+      <li><strong>Remix + SolidStart + Qwik City (v2.4.0):</strong> <code>--framework remix</code> (alias <code>react-router</code>) detects <code>@remix-run/dev</code>/<code>@react-router/dev</code> and discovers from <code>app/routes/</code> flat files, plan dev script port 5173. <code>--framework solidstart</code> (alias <code>solid</code>) detects <code>@solidjs/start</code>, discovers from <code>src/routes/*.tsx</code>, port 3000. <code>--framework qwik</code> (alias <code>qwik-city</code>) detects <code>@builder.io/qwik-city</code>, discovers from <code>src/routes/**/index.tsx</code>, port 5173. Optional segments check the bare path; dynamic/destructive skipped with reasons, API/resource/layout files never listed. Loader/middleware auth, redirects and code-defined routes are not applied — verify with <code>shotverdict routes</code>. Examples in <code>examples/remix/</code>, <code>examples/solidstart/</code>, <code>examples/qwik/</code>.</li>
+      <li><strong>Angular + Ember + Phoenix (v2.6.0):</strong> <code>--framework angular</code> detects <code>@angular/core</code> and parses the Routes array in <code>app.routes.ts</code>/<code>app-routing.module.ts</code> (children nested, <code>loadChildren</code> followed when it resolves; <code>:param</code>/<code>**</code>/redirect/<code>canActivate</code>-guarded skipped with reasons), plan dev script port 4200. <code>--framework ember</code> detects <code>ember-source</code>, discovers from <code>app/router.ts|js</code> <code>this.route()</code> nesting (custom <code>path:</code> honoured; dynamic/wildcard/engine mounts skipped), port 4200. <code>--framework phoenix</code> (alias <code>liveview</code>) detects <code>:phoenix</code> in <code>mix.exs</code>, discovers from <code>lib/*_web/router.ex</code> source only (scope prefixes, <code>pipe_through</code>/<code>live_session</code> auth; <code>get</code>/<code>live</code>/<code>resources</code> index+new; <code>:id</code>/authenticated/forward/LiveDashboard skipped), plan <code>mix phx.server</code> port 4000. No framework code executed — verify with <code>shotverdict routes</code>. Examples in <code>examples/angular/</code>, <code>examples/ember/</code>, <code>examples/phoenix/</code>.</li>
+      <li><strong>Generic:</strong> package.json <code>dev</code>/<code>start</code>/<code>preview</code> script plan (<code>npm run …</code>), routes from config.</li>
+      <li><strong>Confirm-before-start:</strong> a plan is never auto-run. Without <code>--start</code>, a non-answering local app fails with the plan printed (exit 2, nothing checked — not clean). With <code>--start</code>, ShotVerdict starts it, waits, checks, then stops it. Config equivalents: <code>"framework"</code>, <code>"start": {"command": "…", "waitUrl": "…"}</code>, <code>"wait": {"url": "…"}</code>.</li>
+      <li><strong>Authenticated checks:</strong> <code>"auth": {"storageState": "shotverdict-auth.json"}</code> or <code>--storage-state</code> loads a Playwright storageState into every context. Contents never enter evidence (only <code>auth: {storageState: true}</code>); treat the file as a secret.</li>
+      <li><strong>Workers:</strong> <code>--workers &lt;n&gt;</code> (1–16) checks routes concurrently; output order is unchanged.</li>
+    </ul>
+    <h3>Changed-only mode (v1.8.0)</h3>
+    <pre data-lang="bash"><code>shotverdict check --framework nextjs --changed-only
+shotverdict check --changed-only --changed-base origin/main   # CI PR diff (fetch the ref first)
+shotverdict check http://localhost:3000 --changed-files app/pricing/page.tsx</code></pre>
+    <p>Check only the routes your change can affect. Changed files come from git (working tree + staged + untracked, plus <code>base...HEAD</code> with <code>--changed-base</code>) or an explicit <code>--changed-files</code> list. Next.js page files map to their route; shared components/styles/config, Laravel routes/views, dynamic-segment pages and anything unrecognised widen to <strong>all</strong> routes — never a silent skip. Docs/test/CI-only changes check nothing and exit 0 with that stated (not an app pass); no git repo and no file list is an error (exit 2). Config: <code>"changedOnly": true | {"base": "origin/main"}</code>. Evidence/report carry the selection with per-file reasons. GitHub Action inputs: <code>changed-only</code>, <code>changed-base</code> (use <code>actions/checkout</code> with <code>fetch-depth: 0</code>).</p>
+    <p><strong>Monorepos (v2.9.0):</strong> package prefixes (<code>apps/&lt;name&gt;/</code>, <code>packages/&lt;name&gt;/</code>, <code>services/&lt;name&gt;/</code>, <code>sites/&lt;name&gt;/</code>, <code>projects/&lt;name&gt;/</code>) are stripped before mapping, so <code>apps/web/app/pricing/page.tsx</code> maps to <code>/pricing</code>, <code>apps/web/docs/guide.md</code> checks nothing, and a shared <code>packages/ui/src/...</code> change widens to all routes. Route names are per-app, so run <strong>one job/config per app</strong> (each with its own <code>baseUrl</code> and routes) rather than merging apps into one run — copy <code>examples/github-action/monorepo-changed-only.yml</code>. A change in another app still maps by its own page files, so add path-based job conditions if an app's job should only run when its own (or a shared package's) files change; when in doubt the widening rules check more, never less.</p>
+    <h3>Performance (v2.0.0)</h3>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --render-workers 4 --cache
+shotverdict check http://localhost:3000 --workers 2 --render-workers 2 --reuse-contexts
+shotverdict check http://localhost:3000 --timing-budget 60000</code></pre>
+    <ul>
+      <li><strong>Parallel renders:</strong> <code>--render-workers &lt;n&gt;</code> (config <code>"renderWorkers"</code>, 1–16, default 1) renders one route's viewport × theme × pass matrix concurrently, on top of <code>--workers</code> route parallelism. Peak concurrent pages is workers × render-workers — mind your dev server and CI CPU. Output order, finding ids and once-per-route security/network capture are identical at any count: every normal render collects a candidate and the first successful one in render order is kept. Plugins may run concurrently.</li>
+      <li><strong>Context reuse:</strong> <code>--reuse-contexts</code> (config <code>"reuseContexts"</code>) pools browser contexts keyed by viewport/theme/reduced-motion. Cookies reset to the storageState (or cleared) and permissions cleared between renders; localStorage, IndexedDB, service workers and the HTTP cache persist — weaker isolation, so opt-in. <code>timing.contexts</code> reports created/reused.</li>
+      <li><strong>Asset cache:</strong> <code>--cache</code> (config <code>"cache"</code>) serves GET script/stylesheet/font/image responses from memory on later renders (5 MB per entry, 64 MB total; parallel renders share one in-flight fetch). Documents are never cached; Cookie/Authorization/Range requests and Set-Cookie / <code>no-store</code> / <code>private</code> / <code>no-cache</code> responses are never cached. <code>timing.cache</code> reports hits/misses.</li>
+      <li><strong>Timing budget:</strong> <code>--timing-budget &lt;ms&gt;</code> (config <code>"timingBudgetMs"</code>) gates whole-run wall-clock: exceeding it exits 1 (MCP verdict <code>fail</code>, Vite build fails) even when checks pass or <code>--fail-on never</code> is set; INCOMPLETE/load failures still exit 2. <code>timing.budget</code> records limit, total and overage.</li>
+    </ul>
+    <h3>Evidence contract, redaction, timing</h3>
+    <p><code>evidence.json</code> carries <strong><code>schemaVersion: "1.0"</code></strong>, described by <code>shotverdict.evidence.schema.json</code> (shipped in the npm package). Within 1.x fields are only added; consumers check <code>schemaVersion</code> and ignore unknown fields. <code>validateEvidence()</code> checks a document against the contract. SARIF diagnostics (v1.8.0): rules carry helpUri + markdown help and GitHub <code>security-severity</code>/<code>precision</code>; results carry ruleIndex, rank and markdown messages; INCOMPLETE renders become invocation notifications with <code>executionSuccessful: false</code> so code scanning shows “not checked”, never a silent clean run. <code>validateSarif()</code> checks the emitted shape.</p>
+    <p><strong>Secret redaction:</strong> terminal, report, evidence, SARIF, baseline and MCP results replace URL userinfo and sensitive query parameters (<code>token</code>, <code>api_key</code>, <code>secret</code>, <code>password</code>, <code>signature</code>, <code>session</code>…) with <code>***</code>. Secrets in URL <em>path</em> segments cannot be recognised generically — do not put secrets in paths.</p>
+    <p><strong>Timing summary:</strong> total wall-clock, per-render average/slowest, per-route totals, worker/render-worker counts, context created/reused stats, asset-cache hits/misses and the timing-budget verdict in terminal, report and evidence (<code>timing</code>); each render carries <code>durationMs</code>.</p>
+  </section>
+
+<nav class="pager" aria-label="Pager"><a class="pager-prev" href="flutter.html">← Engines, Storybook & Flutter</a><a class="pager-next" href="integrations.html">MCP, plugins & agent workflow →</a></nav>
+  </main>
+</div>
+<footer>
+<div class="footer-inner">
+    <p><strong>ShotVerdict v3.0.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+      <a href="index.html">Back to top</a>
+    </nav>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
