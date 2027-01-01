@@ -157,6 +157,8 @@ export function runInit(
   };
 
   writeFile(CONFIG_FILE, initConfig(url, { framework: options.framework, routes }));
+  // Report the path with forward slashes on every OS (Windows CI:
+  // path.join would report backslashes).
   writeFile('.github/workflows/shotverdict.yml', initWorkflow(url));
 
   // .gitignore: append the report dir once; never rewrite the file.

@@ -28,6 +28,9 @@ import type { ShotVerdictPlugin } from './plugin';
 export { parsePlugins };
 export type { ShotVerdictPlugin };
 import { DEFAULT_THEMES, DEFAULT_VIEWPORTS } from './types';
+import { FONT_SCALE_SWEEP, parseFontScales } from './font-scale';
+
+export { FONT_SCALE_SWEEP, parseFontScales };
 
 export interface ResolvedOptions {
   targets: string[];
@@ -37,8 +40,10 @@ export interface ResolvedOptions {
   severityOverrides: NonNullable<ShotVerdictConfig['severityOverrides']>;
   /** 0 = no expansion renders. */
   expandPercent: number;
-  /** 100 = no font-scale renders; >100 adds scaled-root-font renders. */
+  /** Largest extra font scale, or 100 = none. Kept for compatibility. */
   fontScale: number;
+  /** Extra font scales to render, ascending, >100 only (v2.5.0 sweep). */
+  fontScales: number[];
   failOn: 'error' | 'warn' | 'never';
   outputDir: string;
   /** Baseline file to compare against; only new findings fail. */
@@ -583,6 +588,31 @@ export function parseChangedOnly(
   );
 }
 
+/**
+ * Font scales for the run (v2.5.0): CLI --font-scale (one percent or
+ * a comma sweep) / --font-scale-sweep wins over config "fontScale"
+ * (number or array) / "fontScaleSweep". Returns both the list and
+ * the legacy single `fontScale` (largest scale, or 100).
+ */
+export function resolveFontScales(
+  cliOverrides: { fontScale?: unknown; fontScales?: unknown },
+  config: { fontScale?: unknown; fontScaleSweep?: boolean }
+): { fontScale: number; fontScales: number[] } {
+  let scales: number[];
+  if (cliOverrides.fontScales !== undefined) {
+    scales = parseFontScales(cliOverrides.fontScales, '--font-scale');
+  } else if (cliOverrides.fontScale !== undefined) {
+    scales = parseFontScales(cliOverrides.fontScale, '--font-scale');
+  } else if (config.fontScale !== undefined) {
+    scales = parseFontScales(config.fontScale, '"fontScale" in config');
+  } else if (config.fontScaleSweep) {
+    scales = [...FONT_SCALE_SWEEP];
+  } else {
+    scales = [];
+  }
+  return { fontScales: scales, fontScale: scales.length ? scales[scales.length - 1] : 100 };
+}
+
 export function resolveOptions(
   cliUrl: string | undefined,
   config: ShotVerdictConfig,
@@ -632,12 +662,7 @@ export function resolveOptions(
         : config.expandPercent !== undefined
           ? parseExpandPercent(config.expandPercent, '"expandPercent" in config')
           : 0,
-    fontScale:
-      cliOverrides.fontScale !== undefined
-        ? parseFontScale(cliOverrides.fontScale, '--font-scale')
-        : config.fontScale !== undefined
-          ? parseFontScale(config.fontScale, '"fontScale" in config')
-          : 100,
+    ...resolveFontScales(cliOverrides, config),
     failOn:
       cliOverrides.failOn !== undefined
         ? parseFailOn(cliOverrides.failOn, '--fail-on')

@@ -25,6 +25,19 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v2.5.0:** **font-scale sweep + 100%-vs-200% compare +
+long-unbroken-string check** (from community feedback): `--font-scale
+130,150,200` (repeatable; config `"fontScale": [130, 150, 200]`, MCP
+array, Action comma list) or the `--font-scale-sweep` shortcut
+(config `"fontScaleSweep": true`) renders every route at each size,
+and the terminal, HTML report, `evidence.json`
+(`fontScaleCompare`) and MCP result compare the same screen at 100%
+vs 200%, listing findings that are **new at 200%**. New
+`unbroken-overflow` check (warn): a long token with no spaces — URL,
+email, unspaced phrase — clipped by or spilling out of its container
+(scrollable/ellipsized/`overflow-wrap: anywhere` respected).
+28 built-in checks. See [CHANGELOG.md](CHANGELOG.md).
+
 **New in v2.4.0:** **Remix + SolidStart + Qwik adapters**
 (`--framework remix`, alias `react-router`: `@remix-run/dev` /
 `@react-router/dev` detection, safe routes from `app/routes/`
@@ -306,6 +319,7 @@ sensitive routes, SARIF), a copy-ready GitHub Actions workflow
 | `console-error` | Console errors and uncaught exceptions during load | warn |
 | `focus-visible` | Focusable element with no visible outline/box-shadow change when tabbed to (first 50 focusable elements, real Tab presses) | warn |
 | `reduced-motion` | Animation, transition or smooth scrolling still runs under `prefers-reduced-motion: reduce` (`--reduced-motion` renders only) | warn |
+| `unbroken-overflow` | Long unbroken string (URL, email, unspaced phrase) clipped by or spilling out of its container (scrollable/ellipsized respected) | warn |
 | `security-header` | Main document missing CSP / `nosniff` / Referrer-Policy / framing protection (HSTS on https), or sending a value that does not protect | warn |
 | `mixed-content` | HTTPS page loading an http subresource (`img`, `script`, stylesheet/icon `link`, `iframe`) | error |
 | `insecure-form` | Form posting over http from https, password sent to a non-https action, or password submitted with `method=get` | error |
@@ -320,7 +334,7 @@ sensitive routes, SARIF), a copy-ready GitHub Actions workflow
 | `missing-label` | Flutter: tappable semantics node with no label/text/hint/tooltip | error |
 | `blank-image` | Flutter: golden is blank (error) or near-blank (warn) | error/warn |
 
-27 checks in total. The first 13 run on every web render (`focus-visible`
+28 checks in total. The first 14 run on every web render (`focus-visible`
 tabs on the normal render only — the indicator does not depend on text
 length or root font size, so the `--expand`/`--font-scale`/scenario/
 script-stress renders do not duplicate it); `reduced-motion` runs only
@@ -626,7 +640,35 @@ are tagged `font scale 130%` in the terminal and HTML report and carry
 baseline fingerprint includes the font scale, so a font-scale finding is
 never confused with the same finding at normal size. Combined with
 `--expand 40`, both stresses render as well as each alone (normal,
-expanded, font-scaled, expanded+font-scaled).
+expanded, font-scaled, expanded+font-scaled at the largest scale).
+
+**Sweep (v2.5.0):** checking one size can miss the size where the
+layout actually breaks, so `--font-scale` also takes a comma list —
+`--font-scale 130,150,200`, repeatable — config `"fontScale":
+[130, 150, 200]`, an MCP array, or a comma list in the Action
+`font-scale` input. `--font-scale-sweep` (config
+`"fontScaleSweep": true`, MCP `fontScaleSweep`) is the 130/150/200
+shortcut. Each scale is its own labelled render, and the run ends
+with a **100%-vs-200% comparison** (200% when rendered, else the
+largest scale): per route/viewport/theme, how many layout findings
+at each size and which are **new at 200%** — in the terminal
+summary, a `Font scale: 100% vs 200%` section in `report.html`,
+`fontScaleCompare` in `evidence.json`, and the MCP result.
+Once-per-route checks (security, console, focus) are excluded from
+both sides so the comparison is about layout, not about which
+render they ran on.
+
+**Long unbroken strings (v2.5.0):** the `unbroken-overflow` check
+(warn, every web render) flags a token of 24+ characters with no
+spaces — a URL, an email address, a hash, an unspaced phrase —
+whose content is wider than its box and is clipped by it (or an
+ancestor) or spills past the viewport edge. Wrapped text fitting
+proves nothing about these: they cannot break at a space.
+Deliberately scrollable (`overflow: auto/scroll`), ellipsized, and
+`overflow-wrap: anywhere` elements are respected. Fix with
+`overflow-wrap: anywhere` (the suggestedFix) or deliberate
+scroll/ellipsis. Fixtures: `fixtures/broken-unbroken.html`,
+`fixtures/clean-unbroken.html`.
 
 Honest limit: this scales the root font-size only. Text sized in `px`
 does not grow — which is also true for a real user font-size setting in
@@ -1359,7 +1401,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.4.0
+      - uses: hidecard/shotverdict@v2.5.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1400,7 +1442,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v2.4.0
+      - uses: hidecard/shotverdict@v2.5.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1429,7 +1471,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.4.0
+      - uses: hidecard/shotverdict@v2.5.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length

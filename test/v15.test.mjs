@@ -356,7 +356,7 @@ test('CLI --reduced-motion: labelled evidence, network inventory, warn gate', as
   assert.match(stdout, /Network inventory/);
   assert.match(stdout, /\[warn\] reduced-motion .*reduced motion\)/);
   const evidence = JSON.parse(fs.readFileSync(path.join(dir, 'evidence.json'), 'utf8'));
-  assert.equal(evidence.version, '2.4.0');
+  assert.equal(evidence.version, '2.5.0');
   assert.ok(evidence.renders.some((r) => r.reducedMotion === true));
   assert.ok(evidence.findings.some((f) => f.check === 'reduced-motion' && f.reducedMotion));
   assert.ok(evidence.networkInventory.length === 1);
@@ -368,7 +368,7 @@ test('CLI --reduced-motion: labelled evidence, network inventory, warn gate', as
   );
   const { stdout: help } = await execFileAsync(process.execPath, [cli, 'check', '--help'], { timeout: 300000 });
   assert.match(help, /--reduced-motion/);
-  assert.match(help, /Checks \(27\)/);
+  assert.match(help, /Checks \(28\)/);
   assert.match(help, /network inventory/);
 });
 
@@ -400,7 +400,7 @@ test('init scaffolds reducedMotion; action.yml input, outputs and network summar
   const config = JSON.parse(initConfig('http://localhost:3000'));
   assert.equal(config.reducedMotion, false);
   assert.match(initWorkflow('http://localhost:3000'), /# reduced-motion: 'true'/);
-  assert.match(initWorkflow('http://localhost:3000'), /hidecard\/shotverdict@v2\.4\.0/);
+  assert.match(initWorkflow('http://localhost:3000'), /hidecard\/shotverdict@v2\.5\.0/);
   const action = fs.readFileSync(path.join(root, 'action.yml'), 'utf8');
   assert.match(action, /^ {2}reduced-motion:$/m);
   assert.match(action, /--reduced-motion/);
@@ -427,7 +427,7 @@ test('examples/nextjs: runnable config, workflow and README', () => {
   assert.ok(config.ignoreSelectors.includes('nextjs-portal'));
   assert.ok(config.security.sensitiveRoutes.includes('/account'));
   const workflow = fs.readFileSync(path.join(dir, 'github-workflow.yml'), 'utf8');
-  assert.match(workflow, /uses: hidecard\/shotverdict@v2\.4\.0/);
+  assert.match(workflow, /uses: hidecard\/shotverdict@v2\.5\.0/);
   assert.match(workflow, /npm run build/);
   assert.match(workflow, /npm run start/);
   assert.match(workflow, /curl -sf http:\/\/localhost:3000\//, 'waits for Next.js');
@@ -453,11 +453,11 @@ test('examples/nextjs: runnable config, workflow and README', () => {
 test('v1.5.0 documented: README, docs EN+MM, skill, changelog, 27 checks', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(pkg.version, '2.4.0');
-  assert.equal(lock.version, '2.4.0');
-  assert.equal(lock.packages[''].version, '2.4.0');
+  assert.equal(pkg.version, '2.5.0');
+  assert.equal(lock.version, '2.5.0');
+  assert.equal(lock.packages[''].version, '2.5.0');
   const { stdout } = await execFileAsync(process.execPath, [cli, '--version'], { timeout: 300000 });
-  assert.equal(stdout.trim(), 'shotverdict 2.4.0');
+  assert.equal(stdout.trim(), 'shotverdict 2.5.0');
   const surfaces = {
     readme: fs.readFileSync(path.join(root, 'README.md'), 'utf8'),
     docs: fs.readFileSync(path.join(root, 'docs', 'index.html'), 'utf8'),
@@ -471,14 +471,14 @@ test('v1.5.0 documented: README, docs EN+MM, skill, changelog, 27 checks', async
     assert.match(text, /network inventory/i, `${name} mentions network inventory`);
     assert.ok(text.includes('examples/nextjs'), `${name} mentions the Next.js example`);
   }
-  assert.match(surfaces.readme, /27 checks in total/);
+  assert.match(surfaces.readme, /28 checks in total/);
   assert.match(surfaces.readme, /New in v1\.5\.0/);
-  assert.match(surfaces.docs, /The 27 checks/);
-  assert.match(surfaces.docs, /စစ်ဆေးမှု ၂၇ မျိုး/, 'docs MM check count is 27');
+  assert.match(surfaces.docs, /The 28 checks/);
+  assert.match(surfaces.docs, /စစ်ဆေးမှု ၂၈ မျိုး/, 'docs MM check count is 28');
   assert.match(surfaces.docs, /v1\.5\.0 အသစ်များ/, 'docs MM has the v1.5.0 notes');
   assert.match(surfaces.docs, /id="check-reduced-motion"/);
   assert.match(surfaces.docs, /id="mm-check-reduced-motion"/);
-  assert.match(surfaces.skill, /27 checks in total/);
+  assert.match(surfaces.skill, /28 checks in total/);
   assert.match(surfaces.changelog, /## v1\.5\.0/);
   assert.match(surfaces.changelog, /issue #10/);
   assert.match(surfaces.changelog, /issue #11/);

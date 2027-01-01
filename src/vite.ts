@@ -81,7 +81,9 @@ export interface ShotVerdictViteOptions {
   ignoreSelectors?: string[];
   severityOverrides?: Partial<Record<CheckId, Severity | 'off'>>;
   expandPercent?: number;
-  fontScale?: number;
+  fontScale?: number | number[];
+  /** Font-scale sweep shortcut: 130/150/200% renders (v2.5.0). */
+  fontScaleSweep?: boolean;
   browser?: BrowserEngine;
   securityProfile?: SecurityProfile;
   securityOnly?: boolean;
@@ -253,6 +255,7 @@ export function shotverdict(options: ShotVerdictViteOptions = {}): ShotVerdictVi
           severityOverrides: options.severityOverrides,
           expandPercent: options.expandPercent,
           fontScale: options.fontScale,
+          fontScaleSweep: options.fontScaleSweep,
           browser: options.browser,
           securityProfile: options.securityProfile,
           securityOnly: options.securityOnly,

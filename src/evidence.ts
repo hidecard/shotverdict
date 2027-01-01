@@ -46,6 +46,7 @@ export function buildEvidence(
     ...(result.changedOnly ? { changedOnly: result.changedOnly } : {}),
     ...(result.authStorageState ? { auth: { storageState: true } } : {}),
     ...(result.timing ? { timing: result.timing } : {}),
+    ...(result.fontScaleCompare ? { fontScaleCompare: result.fontScaleCompare } : {}),
     ...(result.securityProfile ? { securityProfile: result.securityProfile } : {}),
     ...(result.securityOnly !== undefined ? { securityOnly: result.securityOnly } : {}),
     ...(result.networkPolicy ? { networkPolicy: result.networkPolicy } : {}),

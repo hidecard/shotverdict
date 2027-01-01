@@ -429,11 +429,11 @@ test('v1.5.0 documented: README agent workflow, docs EN+MM, skill hard rule, cha
     assert.ok(text.includes('stress-scripts') || text.includes('stressScripts'), `${name} mentions stress scripts`);
     assert.ok(text.includes('scenarios'), `${name} mentions scenarios`);
   }
-  assert.match(readme, /27 checks in total/);
+  assert.match(readme, /28 checks in total/);
   assert.match(readme, /Agent workflow/);
   assert.match(readme, /error count (must be )?0/);
-  assert.match(docs, /The 27 checks/);
-  assert.match(skill, /27 checks in total/);
+  assert.match(docs, /The 28 checks/);
+  assert.match(skill, /28 checks in total/);
   assert.match(skill, /hard gate/i);
   assert.match(skill, /Report the counts/);
   // Myanmar docs carry the agent workflow too (not EN-only).

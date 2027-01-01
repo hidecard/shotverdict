@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean fixture: long unbroken strings handled deliberately</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; background: #ffffff; color: #111827; line-height: 1.6; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 48px; }
+  .card { width: 260px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
+  .wrap-anywhere { overflow-wrap: anywhere; margin: 0; }
+  .scrollable { overflow-x: auto; white-space: nowrap; margin: 0; }
+  .ellipsized { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f172a; color: #f1f5f9; }
+    .card { border-color: #334155; }
+  }
+</style></head>
+<body>
+<main>
+  <h1>Unbroken strings, handled</h1>
+  <p>Each long string below is handled deliberately: one wraps anywhere, one scrolls, one ellipsizes. None should be flagged.</p>
+  <div class="card"><p class="wrap-anywhere">https://example.com/some/very/long/path/that/keeps/going/without/any/spaces/at/all</p></div>
+  <div class="card"><p class="scrollable">supportteamforthisverylongproductname@examplecompanydomain.com</p></div>
+  <div class="card"><p class="ellipsized">a-very-long-unbroken-identifier-string-that-is-ellipsized-on-purpose-1234567890</p></div>
+</main>
+</body>
+</html>

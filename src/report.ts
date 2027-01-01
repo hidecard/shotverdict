@@ -43,7 +43,8 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
   const lines: string[] = [];
   const { summary } = result;
   const expansion = result.renders.find((r) => r.expansionPercent)?.expansionPercent;
-  const fontScale = result.renders.find((r) => r.fontScale)?.fontScale;
+  const fontScales = [...new Set(result.renders.map((r) => r.fontScale).filter(Boolean))].sort((a, b) => Number(a) - Number(b));
+  const fontScale = fontScales.length ? fontScales.join('/') : undefined;
   const scenarioNames = [...new Set(result.renders.map((r) => r.scenario).filter(Boolean))];
   const stressKinds = [...new Set(result.renders.map((r) => r.stressScript).filter(Boolean))];
   const reducedMotionRenders = result.renders.some((r) => r.reducedMotion);
@@ -85,6 +86,12 @@ export function terminalSummary(result: RunResult, reportDir?: string, options: 
           : '') +
         (result.framework.startedByShotVerdict ? '; app started by ShotVerdict (--start)' : '') +
         '.'
+    );
+  }
+  if (result.fontScaleCompare) {
+    const c = result.fontScaleCompare;
+    lines.push(
+      `  Font-scale compare: 100% vs ${c.scaledScale}% — ${c.newAtScaledTotal} finding(s) new at ${c.scaledScale}% across ${c.entries.length} route/viewport/theme screen(s) (sweep: ${c.scales.map((s) => s + '%').join(', ')}).`
     );
   }
   if (result.changedOnly) {
@@ -430,6 +437,22 @@ export function htmlReport(rawResult: RunResult): string {
           ? `<h3>Failed requests</h3><table><tr><td><strong>Method</strong></td><td><strong>URL (origin + path)</strong></td><td><strong>Type</strong></td><td><strong>Party</strong></td><td><strong>Failure</strong></td><td><strong>Route</strong></td></tr>${failedRows}</table>`
           : '<p class="clean">No failed requests.</p>') +
         `</section>`
+    );
+  }
+  if (result.fontScaleCompare) {
+    const c = result.fontScaleCompare;
+    const rows = c.entries
+      .map(
+        (e) =>
+          `<tr><td>${escapeHtml(e.routeName || e.route)}</td><td>${escapeHtml(e.viewport.name)} ${e.viewport.width}x${e.viewport.height}, ${escapeHtml(e.theme)}</td><td>${e.baseFindings}</td><td>${e.scaledFindings}</td><td>${e.newAtScaled.length ? e.newAtScaled.map((f) => `${escapeHtml(f.check)} (${escapeHtml(f.selector)})`).join('<br>') : '—'}</td></tr>`
+      )
+      .join('');
+    sections.push(
+      `<section><h2>Font scale: 100% vs ${c.scaledScale}%</h2>` +
+        `<p>Same screen at normal text size and at ${c.scaledScale}% root font size (sweep rendered: ${c.scales.map((s) => s + '%').join(', ')}). ` +
+        `${c.newAtScaledTotal} finding(s) are new at ${c.scaledScale}% — those are the line-height/layout regressions a raised browser font size causes. ` +
+        `Once-per-route checks (security, console, focus) are excluded from both sides.</p>` +
+        `<table><tr><td><strong>Route</strong></td><td><strong>Screen</strong></td><td><strong>100%</strong></td><td><strong>${c.scaledScale}%</strong></td><td><strong>New at ${c.scaledScale}%</strong></td></tr>${rows}</table></section>`
     );
   }
   if (result.timing) {

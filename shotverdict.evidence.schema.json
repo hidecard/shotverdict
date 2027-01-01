@@ -255,6 +255,33 @@
       ],
       "description": "Wall-clock timing summary (v1.7.0; renderWorkers/reuseContexts/contexts/cache/budget added v2.0.0)."
     },
+    "fontScaleCompare": {
+      "type": "object",
+      "description": "100%-vs-scaled font-size comparison (v2.5.0), present when font-scale renders ran. Additive within schemaVersion 1.0.",
+      "properties": {
+        "scales": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "baseScale": {
+          "type": "number"
+        },
+        "scaledScale": {
+          "type": "number"
+        },
+        "newAtScaledTotal": {
+          "type": "number"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
     "securityProfile": {
       "enum": [
         "relaxed",

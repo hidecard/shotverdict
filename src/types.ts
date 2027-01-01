@@ -98,7 +98,8 @@ export type BuiltInCheckId =
   | 'blank-image'
   | 'focus-visible'
   | 'bidi-overflow'
-  | 'reduced-motion';
+  | 'reduced-motion'
+  | 'unbroken-overflow';
 
 /**
  * A check id: a built-in check, or a custom-check plugin name
@@ -525,6 +526,34 @@ export interface FrameworkInfo {
   startedByShotVerdict?: boolean;
 }
 
+/** One route/viewport/theme compared at 100% vs a scaled font size. */
+export interface FontScaleCompareEntry {
+  route: string;
+  routeName?: string;
+  viewport: Viewport;
+  theme: Theme;
+  baseScale: 100;
+  scaledScale: number;
+  /** Comparable layout findings at 100% (once-per-route checks excluded). */
+  baseFindings: number;
+  scaledFindings: number;
+  /** Findings present at the scaled size but not at 100%. */
+  newAtScaled: Array<{ check: CheckId; selector: string; severity: Severity }>;
+  /** Findings only at 100% (count only; usually layout that reflows away). */
+  onlyAtBase: number;
+}
+
+/** 100%-vs-200% comparison across the run (v2.5.0). */
+export interface FontScaleCompare {
+  /** Extra scales rendered (the sweep), ascending. */
+  scales: number[];
+  baseScale: 100;
+  /** Scale compared against 100%: 200 when rendered, else the largest. */
+  scaledScale: number;
+  entries: FontScaleCompareEntry[];
+  newAtScaledTotal: number;
+}
+
 export interface RunResult {
   target: string;
   /** Custom-check plugins that ran (name/label/description), if any. */
@@ -557,6 +586,11 @@ export interface RunResult {
   /** True when a Playwright storageState (auth) was applied. Contents are never recorded. */
   authStorageState?: boolean;
   generatedAt: string;
+  /**
+   * 100%-vs-scaled comparison (v2.5.0), present when font-scale
+   * renders ran: findings new at 200% (or the largest scale).
+   */
+  fontScaleCompare?: FontScaleCompare;
   renders: RenderResult[];
   findings: Finding[];
   summary: {
@@ -606,7 +640,14 @@ export interface ShotVerdictConfig {
    * size; rem/em layouts grow, px-sized text does not). 100 or omitted
    * disables the extra renders. Valid range 100-300.
    */
-  fontScale?: number;
+  fontScale?: number | number[];
+  /**
+   * Font-scale sweep (v2.5.0): render at 130%, 150% and 200% root
+   * font size, each labelled, with a 100%-vs-200% comparison in the
+   * report/evidence. Same as `fontScale: [130, 150, 200]` /
+   * `--font-scale-sweep`.
+   */
+  fontScaleSweep?: boolean;
   /** Lowest severity that makes the CLI exit 1. Default "error"; "never" always exits 0. */
   failOn?: 'error' | 'warn' | 'never';
   /** Where report.html / evidence.json / screenshots are written. */
@@ -814,6 +855,7 @@ export const CHECK_LABELS: Record<BuiltInCheckId, string> = {
   'focus-visible': 'No visible focus indicator',
   'bidi-overflow': 'RTL (bidi) text overflowing its container',
   'reduced-motion': 'Animation/transition still runs under prefers-reduced-motion: reduce',
+  'unbroken-overflow': 'Long unbroken string clipped or spilling out of its container',
 };
 
 /** Human label for a check id: built-in label, plugin label, else the id. */

@@ -365,7 +365,7 @@ test('init generates config+workflow+gitignore, never overwrites without --force
     assert.equal(config.security.profile, 'balanced');
     assert.ok(config.ignore[0].reason.length > 10, 'ignore example shows the required reason');
     const workflow = fs.readFileSync(path.join(dir, '.github/workflows/shotverdict.yml'), 'utf8');
-    assert.match(workflow, /hidecard\/shotverdict@v2\.4\.0/);
+    assert.match(workflow, /hidecard\/shotverdict@v2\.5\.0/);
     assert.match(workflow, /security-profile: balanced/);
     assert.match(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), /shotverdict-report\//);
 
@@ -427,10 +427,10 @@ test('v1.5.0 scope + profiles + network policy documented EN/MM, README, skill, 
     }
     assert.match(text, /not a penetration test|not a pentest/i, `${name} states passive scope`);
   }
-  assert.match(readme, /27 checks in total/);
-  assert.match(docs, /The 27 checks/);
-  assert.match(docs, /စစ်ဆေးမှု ၂၇ မျိုး/);
-  assert.match(skill, /27 checks in total/);
+  assert.match(readme, /28 checks in total/);
+  assert.match(docs, /The 28 checks/);
+  assert.match(docs, /စစ်ဆေးမှု ၂၈ မျိုး/);
+  assert.match(skill, /28 checks in total/);
   assert.match(changelog, /## v1\.3\.0/);
   // DNS-rebinding limit is documented, not hidden.
   assert.match(readme, /DNS rebinding/i);

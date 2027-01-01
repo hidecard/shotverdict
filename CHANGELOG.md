@@ -1,5 +1,39 @@
 # Changelog
 
+## v2.5.0
+
+Font-scale sweep + 100%-vs-200% compare + long-unbroken-string
+check (community feedback). 28 checks (one new).
+
+- **Font-scale sweep**: `--font-scale` takes a comma list
+  (`--font-scale 130,150,200`, repeatable), config `"fontScale"`
+  takes a number or an array, MCP `fontScale` takes a number or an
+  array, and the Action `font-scale` input takes a comma list.
+  `--font-scale-sweep` (config `"fontScaleSweep": true`, MCP
+  `fontScaleSweep`, JS/Vite `fontScaleSweep`) is the 130/150/200
+  shortcut. Each scale is its own labelled render; with `--expand`
+  the combined stress renders at the largest scale. Single-percent
+  behaviour is unchanged.
+- **100%-vs-200% compare**: terminal summary, a
+  `Font scale: 100% vs 200%` section in `report.html`,
+  `fontScaleCompare` in `evidence.json` (additive within
+  schemaVersion 1.0) and the MCP result list, per
+  route/viewport/theme, the layout findings new at 200% (or the
+  largest scale rendered). Once-per-route checks (security,
+  console, focus) are excluded from both sides.
+- **`unbroken-overflow`** (warn, every web render): a token of 24+
+  characters with no spaces (URL, email, hash, unspaced phrase)
+  wider than its box and clipped by it/an ancestor or spilling
+  past the viewport. Scrollable, ellipsized and
+  `overflow-wrap: anywhere` elements are respected. suggestedFix:
+  `overflow-wrap: anywhere`. Fixtures
+  `fixtures/broken-unbroken.html` / `clean-unbroken.html`.
+- Docs EN+MM, README, skill, config schema (`fontScale` array +
+  `fontScaleSweep`), evidence schema (`fontScaleCompare`), Action
+  description and Product Hunt draft updated; version/Action/MCP
+  pins swept to 2.5.0. Showcase screenshots remain the labelled
+  v2.1.0 run.
+
 ## v2.4.0
 
 Remix + SolidStart + Qwik City adapters. 27 checks (unchanged).

@@ -2,7 +2,7 @@
 import * as path from 'path';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
 import { applyBaseline, loadBaselineFile, writeBaselineFile } from './baseline';
-import { loadConfigFile, parseBrowserEngine, parseExpandPercent, parseFontScale, parseFailOn, parseMaxStories, parseNetworkPolicyName, parseReducedMotion, parseRenderWorkers, parseSecurityProfile, parseTimingBudgetMs, parseViewportFlag, parseWorkers, resolveOptions } from './config';
+import { loadConfigFile, parseBrowserEngine, parseExpandPercent, parseFontScales, parseFailOn, parseMaxStories, parseNetworkPolicyName, parseReducedMotion, parseRenderWorkers, parseSecurityProfile, parseTimingBudgetMs, parseViewportFlag, parseWorkers, resolveOptions } from './config';
 import { FRAMEWORK_ADAPTERS, detectFramework, parseFrameworkName, startApp, urlAnswers, waitForUrl } from './framework';
 import type { StartedApp } from './framework';
 import { redactText } from './redact';
@@ -71,9 +71,14 @@ Options:
                       this percent (100-300, e.g. --font-scale 130
                       simulates a user who raised their browser font
                       size; rem/em layout grows, px text does not).
-                      100 = normal size, no extra renders. Findings
-                      are tagged with the font scale. Combines with
-                      --expand (both stresses render too)
+                      100 = normal size, no extra renders. A comma
+                      list sweeps several sizes (--font-scale
+                      130,150,200), and the flag is repeatable.
+                      Findings are tagged with the font scale, and
+                      the report compares 100% vs 200%. Combines
+                      with --expand (combined stress at the
+                      largest scale)
+  --font-scale-sweep  Shortcut for --font-scale 130,150,200
   --fail-on <level>   Exit 1 on findings at or above: error (default),
                       warn, or never
   --baseline <file>   Only findings NOT in this baseline file count
@@ -282,7 +287,7 @@ Flutter mode (${CLI_NAME} flutter <dir>):
   --sarif, --no-screenshots. Same report/evidence/exit codes as check.
   --version           Show version
 
-Checks (27): horizontal overflow, clipped text, text overflowing
+Checks (28): horizontal overflow, clipped text, text overflowing
 button/card, WCAG AA contrast per theme, tap targets <44x44 on phone,
 overlapping interactive elements, broken/stretched images, no visible
 focus indicator when tabbing (focus-visible, warn), motion still
@@ -290,7 +295,9 @@ running under prefers-reduced-motion: reduce (--reduced-motion
 renders, warn), tofu/missing
 glyphs, line-height clipping and bidi-overflow (RTL text overflowing
 its container, error) for complex scripts (Myanmar, Thai, Khmer, Lao,
-Arabic, Devanagari, Ethiopic), console errors. Every finding carries
+Arabic, Devanagari, Ethiopic), console errors, long unbroken strings (URL/email/unspaced phrase)
+clipped or spilling out of their container (unbroken-overflow, warn).
+Every finding carries
 suggestedFix {css?, diff?, note?}: a deterministic starting fix from
 the measured values (review before applying; ShotVerdict never
 applies it). The security summary includes a third-party risk score
@@ -338,6 +345,7 @@ Config (${CONFIG_FILE}):
     "severityOverrides": { "tap-target": "error", "security-header": "error" },
     "expandPercent": 40,
     "fontScale": 130,
+    "fontScaleSweep": false,
     "failOn": "error",
     "baseline": "shotverdict-baseline.json",
     "sarif": "shotverdict.sarif",
@@ -391,7 +399,7 @@ interface CliArgs {
   themes: Theme[];
   ignoreSelectors: string[];
   expandPercent?: number;
-  fontScale?: number;
+  fontScales?: number[];
   failOn?: 'error' | 'warn' | 'never';
   baseline?: string;
   writeBaseline?: string;
@@ -455,7 +463,12 @@ function parseArgs(argv: string[]): CliArgs {
         args.expandPercent = parseExpandPercent(next(), '--expand');
         break;
       case '--font-scale':
-        args.fontScale = parseFontScale(next(), '--font-scale');
+        args.fontScales = [
+          ...new Set([...(args.fontScales || []), ...parseFontScales(next(), '--font-scale')]),
+        ].sort((a, b) => a - b);
+        break;
+      case '--font-scale-sweep':
+        args.fontScales = [130, 150, 200];
         break;
       case '--fail-on':
         args.failOn = parseFailOn(next(), '--fail-on');
@@ -1022,7 +1035,7 @@ async function main(argv: string[]): Promise<number> {
     themes: args.themes,
     ignoreSelectors: args.ignoreSelectors,
     expandPercent: args.expandPercent,
-    fontScale: args.fontScale,
+    fontScales: args.fontScales,
     failOn: args.failOn,
     outputDir: args.out,
     baseline: args.baseline,
@@ -1206,7 +1219,7 @@ async function main(argv: string[]): Promise<number> {
       ignoreSelectors: options.ignoreSelectors,
       severityOverrides: options.severityOverrides,
       expandPercent: options.expandPercent,
-      fontScale: options.fontScale,
+      fontScale: options.fontScales,
       proxy: options.proxy,
       securityProfile: options.securityProfile,
       securityOnly: options.securityOnly,

@@ -4,17 +4,17 @@ import { readFileSync, existsSync } from 'node:fs';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
-test('v2.4.0 version swept everywhere current (v2.2.0 dogfood kept)', () => {
+test('v2.5.0 version swept everywhere current (v2.2.0 dogfood kept)', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '2.4.0');
+  assert.equal(pkg.version, '2.5.0');
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(lock.version, '2.4.0');
-  assert.equal(lock.packages[''].version, '2.4.0');
-  assert.match(read('src/branding.ts'), /VERSION = '2\.4\.0'/);
+  assert.equal(lock.version, '2.5.0');
+  assert.equal(lock.packages[''].version, '2.5.0');
+  assert.match(read('src/branding.ts'), /VERSION = '2\.5\.0'/);
   assert.match(read('README.md'), /New in v2\.3\.0/);
-  assert.match(read('README.md'), /hidecard\/shotverdict@v2\.4\.0/);
+  assert.match(read('README.md'), /hidecard\/shotverdict@v2\.5\.0/);
   const docs = read('docs/index.html');
-  assert.match(docs, /<span class="ver">v2\.4\.0<\/span>/);
+  assert.match(docs, /<span class="ver">v2\.5\.0<\/span>/);
   assert.match(docs, /New in v2\.3\.0/);
   assert.match(docs, /v2\.3\.0 အသစ်များ/);
   assert.match(read('CHANGELOG.md'), /## v2\.3\.0/);
@@ -41,8 +41,8 @@ test('dogfood workflow: live sites, artifact, fail only on INCOMPLETE', () => {
 
 test('Product Hunt draft: honest, within limits, current version', () => {
   const ph = read('community/PRODUCT-HUNT.md');
-  assert.match(ph, /v2\.4\.0/);
-  assert.match(ph, /27 checks/);
+  assert.match(ph, /v2\.5\.0/);
+  assert.match(ph, /28 checks/);
   assert.match(ph, /not a pentest/);
   assert.match(ph, /npx shotverdict@latest check http:\/\/localhost:3000/);
   assert.doesNotMatch(ph, /\b\d+ (users|customers|downloads|stars)\b/i);

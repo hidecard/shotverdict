@@ -246,6 +246,18 @@ export function suggestFix(input: FixInput): SuggestedFix | undefined {
           'if it is intentional wide art, clip it in a parent with overflow-x: hidden or add it to ignoreSelectors with a reason.'
       );
     }
+    case 'unbroken-overflow':
+      return cssFix(
+        selector,
+        [
+          'overflow-wrap: anywhere; /* lets URLs/emails/unspaced phrases break */',
+          'min-width: 0;',
+          'max-width: 100%;',
+        ],
+        'A long unbroken string cannot wrap at a space, so it clips or spills even when wrapped text fits. ' +
+          'overflow-wrap: anywhere breaks it only when needed; if the full string must stay readable, ' +
+          'allow horizontal scrolling or ellipsis deliberately instead.'
+      );
     case 'bidi-overflow':
       return cssFix(
         selector,

@@ -73,9 +73,26 @@
       ]
     },
     "fontScale": {
-      "maximum": 300,
-      "minimum": 100,
-      "type": "number"
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 100,
+          "maximum": 300
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 100,
+            "maximum": 300
+          }
+        }
+      ],
+      "description": "Root font-size percent for extra renders (100-300), or an array sweep like [130,150,200]. 100 disables."
+    },
+    "fontScaleSweep": {
+      "type": "boolean",
+      "description": "Render at 130/150/200% root font size with a 100%-vs-200% comparison (same as fontScale [130,150,200])."
     },
     "framework": {
       "enum": [

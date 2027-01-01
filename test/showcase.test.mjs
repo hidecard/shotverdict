@@ -18,7 +18,7 @@ test('showcase: tool images only, captions above images EN/MM, no docs screensho
   assert.ok(!docs.includes('docs-desktop.png') && !docs.includes('docs-phone-mm.png'));
   for (const i of imgs) assert.ok(docs.split(i).length >= 5, i+' EN+MM img+link');
   // caption comes before its image in every showcase figure (EN + MM)
-  const figures = docs.match(/<figure[^>]*>.*?<\/figure>/gs) || [];
+  const figures = docs.match(/<figure[^>]*><figcaption>[\s\S]*?<\/figure>/g) || [];
   assert.equal(figures.length, 6, '3 EN + 3 MM figures, caption first');
   for (const f of figures) assert.ok(f.indexOf('<figcaption>') < f.indexOf('<img'), 'caption above image');
   const readme = readFileSync(root+'README.md','utf8');

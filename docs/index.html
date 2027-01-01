@@ -31,7 +31,7 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v2.4.0</span>
+    <span class="ver">v2.5.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -49,7 +49,7 @@
     <a href="#problem">The problem</a>
     <a href="#getting-started">Getting started</a>
     <a href="#how-it-works">How it works</a>
-    <a href="#checks">The 27 checks</a>
+    <a href="#checks">The 28 checks</a>
     <a href="#usage">Usage / CLI</a>
     <a href="#config">Configuration</a>
     <a href="#complex-scripts">Complex scripts</a>
@@ -74,7 +74,7 @@
     <a href="#problem">ပြဿနာ</a>
     <a href="#getting-started">စတင်အသုံးပြုနည်း</a>
     <a href="#how-it-works">ဘယ်လိုအလုပ်လုပ်သလဲ</a>
-    <a href="#checks">စစ်ဆေးမှု ၂၇ မျိုး</a>
+    <a href="#checks">စစ်ဆေးမှု ၂၈ မျိုး</a>
     <a href="#usage">အသုံးပြုနည်း / CLI</a>
     <a href="#config">Configuration</a>
     <a href="#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
@@ -104,7 +104,7 @@
       <a href="#problem">The problem</a>
       <a href="#getting-started">Getting started</a>
       <a href="#how-it-works">How it works</a>
-      <a href="#checks">The 27 checks</a>
+      <a href="#checks">The 28 checks</a>
       <a href="#usage">Usage / CLI</a>
       <a href="#config">Configuration</a>
       <a href="#complex-scripts">Complex scripts</a>
@@ -129,7 +129,7 @@
       <a href="#problem">ပြဿနာ</a>
       <a href="#getting-started">စတင်အသုံးပြုနည်း</a>
       <a href="#how-it-works">ဘယ်လိုအလုပ်လုပ်သလဲ</a>
-      <a href="#checks">စစ်ဆေးမှု ၂၇ မျိုး</a>
+      <a href="#checks">စစ်ဆေးမှု ၂၈ မျိုး</a>
       <a href="#usage">အသုံးပြုနည်း / CLI</a>
       <a href="#config">Configuration</a>
       <a href="#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
@@ -159,12 +159,12 @@ npx playwright install chromium   # one-time browser download
 npx shotverdict check http://localhost:3000</code></pre>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#getting-started">Get started</a>
-      <a class="btn btn-ghost" href="#checks">See the 27 checks</a>
+      <a class="btn btn-ghost" href="#checks">See the 28 checks</a>
       <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a class="btn btn-ghost" href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code extension</a>
     </div>
     <div class="tiles">
-      <div class="tile"><div class="num">27</div><div class="lbl">checks: overflow, clipping, contrast, tap targets, focus indicator, reduced motion, images, tofu glyphs, bidi-overflow, security headers, mixed content, insecure forms, Flutter labels and blank goldens — each finding with a suggestedFix</div></div>
+      <div class="tile"><div class="num">28</div><div class="lbl">checks: overflow, clipping, contrast, tap targets, focus indicator, reduced motion, images, tofu glyphs, bidi-overflow, security headers, mixed content, insecure forms, Flutter labels and blank goldens — each finding with a suggestedFix</div></div>
       <div class="tile"><div class="num">4</div><div class="lbl">renders of every route: phone + desktop, light + dark</div></div>
       <div class="tile"><div class="num">7</div><div class="lbl">complex scripts checked for missing glyphs and clipped marks</div></div>
       <div class="tile"><div class="num">0</div><div class="lbl">cloud, API keys or accounts — screenshots never leave your machine</div></div>
@@ -172,6 +172,10 @@ npx shotverdict check http://localhost:3000</code></pre>
   </section>
 
   <section id="problem">
+    <div class="callout callout-tip">
+      <p class="callout-label">New in v2.5.0</p>
+      <p><strong>Font-scale sweep + 100%-vs-200% compare + long-unbroken-string check</strong> (from community feedback): <code>--font-scale 130,150,200</code> or <code>--font-scale-sweep</code> renders every route at each size, and the report compares the same screen at 100% vs 200%, listing findings new at 200%. New <code>unbroken-overflow</code> check (warn): a long no-space token — URL, email, unspaced phrase — clipped by or spilling out of its container. 28 checks. See <a href="#font-scale">font-scale mode</a>.</p>
+    </div>
     <div class="callout callout-tip">
       <p class="callout-label">New in v2.4.0</p>
       <p><strong>Remix + SolidStart + Qwik City adapters:</strong> <code>--framework remix</code> (alias <code>react-router</code>, <code>app/routes</code> flat files, port 5173), <code>--framework solidstart</code> (alias <code>solid</code>, <code>src/routes</code>, port 3000) and <code>--framework qwik</code> (alias <code>qwik-city</code>, <code>src/routes</code> index files, port 5173) — file-system route discovery, optional segments check the bare path, dynamic/destructive routes skipped with reasons, confirm-before-start, changed-only page-file mapping, examples for each. 27 checks, unchanged.</p>
@@ -304,8 +308,8 @@ Result: FAIL (error-severity findings present)</code></pre>
   </section>
 
   <section id="checks">
-    <h2>The 27 checks</h2>
-    <p>Thirteen layout/script checks run on every web render (<code>focus-visible</code> tabs on the normal render only — the indicator does not depend on text length or root font size); <code>reduced-motion</code> runs only in its own <code>--reduced-motion</code> renders; eleven passive security checks run <strong>once per route</strong> (they do not depend on viewport or theme, so they are not repeated across the 4 renders, and identical header warnings are deduplicated across Storybook story iframes). Flutter mode reuses <code>tap-target</code>, <code>overlap</code> and <code>text-overflow</code> on semantics nodes and adds <code>missing-label</code> and <code>blank-image</code> — 27 in total. <strong>Every finding carries <code>suggestedFix {css?, diff?, note?}</code></strong> (v1.4.0): a deterministic starting fix from the measured values — tap-target padding, <code>overflow-wrap: anywhere</code>, <code>line-height: 1.70</code>, <code>max-width: 100%</code>, a contrast colour computed to reach WCAG AA, the exact security-header line. Review and adapt it to your source rule; ShotVerdict never applies it itself. The table is the short version; below it, each check is explained in plain words: what it catches, when it triggers, and how to fix it.</p>
+    <h2>The 28 checks</h2>
+    <p>Fourteen layout/script checks run on every web render (<code>focus-visible</code> tabs on the normal render only — the indicator does not depend on text length or root font size); <code>reduced-motion</code> runs only in its own <code>--reduced-motion</code> renders; eleven passive security checks run <strong>once per route</strong> (they do not depend on viewport or theme, so they are not repeated across the 4 renders, and identical header warnings are deduplicated across Storybook story iframes). Flutter mode reuses <code>tap-target</code>, <code>overlap</code> and <code>text-overflow</code> on semantics nodes and adds <code>missing-label</code> and <code>blank-image</code> — 28 in total. <strong>Every finding carries <code>suggestedFix {css?, diff?, note?}</code></strong> (v1.4.0): a deterministic starting fix from the measured values — tap-target padding, <code>overflow-wrap: anywhere</code>, <code>line-height: 1.70</code>, <code>max-width: 100%</code>, a contrast colour computed to reach WCAG AA, the exact security-header line. Review and adapt it to your source rule; ShotVerdict never applies it itself. The table is the short version; below it, each check is explained in plain words: what it catches, when it triggers, and how to fix it.</p>
     <div class="table-wrap"><table>
       <thead><tr><th>Check</th><th>What it catches</th><th>Default severity</th></tr></thead>
       <tbody>
@@ -323,6 +327,7 @@ Result: FAIL (error-severity findings present)</code></pre>
         <tr><td><a class="cell-link" href="#check-console-error"><code>console-error</code></a></td><td>JavaScript errors while the page loads</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-focus-visible"><code>focus-visible</code></a></td><td>No visible outline/box-shadow when tabbing to a control — keyboard users cannot see where focus is</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-reduced-motion"><code>reduced-motion</code></a></td><td>Animation, transition or smooth scrolling still runs under <code>prefers-reduced-motion: reduce</code> (<code>--reduced-motion</code> renders)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#check-unbroken-overflow"><code>unbroken-overflow</code></a></td><td>Long unbroken string (URL, email, unspaced phrase) clipped by or spilling out of its container</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-security-header"><code>security-header</code></a></td><td>Security: main document missing CSP / nosniff / Referrer-Policy / framing protection (HSTS on https)</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-mixed-content"><code>mixed-content</code></a></td><td>Security: https page loading an http image, script, stylesheet or iframe</td><td><span class="sev sev-error">error</span></td></tr>
         <tr><td><a class="cell-link" href="#check-insecure-form"><code>insecure-form</code></a></td><td>Security: form posting over http, or a password sent insecurely / with method=get</td><td><span class="sev sev-error">error</span></td></tr>
@@ -438,6 +443,13 @@ Result: FAIL (error-severity findings present)</code></pre>
       <p><strong>In plain words:</strong> some users set their system to “reduce motion” because animation makes them dizzy or ill (vestibular disorders, migraine). Your page animates anyway — a spinner that never stops, a pulsing banner, smooth scrolling — because the motion was never gated behind the preference.</p>
       <p><strong>When it triggers:</strong> only in <code>--reduced-motion</code> renders (config <code>"reducedMotion": true</code>, MCP <code>reducedMotion</code>, Action <code>reduced-motion: 'true'</code>): one extra labelled render per viewport/theme with <code>prefers-reduced-motion: reduce</code> emulated <em>before navigation</em>, so CSS media queries and load-time <code>matchMedia()</code> checks both see it. Flagged: CSS animations and Web Animations (<code>element.animate()</code>) still running, transitions still defined over 50ms on visible elements (they animate on hover/focus), and <code>scroll-behavior: smooth</code>. Durations at or under 50ms count as instant, so the common <code>0.01ms</code> reset passes. If emulation does not apply, the render is INCOMPLETE, never a silent pass.</p>
       <p><strong>How to fix:</strong> define motion only under <code>@media (prefers-reduced-motion: no-preference)</code> (Tailwind: <code>motion-safe:</code> variants), or add a reduce reset (<code>animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto</code>); check <code>matchMedia('(prefers-reduced-motion: reduce)')</code> before JS animation. Promote with <code>"severityOverrides": { "reduced-motion": "error" }</code>. Honest limits: <code>requestAnimationFrame</code>/canvas motion, SMIL, animated images and video are not judged. Fixtures: <code>fixtures/broken-reduced-motion.html</code>, <code>fixtures/clean-reduced-motion.html</code>.</p>
+    </article>
+
+    <article class="check" id="check-unbroken-overflow">
+      <h3><code>unbroken-overflow</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>In plain words:</strong> a long string with no spaces — a URL, an email address, a hash, an unspaced phrase — cannot wrap at a space, so it clips or spills even when ordinary wrapped text fits. Checking at a larger font size makes it worse.</p>
+      <p><strong>When it triggers:</strong> an element's own text contains a token of 24+ characters with no whitespace, the content is wider than the box, and it is clipped by the element or an ancestor (<code>overflow: hidden/clip</code>) or spills past the viewport edge. Deliberately scrollable (<code>overflow: auto/scroll</code>), ellipsized, and <code>overflow-wrap: anywhere</code> elements are respected.</p>
+      <p><strong>How to fix:</strong> <code>overflow-wrap: anywhere</code> (the suggestedFix), or allow scroll/ellipsis deliberately. Fixtures: <code>fixtures/broken-unbroken.html</code>, <code>fixtures/clean-unbroken.html</code>.</p>
     </article>
 
     <article class="check" id="check-security-header">
@@ -607,7 +619,7 @@ shotverdict mcp                                            # MCP server (stdio)<
         <tr><td><code>--theme &lt;theme&gt;</code></td><td><code>light</code> or <code>dark</code>. Repeatable; replaces the default light+dark pair.</td></tr>
         <tr><td><code>--ignore &lt;selector&gt;</code></td><td>Exclude this CSS selector's subtree from all DOM checks. Repeatable; added to config <code>ignoreSelectors</code>.</td></tr>
         <tr><td><code>--expand &lt;percent&gt;</code></td><td>Also render with text lengthened by this percent (0–200). See <a href="#expansion">text-expansion mode</a>.</td></tr>
-        <tr><td><code>--font-scale &lt;pct&gt;</code></td><td>Also render with the root font-size scaled to this percent (100–300, e.g. <code>130</code>), simulating a user who raised their browser font size. 100 adds no renders. See <a href="#font-scale">font-scale mode</a>.</td></tr>
+        <tr><td><code>--font-scale &lt;pct&gt;</code></td><td>Also render with the root font-size scaled to this percent (100–300, e.g. <code>130</code>, or a sweep <code>130,150,200</code>), simulating a user who raised their browser font size. 100 adds no renders. <code>--font-scale-sweep</code> = 130/150/200 with a 100%-vs-200% compare. See <a href="#font-scale">font-scale mode</a>.</td></tr>
         <tr><td><code>--fail-on &lt;level&gt;</code></td><td>Exit 1 on findings at or above: <code>error</code> (default), <code>warn</code>, or <code>never</code></td></tr>
         <tr><td><code>--baseline &lt;file&gt;</code></td><td>Only findings NOT in this <a href="#baseline">baseline file</a> count toward the exit code</td></tr>
         <tr><td><code>--write-baseline &lt;file&gt;</code></td><td>Record current findings as a baseline file and exit 0</td></tr>
@@ -710,7 +722,7 @@ console.log(flutterResult.flutter, flutterResult.findings);</code></pre>
         <tr><td><code>ignoreSelectors</code></td><td>string[]</td><td>Subtrees excluded from all DOM checks — for deliberate design (marquees, clipped hero art, floating buttons).</td></tr>
         <tr><td><code>severityOverrides</code></td><td>object</td><td>Per-check severity: <code>"error"</code>, <code>"warn"</code>, <code>"info"</code>, or <code>"off"</code>. Keys are the <a href="#checks">check ids</a>.</td></tr>
         <tr><td><code>expandPercent</code></td><td>number</td><td>Also render with text lengthened by this percent (0–200). Same as <code>--expand</code>.</td></tr>
-        <tr><td><code>fontScale</code></td><td>number</td><td>Also render with the root font-size scaled to this percent (100–300). Same as <code>--font-scale</code>.</td></tr>
+        <tr><td><code>fontScale</code></td><td>number</td><td>Also render with the root font-size scaled to this percent (100–300), or an array sweep <code>[130, 150, 200]</code> (<code>"fontScaleSweep": true</code> is the shortcut). Same as <code>--font-scale</code>.</td></tr>
         <tr><td><code>failOn</code></td><td>string</td><td><code>"error"</code> (default), <code>"warn"</code> or <code>"never"</code>.</td></tr>
         <tr><td><code>outputDir</code></td><td>string</td><td>Where the report is written. Default <code>shotverdict-report</code>.</td></tr>
         <tr><td><code>baseline</code></td><td>string</td><td><a href="#baseline">Baseline file</a> path. Same as <code>--baseline</code>.</td></tr>
@@ -775,7 +787,9 @@ console.log(flutterResult.flutter, flutterResult.findings);</code></pre>
 
     <h3 id="font-scale">Bigger user font: font-scale mode</h3>
     <p><strong>What it does:</strong> simulates a user who raised their browser font size. Every route is rendered again with the root font-size scaled — an injected <code>html { font-size: 130% !important }</code> before any check runs — so <code>rem</code>/<code>em</code> layout grows while fixed-px boxes and px-sized text do not. That mismatch is exactly where labels spill out of buttons and nav bars wrap into each other.</p>
-    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --font-scale 130</code></pre>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --font-scale 130
+shotverdict check http://localhost:3000 --font-scale-sweep   # 130 + 150 + 200, with 100%-vs-200% compare</code></pre>
+    <p><strong>Sweep + compare (v2.5.0):</strong> one size can miss the size where the layout breaks. <code>--font-scale</code> takes a comma list (<code>130,150,200</code>, repeatable), config <code>"fontScale": [130, 150, 200]</code>, an MCP array, or a comma list in the Action input; <code>--font-scale-sweep</code> (config <code>"fontScaleSweep": true</code>) is the shortcut. Each scale is its own labelled render, and the terminal, report.html (<em>Font scale: 100% vs 200%</em>), <code>evidence.json</code> (<code>fontScaleCompare</code>) and MCP result list findings <strong>new at 200%</strong> per route/viewport/theme.</p>
     <p>Valid range is 100–300; 100 is the normal size and adds no renders. Findings from these renders are tagged <code>font scale 130%</code> in the terminal and HTML report and carry <code>"fontScale": 130</code> in <code>evidence.json</code>; the baseline fingerprint includes the font scale. It is also available as <code>"fontScale"</code> in config, <code>fontScale</code> in the MCP tool, and the <code>font-scale</code> GitHub Action input. Combined with <code>--expand 40</code>, both stresses render as well as each alone.</p>
     <div class="callout callout-warning">
       <p class="callout-label">Warning — honest limit</p>
@@ -998,7 +1012,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.4.0
+      - uses: hidecard/shotverdict@v2.5.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1013,7 +1027,7 @@ jobs:
     <p><strong>The idea:</strong> send ShotVerdict findings to GitHub code scanning, so they appear in the Security tab next to your other scanning results.</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>This writes <strong>SARIF 2.1.0</strong>: one rule per check type, one result per finding, with viewport/theme/selector/measured values in <code>properties</code> and a stable fingerprint for deduplication. Baselined findings are included as suppressed, not dropped. In GitHub Actions, upload it like this:</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.4.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.5.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1053,7 +1067,7 @@ jobs:
         <tr><td><code>viewports</code></td><td><code>"phone:390x844"</code> strings or <code>{name, width, height}</code> objects. Default phone+desktop.</td></tr>
         <tr><td><code>themes</code></td><td>Array of <code>"light"</code> / <code>"dark"</code>. Default both.</td></tr>
         <tr><td><code>expand</code></td><td>Also render with text lengthened by this percent (e.g. 40).</td></tr>
-        <tr><td><code>fontScale</code></td><td>Also render with the root font-size scaled to this percent (100–300, e.g. 130).</td></tr>
+        <tr><td><code>fontScale</code></td><td>Also render with the root font-size scaled to this percent (100–300, e.g. 130), or an array sweep <code>[130,150,200]</code> / <code>fontScaleSweep: true</code>. Result includes <code>fontScaleCompare</code>.</td></tr>
         <tr><td><code>scenarios</code></td><td>Interactive scenarios <code>[{name, actions, routes?}]</code> — extra labelled renders. Overrides config.</td></tr>
         <tr><td><code>stressScripts</code></td><td>Arabic-RTL + Devanagari sample-text renders.</td></tr>
         <tr><td><code>reducedMotion</code></td><td>Prefers-reduced-motion renders; flags motion that still runs.</td></tr>
@@ -1097,7 +1111,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.4.0
+      - uses: hidecard/shotverdict@v2.5.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1120,7 +1134,7 @@ jobs:
         <tr><td><code>url</code></td><td>—</td><td>URL to check. Optional when a config file provides <code>baseUrl</code>/<code>routes</code>.</td></tr>
         <tr><td><code>config</code></td><td>—</td><td>Path to <code>shotverdict.config.json</code></td></tr>
         <tr><td><code>expand</code></td><td>—</td><td>Also render with text lengthened by this percent (e.g. <code>40</code>)</td></tr>
-        <tr><td><code>font-scale</code></td><td>—</td><td>Also render with the root font-size scaled to this percent (100–300, e.g. <code>130</code>)</td></tr>
+        <tr><td><code>font-scale</code></td><td>—</td><td>Also render with the root font-size scaled to this percent (100–300, e.g. <code>130</code> or sweep <code>130,150,200</code>)</td></tr>
         <tr><td><code>fail-on</code></td><td><code>error</code></td><td>Fail the job at or above this severity: <code>error</code>, <code>warn</code>, <code>never</code></td></tr>
         <tr><td><code>baseline</code></td><td>—</td><td>Baseline file path; only new findings fail</td></tr>
         <tr><td><code>sarif</code></td><td>—</td><td>Also write SARIF results to this path</td></tr>
@@ -1392,12 +1406,12 @@ npx playwright install chromium   # browser ကို တစ်ကြိမ်�
 npx shotverdict check http://localhost:3000</code></pre>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#getting-started">စတင်အသုံးပြုရန်</a>
-      <a class="btn btn-ghost" href="#checks">စစ်ဆေးမှု ၂၇ မျိုးကို ကြည့်ရန်</a>
+      <a class="btn btn-ghost" href="#checks">စစ်ဆေးမှု ၂၈ မျိုးကို ကြည့်ရန်</a>
       <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a class="btn btn-ghost" href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code extension</a>
     </div>
     <div class="tiles">
-      <div class="tile"><div class="num">27</div><div class="lbl">စစ်ဆေးမှု — overflow, clipping, contrast, tap target, focus အမှတ်အသား, reduced motion, ပုံများ, tofu အကွက်, bidi-overflow, လုံခြုံရေး header များ, mixed content, မလုံခြုံသော form များ, Flutter label နှင့် blank golden စသည်တို့ — တွေ့ရှိချက်တိုင်းတွင် suggestedFix ပါဝင်သည်</div></div>
+      <div class="tile"><div class="num">28</div><div class="lbl">စစ်ဆေးမှု — overflow, clipping, contrast, tap target, focus အမှတ်အသား, reduced motion, ပုံများ, tofu အကွက်, bidi-overflow, လုံခြုံရေး header များ, mixed content, မလုံခြုံသော form များ, Flutter label နှင့် blank golden စသည်တို့ — တွေ့ရှိချက်တိုင်းတွင် suggestedFix ပါဝင်သည်</div></div>
       <div class="tile"><div class="num">4</div><div class="lbl">route တိုင်းကို render လုပ်သည့်အကြိမ် — ဖုန်း + desktop, light + dark</div></div>
       <div class="tile"><div class="num">7</div><div class="lbl">ပျောက်နေသော အက္ခရာနှင့် ပြတ်နေသော အမှတ်အသားများကို စစ်ဆေးသည့် ရှုပ်ထွေးသော အက္ခရာစနစ်</div></div>
       <div class="tile"><div class="num">0</div><div class="lbl">cloud, API key, account — screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ</div></div>
@@ -1405,6 +1419,10 @@ npx shotverdict check http://localhost:3000</code></pre>
   </section>
 
   <section id="mm-problem">
+    <div class="callout callout-tip">
+      <p class="callout-label">v2.5.0 အသစ်များ</p>
+      <p><strong>Font-scale sweep + 100% နှင့် 200% နှိုင်းယှဉ်ချက် + space မပါတဲ့ စာကြောင်းရှည် စစ်ဆေးမှု</strong> (community အကြံပြုချက်မှ) — <code>--font-scale 130,150,200</code> ဒါမှမဟုတ် <code>--font-scale-sweep</code> က route တိုင်းကို အရွယ်တစ်ခုချင်းစီနဲ့ render လုပ်ပြီး အစီရင်ခံစာမှာ screen တစ်ခုတည်းကို 100% နှင့် 200% နှိုင်းယှဉ်ကာ 200% မှာ အသစ်ပေါ်လာတဲ့ တွေ့ရှိချက်တွေကို စာရင်းပြုပါတယ်။ <code>unbroken-overflow</code> စစ်ဆေးမှု အသစ် (warn) — space မပါတဲ့ token ရှည် (URL, email, space မခြားထားတဲ့ စာပိုဒ်) က သူ့ container မှာ ပြတ်နေတာ ဒါမှမဟုတ် လျှံထွက်နေတာကို ဖမ်းပါတယ်။ စစ်ဆေးမှု ၂၈ မျိုးပါ။ <a href="#mm-font-scale">Font-scale mode</a> ကို ကြည့်ပါ။</p>
+    </div>
     <div class="callout callout-tip">
       <p class="callout-label">v2.4.0 အသစ်များ</p>
       <p><strong>Remix + SolidStart + Qwik City adapter များ:</strong> <code>--framework remix</code> (အတိုကောက် <code>react-router</code>၊ <code>app/routes</code> flat file များ၊ port 5173)၊ <code>--framework solidstart</code> (အတိုကောက် <code>solid</code>၊ <code>src/routes</code>၊ port 3000) နှင့် <code>--framework qwik</code> (အတိုကောက် <code>qwik-city</code>၊ <code>src/routes</code> index file များ၊ port 5173) — file system ကနေ route ရှာပေးပြီး optional segment များက bare path ကို စစ်ပါတယ်၊ dynamic/destructive route များကို အကြောင်းပြချက်နှင့်တကွ ကျော်ပြီး start ကို အတည်ပြုမှသာ run ပါတယ်။ စစ်ဆေးမှု ၂၇ မျိုး မပြောင်းပါ။</p>
@@ -1536,8 +1554,8 @@ Result: FAIL (error-severity findings present)</code></pre>
   </section>
 
   <section id="mm-checks">
-    <h2>စစ်ဆေးမှု ၂၇ မျိုး</h2>
-    <p>Layout/script စစ်ဆေးမှု ၁၃ မျိုးက web render တိုင်းမှာ run ပြီး (<code>focus-visible</code> က ပုံမှန် render မှာပဲ tab နှိပ်စမ်းပါတယ် — အမှတ်အသားက စာအရှည် ဒါမှမဟုတ် root font size ပေါ် မမူတည်လို့ပါ)၊ <code>reduced-motion</code> က သူ့ရဲ့ <code>--reduced-motion</code> render တွေမှာသာ run ပြီး၊ လုံခြုံရေး စစ်ဆေးမှု ၁၁ မျိုးက <strong>route တစ်ခုအတွက် တစ်ကြိမ်သာ</strong> run ပါတယ် (viewport/theme ပေါ် မမူတည်လို့ render ၄ ခုမှာ ထပ်မပြပါ၊ Storybook story iframe များကြား တူညီတဲ့ header သတိပေးချက်တွေကိုလည်း တစ်ခုတည်းအဖြစ် ပေါင်းပါတယ်)။ Flutter mode က <code>tap-target</code>, <code>overlap</code>, <code>text-overflow</code> ကို semantics node တွေပေါ်မှာ ပြန်သုံးပြီး <code>missing-label</code> နဲ့ <code>blank-image</code> ကို ထည့်ပါတယ် — စုစုပေါင်း ၂၇ မျိုးပါ။ ဇယားက အကျဉ်းချုပ်ပါ။ အောက်မှာတော့ စစ်ဆေးမှုတစ်ခုချင်းစီကို ရှင်းရှင်းလင်းလင်း ရှင်းပြထားပါတယ် — ဘာကို ဖမ်းလဲ၊ ဘယ်အချိန်မှာ ပေါ်လဲ၊ ဘယ်လိုပြင်ရမလဲ ဆိုတာပါ။</p>
+    <h2>စစ်ဆေးမှု ၂၈ မျိုး</h2>
+    <p>Layout/script စစ်ဆေးမှု ၁၄ မျိုးက web render တိုင်းမှာ run ပြီး (<code>focus-visible</code> က ပုံမှန် render မှာပဲ tab နှိပ်စမ်းပါတယ် — အမှတ်အသားက စာအရှည် ဒါမှမဟုတ် root font size ပေါ် မမူတည်လို့ပါ)၊ <code>reduced-motion</code> က သူ့ရဲ့ <code>--reduced-motion</code> render တွေမှာသာ run ပြီး၊ လုံခြုံရေး စစ်ဆေးမှု ၁၁ မျိုးက <strong>route တစ်ခုအတွက် တစ်ကြိမ်သာ</strong> run ပါတယ် (viewport/theme ပေါ် မမူတည်လို့ render ၄ ခုမှာ ထပ်မပြပါ၊ Storybook story iframe များကြား တူညီတဲ့ header သတိပေးချက်တွေကိုလည်း တစ်ခုတည်းအဖြစ် ပေါင်းပါတယ်)။ Flutter mode က <code>tap-target</code>, <code>overlap</code>, <code>text-overflow</code> ကို semantics node တွေပေါ်မှာ ပြန်သုံးပြီး <code>missing-label</code> နဲ့ <code>blank-image</code> ကို ထည့်ပါတယ် — စုစုပေါင်း ၂၈ မျိုးပါ။ ဇယားက အကျဉ်းချုပ်ပါ။ အောက်မှာတော့ စစ်ဆေးမှုတစ်ခုချင်းစီကို ရှင်းရှင်းလင်းလင်း ရှင်းပြထားပါတယ် — ဘာကို ဖမ်းလဲ၊ ဘယ်အချိန်မှာ ပေါ်လဲ၊ ဘယ်လိုပြင်ရမလဲ ဆိုတာပါ။</p>
     <p><strong>လုံခြုံရေး အတိုင်းအတာ — passive web security QA ပါ၊ penetration test မဟုတ်ပါ။</strong> လုံခြုံရေး စစ်ဆေးမှု ၁၁ မျိုးက main document ရဲ့ response header များ၊ cookie flag များနဲ့ သင် load လုပ်ခိုင်းတဲ့ စာမျက်နှာတွေရဲ့ render လုပ်ထားတဲ့ DOM ကိုသာ ဖတ်ပါတယ်။ တခြား endpoint တွေကို မ probe ပါ၊ authentication/authorization ကို မစမ်းပါ၊ SQL injection / XSS execution ကိုလည်း မစမ်းပါ။ သန့်ရှင်းတဲ့ run ဆိုတာ “ဒီ passive ပြဿနာတွေ မရှိဘူး” လို့ ဆိုလိုတာပါ၊ “ဒီ app လုံခြုံတယ်” လို့ မဟုတ်ပါ။ Profile များ (<code>--security-profile relaxed|balanced|strict|owasp-baseline</code>)၊ <code>--security-only</code>၊ reason မဖြစ်မနေ လိုအပ်တဲ့ တွေ့ရှိချက်တစ်ခုချင်း <code>ignore</code>၊ SSRF network policy (<code>--network-policy public-only</code>၊ cloud metadata <code>169.254.169.254</code> / <code>metadata.google.internal</code> အမြဲပိတ်) တို့ကို အောက်က စစ်ဆေးမှုစာရင်းအပြီး ရှင်းပြထားပါတယ်။</p>
     <div class="table-wrap"><table>
       <thead><tr><th>စစ်ဆေးမှု</th><th>ဘာကို ဖမ်းလဲ</th><th>ပုံမှန် ပြင်းထန်မှုအဆင့်</th></tr></thead>
@@ -1556,6 +1574,7 @@ Result: FAIL (error-severity findings present)</code></pre>
         <tr><td><a class="cell-link" href="#check-console-error"><code>console-error</code></a></td><td>စာမျက်နှာ load ဖြစ်စဉ် JavaScript error များ</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-focus-visible"><code>focus-visible</code></a></td><td>Control တစ်ခုကို tab နှိပ်သွားတဲ့အခါ မြင်ရတဲ့ outline/box-shadow မရှိခြင်း — keyboard user တွေ focus ဘယ်မှာလဲ မမြင်ရပါ</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-reduced-motion"><code>reduced-motion</code></a></td><td><code>prefers-reduced-motion: reduce</code> မှာ animation, transition, smooth scrolling ဆက်ဖြစ်နေခြင်း (<code>--reduced-motion</code> render များ)</td><td><span class="sev sev-warn">warn</span></td></tr>
+        <tr><td><a class="cell-link" href="#mm-check-unbroken-overflow"><code>unbroken-overflow</code></a></td><td>Space မပါတဲ့ စာကြောင်းရှည် (URL, email, space မခြားထားတဲ့ စာပိုဒ်) က သူ့ container မှာ ပြတ်နေခြင်း ဒါမှမဟုတ် လျှံထွက်နေခြင်း</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-security-header"><code>security-header</code></a></td><td>လုံခြုံရေး — main document မှာ CSP / nosniff / Referrer-Policy / framing ကာကွယ်မှု ပျောက်နေခြင်း (https မှာ HSTS)</td><td><span class="sev sev-warn">warn</span></td></tr>
         <tr><td><a class="cell-link" href="#check-mixed-content"><code>mixed-content</code></a></td><td>လုံခြုံရေး — https စာမျက်နှာက http ပုံ၊ script၊ stylesheet ဒါမှမဟုတ် iframe load လုပ်နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
         <tr><td><a class="cell-link" href="#check-insecure-form"><code>insecure-form</code></a></td><td>လုံခြုံရေး — form က http နဲ့ ပို့နေခြင်း၊ ဒါမှမဟုတ် password ကို မလုံခြုံစွာ / method=get နဲ့ ပို့နေခြင်း</td><td><span class="sev sev-error">error</span></td></tr>
@@ -1663,6 +1682,13 @@ Result: FAIL (error-severity findings present)</code></pre>
       <p><strong>ရှင်းရှင်းပြောရရင် —</strong> user တချို့က animation ကြောင့် မူးဝေတာ၊ ခေါင်းကိုက်တာ ဖြစ်တတ်လို့ system မှာ “reduce motion” သတ်မှတ်ထားပါတယ်။ သင့်စာမျက်နှာက အဲဒီဦးစားပေးကို မကာရံထားလို့ ဆက်ပြီး animate လုပ်နေပါတယ် — မရပ်တဲ့ spinner၊ မှိတ်တုတ်မှိတ်တုတ် banner၊ smooth scrolling စတာတွေပါ။</p>
       <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> <code>--reduced-motion</code> render တွေမှာသာ (config <code>"reducedMotion": true</code>, MCP <code>reducedMotion</code>, Action <code>reduced-motion: 'true'</code>) — viewport/theme တစ်ခုချင်းစီအတွက် အမည်တပ် render အပိုတစ်ခုမှာ <code>prefers-reduced-motion: reduce</code> ကို navigation မတိုင်ခင် အတုယူစမ်းပါတယ်။ ဒါကြောင့် CSS media query တွေရော load ဖြစ်စဉ် <code>matchMedia()</code> စစ်ဆေးမှုတွေပါ မြင်ရပါတယ်။ ဖမ်းတာတွေက — ဆက်ဖြစ်နေတဲ့ CSS animation နဲ့ Web Animation (<code>element.animate()</code>)၊ မြင်ရတဲ့ element တွေမှာ 50ms ထက် ကြာတဲ့ transition များ (hover/focus မှာ animate လုပ်ပါတယ်)၊ <code>scroll-behavior: smooth</code> ပါ။ 50ms နှင့် အောက် duration တွေကို ချက်ချင်းဖြစ်တယ်လို့ သတ်မှတ်လို့ အသုံးများတဲ့ <code>0.01ms</code> reset က အောင်ပါတယ်။ အတုယူစမ်းမှု မသက်ရောက်ရင် render က INCOMPLETE ဖြစ်ပြီး တိတ်တိတ် အောင်တာ မဟုတ်ပါ။</p>
       <p><strong>ဘယ်လိုပြင်မလဲ —</strong> motion ကို <code>@media (prefers-reduced-motion: no-preference)</code> အောက်မှာသာ သတ်မှတ်ပါ (Tailwind ဆိုရင် <code>motion-safe:</code> variant များ)၊ ဒါမှမဟုတ် reduce reset ထည့်ပါ (<code>animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto</code>)။ JS animation မစခင် <code>matchMedia('(prefers-reduced-motion: reduce)')</code> ကို စစ်ပါ။ မြှင့်ဖို့ — <code>"severityOverrides": { "reduced-motion": "error" }</code>။ ရိုးသားတဲ့ ကန့်သတ်ချက် — <code>requestAnimationFrame</code>/canvas motion, SMIL, animated ပုံနဲ့ video ကို မဆုံးဖြတ်ပါ။ Fixture များ — <code>fixtures/broken-reduced-motion.html</code>, <code>fixtures/clean-reduced-motion.html</code>။</p>
+    </article>
+
+    <article class="check" id="mm-check-unbroken-overflow">
+      <h3><code>unbroken-overflow</code> <span class="sev sev-warn">warn</span></h3>
+      <p><strong>ရှင်းရှင်းပြောရရင် —</strong> space မပါတဲ့ စာကြောင်းရှည် (URL, email လိပ်စာ, hash, space မခြားထားတဲ့ စာပိုဒ်) က space မှာ wrap မဖြစ်နိုင်လို့ ပုံမှန် wrap ဖြစ်တဲ့ စာတွေ ဆန့်နေရင်တောင် ပြတ်တာ ဒါမှမဟုတ် လျှံထွက်တာ ဖြစ်ပါတယ်။ Font size ပိုကြီးရင် ပိုဆိုးပါတယ်။</p>
+      <p><strong>ဘယ်အချိန်မှာ ပေါ်လဲ —</strong> element ရဲ့ ကိုယ်ပိုင်စာထဲမှာ space မပါတဲ့ အက္ခရာ ၂၄ လုံးနှင့်အထက် token ပါပြီး အကြောင်းအရာက box ထက် ပိုကျယ်ကာ element ကိုယ်တိုင် ဒါမှမဟုတ် အထက် element က <code>overflow: hidden/clip</code> နဲ့ ဖြတ်ထားတာ ဒါမှမဟုတ် viewport အစွန်းကို ကျော်လျှံထွက်နေတဲ့အခါပါ။ တမင် scroll လုပ်နိုင်တာ (<code>overflow: auto/scroll</code>)၊ ellipsis လုပ်ထားတာ၊ <code>overflow-wrap: anywhere</code> ထားတာတွေကို လေးစားပါတယ်။</p>
+      <p><strong>ဘယ်လိုပြင်ရမလဲ —</strong> <code>overflow-wrap: anywhere</code> (suggestedFix) ထားပါ၊ ဒါမှမဟုတ် scroll/ellipsis ကို တမင် ခွင့်ပြုပါ။ Fixture များ — <code>fixtures/broken-unbroken.html</code>, <code>fixtures/clean-unbroken.html</code>။</p>
     </article>
 
     <article class="check" id="mm-check-security-header">
@@ -1949,7 +1975,9 @@ console.log(result.summary, result.findings);</code></pre>
 
     <h3 id="mm-font-scale">User font ပိုကြီးတာ — font-scale mode</h3>
     <p><strong>ဘာလုပ်လဲ —</strong> browser font size မြှင့်ထားတဲ့ user ကို အတုယူစမ်းပါတယ်။ Route တိုင်းကို root font-size ချဲ့ပြီး ပြန် render လုပ်ပါတယ် — စစ်ဆေးမှု မစခင် <code>html { font-size: 130% !important }</code> ထည့်ပေးတာပါ — ဒါကြောင့် <code>rem</code>/<code>em</code> layout က ကြီးလာပြီး fixed-px box တွေနဲ့ px အရွယ်စာတွေက မကြီးပါ။ အဲဒီ မကိုက်ညီမှုကပဲ label တွေ button ထဲက လျှံထွက်တာ၊ nav bar တွေ အချင်းချင်း wrap ဖြစ်ဝင်တာတွေ ဖြစ်စေတာပါ။</p>
-    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --font-scale 130</code></pre>
+    <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --font-scale 130
+shotverdict check http://localhost:3000 --font-scale-sweep   # 130 + 150 + 200, 100% နှင့် 200% နှိုင်းယှဉ်ချက်ပါ</code></pre>
+    <p><strong>Sweep + နှိုင်းယှဉ်ချက် (v2.5.0) —</strong> အရွယ်တစ်ခုတည်း စစ်ရင် layout ပျက်တဲ့ အရွယ်ကို လွတ်သွားနိုင်ပါတယ်။ <code>--font-scale</code> က comma စာရင်း (<code>130,150,200</code>၊ ထပ်ခါထပ်ခါ သုံးနိုင်)၊ config <code>"fontScale": [130, 150, 200]</code>၊ MCP array၊ Action input ထဲက comma စာရင်း ရပါတယ်။ <code>--font-scale-sweep</code> (config <code>"fontScaleSweep": true</code>) က အတိုကောက်ပါ။ အရွယ်တစ်ခုချင်းစီက သီးခြား တံဆိပ်တပ်ထားတဲ့ render ဖြစ်ပြီး terminal, report.html (<em>Font scale: 100% vs 200%</em>), <code>evidence.json</code> (<code>fontScaleCompare</code>) နှင့် MCP ရလဒ်မှာ route/viewport/theme အလိုက် <strong>200% မှာ အသစ်ပေါ်လာတဲ့</strong> တွေ့ရှိချက်တွေကို စာရင်းပြုပါတယ်။</p>
     <p>သုံးနိုင်တဲ့ အတိုင်းအတာက 100–300 ပါ။ 100 က ပုံမှန်အရွယ်ဖြစ်ပြီး render အပို မရှိပါ။ အဲဒီ render တွေက တွေ့ရှိချက်တွေကို terminal နဲ့ HTML အစီရင်ခံစာမှာ <code>font scale 130%</code> လို့ တံဆိပ်တပ်ပြီး <code>evidence.json</code> မှာ <code>"fontScale": 130</code> ပါပါတယ်။ Baseline fingerprint မှာလည်း font scale ပါပါတယ်။ Config ထဲက <code>"fontScale"</code>၊ MCP tool ထဲက <code>fontScale</code>၊ GitHub Action input <code>font-scale</code> အဖြစ်လည်း ရပါတယ်။ <code>--expand 40</code> နဲ့ ပေါင်းရင် ဖိစီးမှု နှစ်ခုလုံး သီးခြားစီနဲ့အတူ ပေါင်းပြီးပါ render လုပ်ပါတယ်။</p>
     <div class="callout callout-warning">
       <p class="callout-label">သတိပြုရန် — ရိုးသားသော ကန့်သတ်ချက်</p>
@@ -2161,7 +2189,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.4.0
+      - uses: hidecard/shotverdict@v2.5.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # တွေ့ရှိချက်အသစ်တွေပဲ fail
@@ -2177,7 +2205,7 @@ jobs:
     <p><strong>အယူအဆ —</strong> ShotVerdict တွေ့ရှိချက်တွေကို GitHub code scanning ဆီ ပို့ပါ။ ဒါဆို သင့် တခြား scanning ရလဒ်တွေနဲ့အတူ Security tab မှာ ပေါ်လာပါမယ်။</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>ဒါက <strong>SARIF 2.1.0</strong> ကို ရေးပါတယ် — စစ်ဆေးမှုအမျိုးအစားတိုင်းအတွက် rule တစ်ခု၊ တွေ့ရှိချက်တိုင်းအတွက် ရလဒ်တစ်ခု၊ viewport/theme/selector/တိုင်းတာထားသော တန်ဖိုးများ <code>properties</code> ထဲမှာ၊ ထပ်နေတာတွေ ဖယ်ဖို့ တည်ငြိမ်တဲ့ fingerprint နဲ့အတူပါ။ Baseline ထဲက တွေ့ရှိချက်တွေကို ချန်မထားဘဲ suppressed အဖြစ် ထည့်ထားပါတယ်။ GitHub Actions မှာ ဒီလို upload လုပ်ပါ —</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.4.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.5.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -2253,7 +2281,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.4.0
+      - uses: hidecard/shotverdict@v2.5.0
         with:
           url: http://localhost:3000
           expand: '40'        # ရွေးချယ်နိုင် — စာ 40% ပိုရှည်တာကိုပါ စစ်ပါ
@@ -2531,7 +2559,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
 
 <footer>
   <div class="footer-inner" data-lang-panel="en">
-    <p><strong>ShotVerdict v2.4.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v2.5.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
@@ -2541,7 +2569,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
     </nav>
   </div>
   <div class="footer-inner" data-lang-panel="mm" lang="my" hidden>
-    <p><strong>ShotVerdict v2.4.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <p><strong>ShotVerdict v2.5.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
     <nav class="footer-links" aria-label="အောက်ခြေ">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

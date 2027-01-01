@@ -16,6 +16,8 @@ import type { PageShape } from './guard';
 import { assertUrlAllowed, networkBlockReason, resolveNetworkPolicy } from './network';
 import type { ResolvedNetworkPolicy } from './network';
 import { probe } from './probe';
+import { unbrokenProbe } from './unbroken';
+import { compareFontScale, parseFontScales } from './font-scale';
 import { reducedMotionProbe } from './motion';
 import { classifyRequest, summarizeNetworkInventory, summarizeRouteNetwork } from './network-inventory';
 import {
@@ -87,7 +89,9 @@ export interface RunOptions {
    * (normal, expanded, font-scaled, expanded+font-scaled renders).
    * Findings from those renders carry `fontScale`.
    */
-  fontScale?: number;
+  fontScale?: number | number[];
+  /** Font-scale sweep shortcut: render at 130/150/200% (v2.5.0). */
+  fontScaleSweep?: boolean;
   /** Directory annotated screenshots are written to. Omit to skip screenshots. */
   screenshotDir?: string;
   /** Navigation timeout per page, ms. Default 30000. */
@@ -838,10 +842,14 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
     !securityOnly && options.expandPercent && options.expandPercent > 0
       ? options.expandPercent
       : undefined;
-  const fontScale =
-    !securityOnly && options.fontScale && options.fontScale > 100
-      ? Math.round(options.fontScale)
-      : undefined;
+  const fontScales = securityOnly
+    ? []
+    : options.fontScaleSweep
+      ? [130, 150, 200]
+      : options.fontScale !== undefined &&
+          !(Array.isArray(options.fontScale) && options.fontScale.length === 0)
+        ? parseFontScales(options.fontScale, 'fontScale')
+        : [];
   // Normal render first, then (opt-in) the same render under each
   // stress, so findings can be compared side by side. With both
   // --expand and --font-scale, the combined stress renders too:
@@ -858,8 +866,13 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
   }
   const basePasses: Pass[] = [{ expand: undefined, fontScale: undefined }];
   if (expandPercent) basePasses.push({ expand: expandPercent, fontScale: undefined });
-  if (fontScale) basePasses.push({ expand: undefined, fontScale });
-  if (expandPercent && fontScale) basePasses.push({ expand: expandPercent, fontScale });
+  // Font-scale sweep (v2.5.0): one labelled pass per scale. With
+  // --expand too, the combined stress runs at the largest scale
+  // only, so the matrix stays bounded.
+  for (const scale of fontScales) basePasses.push({ expand: undefined, fontScale: scale });
+  if (expandPercent && fontScales.length) {
+    basePasses.push({ expand: expandPercent, fontScale: fontScales[fontScales.length - 1] });
+  }
   // One route's full render matrix. Workers run several routes
   // concurrently (--workers) and renders inside a route run
   // concurrently up to --render-workers (v2.0.0). Security/network
@@ -1157,6 +1170,14 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                     }
                   } else if (!securityOnly) {
                     rawBefore.push(...(await page.evaluate(probe, { ignoreSelectors })));
+                    // Long unbroken strings (v2.5.0): URLs/emails/
+                    // unspaced phrases clip differently from wrapped
+                    // text, especially at scaled font sizes.
+                    if (overrides['unbroken-overflow'] !== 'off') {
+                      rawBefore.push(
+                        ...(await page.evaluate(unbrokenProbe, { ignoreSelectors }))
+                      );
+                    }
                   }
                   // Console errors (plan check 12), de-duplicated. Only in
                   // the normal render: the stress renders reload the
@@ -1588,6 +1609,7 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
     externalResources,
     networkInventory,
     generatedAt: new Date().toISOString(),
+    ...(compareFontScale(renders) ? { fontScaleCompare: compareFontScale(renders) } : {}),
     renders,
     findings,
     summary: {

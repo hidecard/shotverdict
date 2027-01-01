@@ -104,16 +104,18 @@ test('CLI routes/init/doctor remix+solidstart+qwik',async()=>{
    assert.match(doctor.stdout,new RegExp(fw,'i'));
  }
 });
-test('v2.4.0 surfaces: version, docs EN/MM, examples, schema',()=>{
+test('v2.5.0 surfaces: version, docs EN/MM, examples, schema',()=>{
  const pkgj=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
- assert.equal(pkgj.version,'2.4.0');
+ assert.equal(pkgj.version,'2.5.0');
  const schema=JSON.parse(fs.readFileSync(path.join(root,'shotverdict.config.schema.json'),'utf8'));
  for(const fw of ['remix','solidstart','qwik']) assert.ok(schema.properties.framework.enum.includes(fw),fw);
  const docs=fs.readFileSync(path.join(root,'docs/index.html'),'utf8');
  assert.match(docs,/New in v2\.4\.0/); assert.match(docs,/v2\.4\.0 အသစ်များ/);
  assert.match(docs,/Remix \+ SolidStart \+ Qwik City \(v2\.4\.0\)/);
  assert.ok((docs.match(/remix/g)||[]).length>=4);
- for(const f of ['README.md','CHANGELOG.md','skills/shotverdict/SKILL.md','examples/remix/README.md','examples/solidstart/README.md','examples/qwik/README.md'])
+ for(const f of ['README.md','CHANGELOG.md','skills/shotverdict/SKILL.md'])
+   assert.ok(fs.readFileSync(path.join(root,f),'utf8').includes('2.5.0'),f);
+ for(const f of ['examples/remix/README.md','examples/solidstart/README.md','examples/qwik/README.md'])
    assert.ok(fs.readFileSync(path.join(root,f),'utf8').includes('2.4.0'),f);
  for(const fw of ['remix','solidstart','qwik']){
    const cfg=JSON.parse(fs.readFileSync(path.join(root,'examples',fw,'shotverdict.config.json'),'utf8'));

@@ -27,8 +27,9 @@ inputs:
     description: >-
       Also render with the root font-size scaled to this percent
       (100-300, e.g. 130 simulates a user who raised their browser
-      font size; rem/em layout grows, px text does not). Empty or
-      100 disables the extra renders. Combines with expand.
+      font size; rem/em layout grows, px text does not), or a comma
+      sweep like 130,150,200. Empty or 100 disables the extra
+      renders. Combines with expand.
     required: false
     default: ''
   fail-on:

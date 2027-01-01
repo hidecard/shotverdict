@@ -1,7 +1,7 @@
-# Product Hunt copy — ShotVerdict v2.4.0 (draft)
+# Product Hunt copy — ShotVerdict v2.5.0 (draft)
 
 Refresh draft for https://www.producthunt.com/products/shotverdict
-(previous copy described v1.6.0). Honest numbers only: 27 checks,
+(previous copy described v1.6.0). Honest numbers only: 28 checks,
 real features, no user/metric claims. Paste-ready; the maker
 approves before anything is posted.
 
@@ -12,7 +12,7 @@ Visual QA for AI-built apps, incl. complex scripts
 ## Description (500 chars max)
 
 ShotVerdict opens your web app at phone and desktop sizes, in
-light and dark mode, and runs 27 checks per page: layout overflow,
+light and dark mode, and runs 28 checks per page: layout overflow,
 clipped text, contrast, tap targets, tofu glyphs and line-clipping
 for Myanmar/Thai/Arabic scripts, focus visibility, reduced motion,
 plus passive security checks (headers, mixed content, insecure
@@ -22,7 +22,7 @@ npx shotverdict@latest check http://localhost:3000
 
 ## Maker comment (pinned)
 
-Hi Product Hunt — maker here. ShotVerdict v2.4.0 is live.
+Hi Product Hunt — maker here. ShotVerdict v2.5.0 is live.
 
 AI coding tools ship pages that look fine in one screenshot and
 break on a real phone: horizontal overflow, Myanmar text clipped
@@ -34,7 +34,8 @@ evidence, no baseline screenshots to maintain.
 
 What's in it now:
 
-- 27 checks: layout, contrast, focus-visible, reduced-motion,
+- 28 checks: layout, contrast, focus-visible, reduced-motion,
+  long-unbroken-string overflow,
   complex-script tofu/line-clipping/bidi, text-expansion and
   font-scale stress renders
 - Passive web security QA (headers incl. Permissions-Policy/
@@ -48,7 +49,11 @@ What's in it now:
   plugin API, Storybook mode, Flutter golden + semantics checks
 - VS Code extension with Problems-panel diagnostics and quick
   fixes: https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict
-- New in v2.4.0: Remix + SolidStart + Qwik City adapters (SvelteKit/Nuxt/Astro in v2.3.0), plus a live dogfood workflow — ShotVerdict checks its
+- New in v2.5.0: font-scale sweep (130/150/200% text size with a
+  100%-vs-200% comparison) and a long-unbroken-string check,
+  from community feedback
+- Remix + SolidStart + Qwik City adapters (SvelteKit/Nuxt/Astro in
+  v2.3.0), plus a live dogfood workflow — ShotVerdict checks its
   own live sites on GitHub Actions weekly and publishes the
   report as an artifact
 

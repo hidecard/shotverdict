@@ -1,6 +1,6 @@
 ---
 name: shotverdict
-description: Visual QA gate for web and Flutter UI work (ShotVerdict v2.4.0, CLI or MCP). HARD RULE: run ShotVerdict before claiming any page, component, or layout change is done; error count must be 0 (exit 0 / MCP verdict pass) and you must report the counts — never claim UI done from a screenshot alone. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, no visible focus indicator when tabbing (focus-visible), tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion, font-scale, Arabic-RTL/Devanagari script-stress renders (--stress-scripts, bidi-overflow check) and reduced-motion renders (--reduced-motion: animations/transitions/smooth scrolling still running under prefers-reduced-motion: reduce), network inventory summary (requests by type/domain, first- vs third-party), interactive scenarios (config click/hover/fill/waitForSelector/waitForText/pressKey/assertVisible, labelled renders), framework adapters (generic + Laravel + Next.js + Django + Rails + SvelteKit + Nuxt + Astro + Remix + SolidStart + Qwik safe-route discovery, confirm-before-start), changed-only mode (--changed-only: git diff -> affected routes, shared changes widen to all), evidence schemaVersion 1.0 contract, secret URL redaction, timing summary + timing budget (--timing-budget fails the run when exceeded), --workers + --render-workers (parallel renders within a route), --reuse-contexts (pooled contexts, weaker isolation), --cache (static-asset cache), auth storageState, auto-fix suggestions (suggestedFix css/diff on every finding; MCP shotverdict_suggest_fix, shotverdict_security_summary with third-party risk score, shotverdict_diff_baseline), console errors, and passive web security checks (response headers incl. Permissions-Policy/COOP/CORP, SRI, sensitive-route Cache-Control, mixed content, insecure forms, target=_blank without noopener, inline handlers/javascript: URLs, cookie flags; profiles relaxed/balanced/strict/owasp-baseline, --security-only, SSRF --network-policy public-only). Passive only — not a pentest: no endpoint probing, auth testing or SQLi/XSS execution. Chromium/Firefox/WebKit engines, Storybook story checks, and Flutter golden + semantics checks (tap targets, tappable overlap, missing-label, estimated text overflow, blank-image), custom-check plugins (plugins: [{ name, check }] in a JS config / JS API / Vite options; a throwing plugin is INCOMPLETE, never clean), the Vite plugin (shotverdict/vite, checks the production build after vite build), and the VS Code extension (Marketplace ArkarYan.shotverdict). Reduced-motion and network inventory arrived in v1.5.0.
+description: Visual QA gate for web and Flutter UI work (ShotVerdict v2.5.0, CLI or MCP). HARD RULE: run ShotVerdict before claiming any page, component, or layout change is done; error count must be 0 (exit 0 / MCP verdict pass) and you must report the counts — never claim UI done from a screenshot alone. Covers phone + desktop, light + dark, overflow, clipping, contrast, tap targets, overlap, broken/stretched images, no visible focus indicator when tabbing (focus-visible), tofu/missing glyphs and line-height clipping for complex scripts (Myanmar, Thai, Arabic...), text-expansion, font-scale sweep (130/150/200 + 100%-vs-200% compare, --font-scale-sweep), long-unbroken-string check (unbroken-overflow), Arabic-RTL/Devanagari script-stress renders (--stress-scripts, bidi-overflow check) and reduced-motion renders (--reduced-motion: animations/transitions/smooth scrolling still running under prefers-reduced-motion: reduce), network inventory summary (requests by type/domain, first- vs third-party), interactive scenarios (config click/hover/fill/waitForSelector/waitForText/pressKey/assertVisible, labelled renders), framework adapters (generic + Laravel + Next.js + Django + Rails + SvelteKit + Nuxt + Astro + Remix + SolidStart + Qwik safe-route discovery, confirm-before-start), changed-only mode (--changed-only: git diff -> affected routes, shared changes widen to all), evidence schemaVersion 1.0 contract, secret URL redaction, timing summary + timing budget (--timing-budget fails the run when exceeded), --workers + --render-workers (parallel renders within a route), --reuse-contexts (pooled contexts, weaker isolation), --cache (static-asset cache), auth storageState, auto-fix suggestions (suggestedFix css/diff on every finding; MCP shotverdict_suggest_fix, shotverdict_security_summary with third-party risk score, shotverdict_diff_baseline), console errors, and passive web security checks (response headers incl. Permissions-Policy/COOP/CORP, SRI, sensitive-route Cache-Control, mixed content, insecure forms, target=_blank without noopener, inline handlers/javascript: URLs, cookie flags; profiles relaxed/balanced/strict/owasp-baseline, --security-only, SSRF --network-policy public-only). Passive only — not a pentest: no endpoint probing, auth testing or SQLi/XSS execution. Chromium/Firefox/WebKit engines, Storybook story checks, and Flutter golden + semantics checks (tap targets, tappable overlap, missing-label, estimated text overflow, blank-image), custom-check plugins (plugins: [{ name, check }] in a JS config / JS API / Vite options; a throwing plugin is INCOMPLETE, never clean), the Vite plugin (shotverdict/vite, checks the production build after vite build), and the VS Code extension (Marketplace ArkarYan.shotverdict). Reduced-motion and network inventory arrived in v1.5.0.
 ---
 
 # ShotVerdict: prove the UI, don't eyeball it
@@ -214,7 +214,7 @@ Register it with `npx shotverdict mcp` (stdio) if it is not configured.
 
 ## What it checks
 
-27 checks in total. Per web render: `horizontal-overflow` (with the
+28 checks in total. Per web render: `horizontal-overflow` (with the
 culprit element), `text-clipped`, `text-overflow` (button/card),
 `contrast` (WCAG AA, per theme), `tap-target` (<44x44 on phone),
 `overlap` (interactive elements), `broken-image`, `stretched-image`,
@@ -224,7 +224,7 @@ only),
 `tofu-glyph` (complex-script characters rendering as □ because no font
 in the stack has them), `line-clipping` (stacked Myanmar/Thai marks
 taller than the line box), `bidi-overflow` (RTL text overflowing its
-container, error), `console-error`. In `--reduced-motion` renders
+container, error), `console-error`, `unbroken-overflow` (long no-space token — URL/email/unspaced phrase — clipped or spilling, warn; scrollable/ellipsized/overflow-wrap:anywhere respected). In `--reduced-motion` renders
 only: `reduced-motion` (animation/transition/smooth scrolling still
 running under prefers-reduced-motion: reduce, warn). Once per route, the eleven
 passive security checks: `security-header` (main-document CSP / nosniff /
@@ -279,8 +279,13 @@ Findings tagged `expansionPercent` come from the `--expand` render:
 the layout breaks when strings get longer, so make nav/buttons wrap,
 shrink, or truncate intentionally instead of overflowing. Findings
 tagged `fontScale` come from the `--font-scale` render (root font-size
-scaled to 100-300%, e.g. 130): rem/em layout grew into fixed-px boxes,
-so size containers in rem, let them wrap, or drop fixed heights. A
+scaled to 100-300%, e.g. 130; `--font-scale 130,150,200` or
+`--font-scale-sweep` sweeps sizes and the result's
+`fontScaleCompare` lists findings new at 200% vs 100%): rem/em
+layout grew into fixed-px boxes, so size containers in rem, let
+them wrap, or drop fixed heights. An `unbroken-overflow` warning
+means a long no-space token (URL/email/unspaced phrase) clips or
+spills: `overflow-wrap: anywhere`, or deliberate scroll/ellipsis. A
 `focus-visible` warning means keyboard users cannot see where focus
 is: add a `:focus-visible` outline or box-shadow ring — never
 `outline: none` without a replacement (a background-only change is

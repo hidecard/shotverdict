@@ -4,7 +4,7 @@ import { suggestFix } from './fixes';
 import { computeSecuritySummary } from './security';
 import * as fs from 'fs';
 import { CLI_NAME, CONFIG_FILE, PRODUCT_NAME, VERSION } from './branding';
-import { findConfigFile, loadConfigFile, parseBooleanOption, parseBrowserEngine, parseWorkers, parseFontScale, parseMaxStories, parseNetworkPolicyName, parseReducedMotion, parseRenderWorkers, parseScenarios, parseSecurityProfile, parseStressScripts, parseTimingBudgetMs, parseViewportFlag, resolveOptions } from './config';
+import { findConfigFile, loadConfigFile, parseBooleanOption, parseBrowserEngine, parseWorkers, parseFontScales, parseMaxStories, parseNetworkPolicyName, parseReducedMotion, parseRenderWorkers, parseScenarios, parseSecurityProfile, parseStressScripts, parseTimingBudgetMs, parseViewportFlag, resolveOptions } from './config';
 import { assertUrlAllowed } from './network';
 import { redactDeep } from './redact';
 import { EVIDENCE_SCHEMA_VERSION } from './evidence';
@@ -81,7 +81,8 @@ export const MCP_TOOLS = [
         },
         themes: { type: 'array', items: { type: 'string', enum: ['light', 'dark'] }, description: 'Default ["light","dark"].' },
         expand: { type: 'number', description: 'Also render with visible text lengthened by this percent (e.g. 40 simulates longer translations). 0/omitted disables.' },
-        fontScale: { type: 'number', description: 'Also render with the root font-size scaled to this percent (100-300, e.g. 130 simulates a user who raised their browser font size; rem/em layout grows, px text does not). 100/omitted disables the extra renders. Combines with expand.' },
+        fontScale: { anyOf: [{ type: 'number' }, { type: 'array', items: { type: 'number' } }], description: 'Also render with the root font-size scaled to this percent (100-300, e.g. 130 simulates a user who raised their browser font size; rem/em layout grows, px text does not), or an array sweep like [130,150,200]. 100/omitted disables the extra renders. Result includes fontScaleCompare (100% vs 200%). Combines with expand.' },
+        fontScaleSweep: { type: 'boolean', description: 'Shortcut for fontScale [130,150,200]: render at 130/150/200% root font size with a 100%-vs-200% comparison.' },
         ignoreSelectors: { type: 'array', items: { type: 'string' }, description: 'CSS selectors whose subtrees are excluded (intentional design).' },
         configPath: { type: 'string', description: `Path to ${CONFIG_FILE}. Default: ./${CONFIG_FILE} if present.` },
         baseline: { type: 'string', description: 'Baseline file path. Known findings are reported as baselined; only new findings fail the verdict.' },
@@ -254,8 +255,12 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
   const themes = stringArrayArg(args, 'themes') as Theme[] | undefined;
   const expand = args.expand === undefined ? undefined : Number(args.expand);
   if (expand !== undefined && !Number.isFinite(expand)) throw new Error('"expand" must be a number (percent).');
-  const fontScale =
-    args.fontScale === undefined ? undefined : parseFontScale(args.fontScale, '"fontScale"');
+  const fontScales =
+    args.fontScaleSweep === true
+      ? [130, 150, 200]
+      : args.fontScale === undefined
+        ? undefined
+        : parseFontScales(args.fontScale, '"fontScale"');
   const screenshots = args.screenshots === undefined ? true : Boolean(args.screenshots);
   const storybookArg = stringArg(args, 'storybook');
   if (storybookArg && url) {
@@ -268,7 +273,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     themes: themes || [],
     ignoreSelectors: stringArrayArg(args, 'ignoreSelectors') || [],
     expandPercent: expand,
-    fontScale,
+    fontScales,
     outputDir: stringArg(args, 'outDir'),
     baseline: stringArg(args, 'baseline'),
     sarif: stringArg(args, 'sarif'),
@@ -335,7 +340,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     ignoreSelectors: options.ignoreSelectors,
     severityOverrides: options.severityOverrides,
     expandPercent: options.expandPercent,
-    fontScale: options.fontScale,
+    fontScale: options.fontScales,
     proxy: options.proxy,
     securityProfile: options.securityProfile,
     securityOnly: options.securityOnly,
@@ -419,6 +424,7 @@ export async function mcpCheck(args: Record<string, unknown>, defaultConfigPath?
     networkInventory: result.networkInventory,
     network: result.summary.network,
     securitySummary: result.summary.securitySummary,
+    ...(result.fontScaleCompare ? { fontScaleCompare: result.fontScaleCompare } : {}),
     newErrors,
     newWarnings,
     ...(baselineInfo ? { baseline: baselineInfo } : {}),

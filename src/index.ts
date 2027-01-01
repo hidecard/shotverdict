@@ -10,7 +10,7 @@ export type { DecodedPng, PngStats } from './png';
 export { discoverStories, parseStorybookIndex, storybookBaseUrl, DEFAULT_MAX_STORIES } from './storybook';
 export type { StoryEntry, StorybookDiscovery, DiscoverOptions } from './storybook';
 export type { RunOptions } from './runner';
-export { loadConfigFile, findConfigFile, resolveOptions, resolveTargets, parseViewportFlag, parseExpandPercent, parseFontScale, parseFailOn, parseBrowserEngine, parseMaxStories, parseSecurityProfile, parseIgnoreRules, parseSensitiveRoutes, parseNetworkPolicyName, parseScenarios, parseStressScripts, parseReducedMotion, parseWorkers, parseRenderWorkers, parseBooleanOption, parseTimingBudgetMs, parseChangedOnly, parseStartConfig, parseWaitConfig, parseStorageState } from './config';
+export { loadConfigFile, findConfigFile, resolveOptions, resolveTargets, parseViewportFlag, parseExpandPercent, parseFontScale, parseFontScales, resolveFontScales, parseFailOn, parseBrowserEngine, parseMaxStories, parseSecurityProfile, parseIgnoreRules, parseSensitiveRoutes, parseNetworkPolicyName, parseScenarios, parseStressScripts, parseReducedMotion, parseWorkers, parseRenderWorkers, parseBooleanOption, parseTimingBudgetMs, parseChangedOnly, parseStartConfig, parseWaitConfig, parseStorageState } from './config';
 export { AssetCache, isCacheableAssetRequest, isCacheableAssetResponse, assetCacheKey, replayHeaders, ASSET_CACHE_MAX_ENTRY_BYTES, ASSET_CACHE_MAX_TOTAL_BYTES } from './asset-cache';
 export type { CachedAsset } from './asset-cache';
 export { resolveNetworkPolicy, assertUrlAllowed, networkBlockReason, nonPublicHostReason, isMetadataHost, urlHost, METADATA_HOSTS } from './network';
@@ -32,6 +32,8 @@ export { selectChangedRoutes, routesForChangedFile, gitChangedFiles, changedOnly
 export type { ChangedSelection } from './changed';
 export { runMcpServer, handleMcpMessage, mcpCheck, mcpDoctor, mcpSuggestFix, mcpSecuritySummary, mcpDiffBaseline, MCP_TOOLS } from './mcp';
 export { probe } from './probe';
+export { unbrokenProbe } from './unbroken';
+export { FONT_SCALE_SWEEP, compareFontScale } from './font-scale';
 export { reducedMotionProbe, REDUCED_MOTION_MAX_MS, REDUCED_MOTION_MAX_FINDINGS } from './motion';
 export type { MotionProbeOptions } from './motion';
 export { classifyRequest, safeRequestUrl, summarizeRouteNetwork, summarizeNetworkInventory, NETWORK_MAX_DOMAINS, NETWORK_MAX_FAILED_LISTED } from './network-inventory';
