@@ -21,6 +21,12 @@ import type { ChangedOnlyInfo } from './types';
  * - Laravel `routes/web.php`, Blade views and `public/` assets
  *   widen to all routes (view->route mapping is not knowable from
  *   the file name alone).
+ * - Monorepo package prefixes (`apps/<name>/`, `packages/<name>/`,
+ *   `services/<name>/`, `sites/<name>/`, `projects/<name>/`) are
+ *   stripped before mapping, so `apps/web/app/pricing/page.tsx`
+ *   maps to `/pricing` and a shared `packages/ui/src/...` change
+ *   widens to all routes. Run one job per app (see the monorepo
+ *   recipe in docs) — route names are per-app, not global.
  * - Docs/tests/CI-only files map to no route.
  * - Anything unrecognised widens to all routes. Changed-only must
  *   never silently skip a route it cannot prove unaffected.
@@ -66,10 +72,26 @@ function normalize(file: string): string {
 }
 
 /** Map one changed file to routes, 'all', or 'none'. */
+const MONOREPO_PREFIX = /^(apps|packages|services|sites|projects)\/[^/]+\//;
+
 export function routesForChangedFile(
   rawFile: string
 ): { kind: 'routes'; routes: string[] } | { kind: 'all' | 'none'; reason: string } {
-  const file = normalize(rawFile);
+  const normalized = normalize(rawFile);
+  // Monorepo: strip package prefixes (possibly nested, e.g.
+  // apps/group/web/...) and map the app-relative remainder. The
+  // reason keeps the original path so evidence stays readable.
+  let file = normalized;
+  let stripped = false;
+  while (MONOREPO_PREFIX.test(file)) {
+    file = file.replace(MONOREPO_PREFIX, '');
+    stripped = true;
+  }
+  if (stripped && file !== normalized) {
+    const inner = routesForChangedFile(file);
+    if (inner.kind === 'routes') return inner;
+    return { kind: inner.kind, reason: `${normalized} (monorepo prefix stripped): ${inner.reason}` };
+  }
   const base = path.posix.basename(file);
 
 

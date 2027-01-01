@@ -1,5 +1,45 @@
 # Changelog
 
+## v2.9.0
+
+Ethiopic/Bengali fixtures + Laravel/Next.js recipes + monorepo
+changed-only. 28 checks (unchanged).
+
+- **Bengali coverage**: `tofu-glyph` and `line-clipping` now cover
+  Bengali (U+0980–U+09FF) alongside Myanmar, Thai, Khmer, Lao,
+  Arabic, Devanagari and Ethiopic; the Flutter text-width estimate
+  counts Bengali base glyphs at 0.65 like the other complex
+  scripts.
+- **Clean fixtures** (good-first seeds landed):
+  `clean-ethiopic.html` (Amharic only) and `clean-bengali.html`
+  (Bengali only, conjuncts and stacked marks) — both embed Noto
+  subset fonts (OFL; `scripts/make-fixture-fonts.py` now also
+  injects `ethiopic-subset` and `bengali-subset`, and the tofu-box
+  font maps Bengali codepoints too) so they render real glyphs on
+  machines with no Ethiopic/Bengali system font. Both: zero
+  findings across phone/desktop x light/dark.
+- **Recipes**: Laravel form-state scenarios
+  (`examples/laravel/form-states.config.json` — fill, submit an
+  invalid email, wait for `.invalid-feedback` from `@error`,
+  assert visible; never submits a valid form) and Next.js
+  server-action form-state scenarios
+  (`examples/nextjs/server-action-form.config.json` — wait for
+  the `[role=alert]` error summary from `useActionState`).
+- **Monorepo changed-only**: package prefixes (`apps/<name>/`,
+  `packages/<name>/`, `services/<name>/`, `sites/<name>/`,
+  `projects/<name>/`, possibly nested) are stripped before
+  mapping changed files to routes, so
+  `apps/web/app/pricing/page.tsx` maps to `/pricing` and a shared
+  `packages/ui/src/...` change widens to all routes. Docs EN+MM
+  and README gain a monorepo recipe (one job per app);
+  `examples/github-action/monorepo-changed-only.yml` is the
+  copy-paste starting point.
+- Community good-first seeds refreshed (monorepo docs,
+  Ethiopic/Bengali fixtures and Laravel/Next.js recipes landed).
+  Docs EN+MM, README, skill and Product Hunt draft updated;
+  version/Action/MCP pins swept to 2.9.0. Showcase screenshots
+  remain the labelled v2.1.0 run.
+
 ## v2.8.0
 
 Arabic/Devanagari fixtures + Django/Rails recipes. 28 checks

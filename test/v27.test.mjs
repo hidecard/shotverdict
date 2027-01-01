@@ -37,26 +37,26 @@ test('v2.7.0 recipes: LiveView form config + baseline Action recipe valid', () =
   const types = cfg.scenarios.flatMap((s) => s.actions.map((a) => a.type));
   for (const t of ['fill', 'click', 'waitForSelector', 'assertVisible']) assert.ok(types.includes(t), t);
   const yml = fs.readFileSync(path.join(root, 'examples/github-action/baseline.yml'), 'utf8');
-  assert.match(yml, /hidecard\/shotverdict@v2\.8\.0/);
+  assert.match(yml, /hidecard\/shotverdict@v2\.9\.0/);
   assert.match(yml, /baseline: shotverdict-baseline\.json/);
   assert.match(yml, /--write-baseline/);
   const action = fs.readFileSync(path.join(root, 'action.yml'), 'utf8');
   assert.match(action, /^\s+baseline:/m);
 });
 
-test('current surfaces (v2.7.0 fixtures, pins at 2.8.0): version, docs EN/MM, community, pins', () => {
+test('current surfaces (v2.7.0 fixtures, pins at 2.9.0): version, docs EN/MM, community, pins', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '2.8.0');
+  assert.equal(pkg.version, '2.9.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '2.8.0'); assert.equal(lock.packages[''].version, '2.8.0');
+  assert.equal(lock.version, '2.9.0'); assert.equal(lock.packages[''].version, '2.9.0');
   const docs = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
-  assert.match(docs, /New in v2\.8\.0/); assert.match(docs, /v2\.8\.0 အသစ်များ/);
-  assert.match(docs, /<span class="ver">v2\.8\.0<\/span>/);
-  assert.match(docs, /ShotVerdict v2\.8\.0/);
+  assert.match(docs, /New in v2\.9\.0/); assert.match(docs, /v2\.9\.0 အသစ်များ/);
+  assert.match(docs, /<span class="ver">v2\.9\.0<\/span>/);
+  assert.match(docs, /ShotVerdict v2\.9\.0/);
   for (const f of ['README.md', 'CHANGELOG.md', 'skills/shotverdict/SKILL.md', 'community/PRODUCT-HUNT.md'])
-    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('2.8.0'), f);
+    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('2.9.0'), f);
   const seeds = fs.readFileSync(path.join(root, 'community/GOOD-FIRST-ISSUES.md'), 'utf8');
-  assert.match(seeds, /landed in v2\.8\.0/);
+  assert.match(seeds, /landed in v2\.9\.0/);
   assert.ok(!/clean Vue\/Nuxt-content page\*\* — like/.test(seeds), 'landed seed removed');
   // Embedded subset fonts present (real glyphs, not placeholders).
   for (const [fixture, marker] of [['clean-khmer.html', 'khmer-subset'], ['clean-lao.html', 'lao-subset']]) {

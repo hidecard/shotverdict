@@ -1,0 +1,39 @@
+# Copy to .github/workflows/shotverdict.yml in a monorepo.
+# One job per app: changed-only strips apps/<name>/ (also
+# packages/, services/, sites/, projects/) prefixes before mapping
+# page files to routes, and a shared packages/ui change widens to
+# all routes of every app job that sees it. Route names are
+# per-app, so do not merge two apps into one job/config.
+name: ShotVerdict (monorepo)
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # - run: <install + build + start apps/web on :3000>
+      - uses: hidecard/shotverdict@v2.9.0
+        with:
+          url: http://localhost:3000
+          config: apps/web/shotverdict.config.json
+          changed-only: 'true'
+          changed-base: origin/${{ github.base_ref }}
+          fail-on: error
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # - run: <install + build + start apps/docs on :3001>
+      - uses: hidecard/shotverdict@v2.9.0
+        with:
+          url: http://localhost:3001
+          config: apps/docs/shotverdict.config.json
+          changed-only: 'true'
+          changed-base: origin/${{ github.base_ref }}
+          fail-on: error

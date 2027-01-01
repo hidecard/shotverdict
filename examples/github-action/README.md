@@ -12,11 +12,15 @@ does not start your server).
   say so.
 - [`sarif.yml`](sarif.yml) — also upload SARIF to GitHub code
   scanning (needs `security-events: write`).
+- [`monorepo-changed-only.yml`](monorepo-changed-only.yml) —
+  changed-only in a monorepo: one job per app, `apps/<name>/`
+  prefixes stripped before route mapping, shared-package changes
+  widen to all routes.
 - [`baseline.yml`](baseline.yml) — adopt on an app with known
   findings: only NEW findings fail; shrink the committed baseline
   as you fix them.
 
-Pin a version (`@v2.8.0`) so a new release never changes your gate
+Pin a version (`@v2.9.0`) so a new release never changes your gate
 silently. Adopting on an app with known findings? Record a baseline
 first: `shotverdict check <url> --write-baseline shotverdict-baseline.json`,
 commit it, and pass `baseline: shotverdict-baseline.json`.
