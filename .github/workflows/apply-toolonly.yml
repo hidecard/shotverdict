@@ -1,0 +1,58 @@
+name: apply-toolonly
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply tool-only showcase overlay and remove docs screenshots
+        run: |
+          set -eux
+          mkdir -p /tmp/preserve
+          cp .github/workflows/ci.yml /tmp/preserve/ci.yml
+          cp .github/workflows/publish.yml /tmp/preserve/publish.yml
+          tar -tzf shotverdict-showcase-toolonly.tgz | head -n 200
+          rm -rf /tmp/overlay && mkdir -p /tmp/overlay
+          tar -xzf shotverdict-showcase-toolonly.tgz -C /tmp/overlay
+          find /tmp/overlay -maxdepth 3 -print | head -n 200
+          python3 - <<'PY'
+          import os, shutil, pathlib
+          root=pathlib.Path('/tmp/overlay')
+          entries=[p for p in root.iterdir() if p.name not in ('.git',)]
+          src=root
+          if len(entries)==1 and entries[0].is_dir() and not (root/'README.md').exists() and not (root/'docs').exists():
+              src=entries[0]
+          print('overlay source:', src)
+          skip={'.git','node_modules','shotverdict-showcase-toolonly.tgz'}
+          for dirpath, dirnames, filenames in os.walk(src):
+              dirnames[:]=[d for d in dirnames if d not in skip]
+              for fn in filenames:
+                  if fn in skip: continue
+                  s=pathlib.Path(dirpath)/fn
+                  rel=s.relative_to(src)
+                  if str(rel) in ('.github/workflows/ci.yml','.github/workflows/publish.yml','.github/workflows/apply-toolonly.yml'): continue
+                  d=pathlib.Path.cwd()/rel
+                  d.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(s,d)
+                  print('copied', rel)
+          PY
+          cp /tmp/preserve/ci.yml .github/workflows/ci.yml
+          cp /tmp/preserve/publish.yml .github/workflows/publish.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -f --ignore-unmatch docs/showcase/docs-desktop.png docs/showcase/docs-phone-mm.png
+          rm -f shotverdict-showcase-toolonly.tgz .github/workflows/apply-toolonly.yml
+          ls -la docs/showcase
+          test "$(find docs/showcase -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 3
+          test ! -e docs/showcase/docs-desktop.png
+          test ! -e docs/showcase/docs-phone-mm.png
+          if grep -R -n -E 'docs-desktop|docs-phone-mm' README.md docs/index.html docs/showcase 2>/dev/null; then echo 'stale docs screenshot reference found'; exit 1; fi
+          git status --short
+          git add -A
+          git status --short
+          git diff --cached --stat
+          git commit -m 'docs: tool-only showcase, remove docs screenshots'
+          git push origin HEAD:main
