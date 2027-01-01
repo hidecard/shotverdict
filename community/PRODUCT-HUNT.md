@@ -1,4 +1,4 @@
-# Product Hunt copy — ShotVerdict v2.8.0 (draft)
+# Product Hunt copy — ShotVerdict v2.9.0 (draft)
 
 Refresh draft for https://www.producthunt.com/products/shotverdict
 (previous copy described v1.6.0). Honest numbers only: 28 checks,
@@ -22,7 +22,7 @@ npx shotverdict@latest check http://localhost:3000
 
 ## Maker comment (pinned)
 
-Hi Product Hunt — maker here. ShotVerdict v2.8.0 is live.
+Hi Product Hunt — maker here. ShotVerdict v2.9.0 is live.
 
 AI coding tools ship pages that look fine in one screenshot and
 break on a real phone: horizontal overflow, Myanmar text clipped
@@ -49,9 +49,12 @@ What's in it now:
   plugin API, Storybook mode, Flutter golden + semantics checks
 - VS Code extension with Problems-panel diagnostics and quick
   fixes: https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict
-- New in v2.8.0: clean Arabic-only RTL + Devanagari-only fixtures
-  (embedded subset fonts, zero false findings), Django form-state
-  and Rails Turbo form-state recipes
+- New in v2.9.0: clean Ethiopic-only + Bengali-only fixtures
+  (embedded subset fonts, zero false findings; Bengali
+  tofu/line-clipping coverage added), Laravel + Next.js
+  server-action form-state recipes, monorepo changed-only
+- Clean Arabic-only RTL + Devanagari-only fixtures, Django
+  form-state and Rails Turbo form-state recipes (v2.8.0)
 - Clean Vue/Svelte/Khmer/Lao fixtures, LiveView form-state +
   baseline-in-CI recipes, VS Code 0.3.0 (v2.7.0)
 - Angular, Ember and Phoenix framework adapters (v2.6.0)

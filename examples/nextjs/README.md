@@ -125,3 +125,18 @@ Notes:
 - `next/image`, `next/font` and streaming/RSC need no special config:
   ShotVerdict waits for load + fonts and auto-scrolls to trigger
   lazy content before checking.
+
+## Server-action form-state recipe (v2.9.0)
+
+`server-action-form.config.json` checks a Next.js server-action
+form in its error-summary and filled states: scenarios fill
+fields, submit an invalid email, wait for the `[role=alert]`
+error summary your action returns via `useActionState` (rename
+the selector if your summary uses a class instead), and assert it
+is visible — each state is its own labelled render. Adjust the
+route and the `#name`/`#email`/`#message` selectors to your form.
+The recipe never submits a valid form, so the action creates no
+record; point it at a dev/preview deployment with test data
+anyway. Note the browser's built-in `type="email"` validation
+can block the submit before the action runs — add `noValidate`
+to the form if the error state never appears.

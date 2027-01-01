@@ -6,15 +6,15 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 test('v2.5.0 version swept everywhere current (v2.2.0 dogfood kept)', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '2.8.0');
+  assert.equal(pkg.version, '2.9.0');
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(lock.version, '2.8.0');
-  assert.equal(lock.packages[''].version, '2.8.0');
-  assert.match(read('src/branding.ts'), /VERSION = '2\.8\.0'/);
+  assert.equal(lock.version, '2.9.0');
+  assert.equal(lock.packages[''].version, '2.9.0');
+  assert.match(read('src/branding.ts'), /VERSION = '2\.9\.0'/);
   assert.match(read('README.md'), /New in v2\.3\.0/);
-  assert.match(read('README.md'), /hidecard\/shotverdict@v2\.8\.0/);
+  assert.match(read('README.md'), /hidecard\/shotverdict@v2\.9\.0/);
   const docs = read('docs/index.html');
-  assert.match(docs, /<span class="ver">v2\.8\.0<\/span>/);
+  assert.match(docs, /<span class="ver">v2\.9\.0<\/span>/);
   assert.match(docs, /New in v2\.3\.0/);
   assert.match(docs, /v2\.3\.0 အသစ်များ/);
   assert.match(read('CHANGELOG.md'), /## v2\.3\.0/);

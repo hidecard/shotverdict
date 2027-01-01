@@ -49,19 +49,19 @@ test('v2.8.0 recipes: Django form-states + Rails Turbo form configs valid', () =
   assert.match(fs.readFileSync(path.join(root, 'examples/rails/README.md'), 'utf8'), /turbo-form\.config\.json/);
 });
 
-test('v2.8.0 surfaces: version, docs EN/MM, community, embedded fonts', () => {
+test('current surfaces (v2.8.0 fixtures, pins at 2.9.0): version, docs EN/MM, community, embedded fonts', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '2.8.0');
+  assert.equal(pkg.version, '2.9.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '2.8.0'); assert.equal(lock.packages[''].version, '2.8.0');
+  assert.equal(lock.version, '2.9.0'); assert.equal(lock.packages[''].version, '2.9.0');
   const docs = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
-  assert.match(docs, /New in v2\.8\.0/); assert.match(docs, /v2\.8\.0 အသစ်များ/);
-  assert.match(docs, /<span class="ver">v2\.8\.0<\/span>/);
-  assert.match(docs, /ShotVerdict v2\.8\.0/);
+  assert.match(docs, /New in v2\.9\.0/); assert.match(docs, /v2\.9\.0 အသစ်များ/);
+  assert.match(docs, /<span class="ver">v2\.9\.0<\/span>/);
+  assert.match(docs, /ShotVerdict v2\.9\.0/);
   for (const f of ['README.md', 'CHANGELOG.md', 'skills/shotverdict/SKILL.md', 'community/PRODUCT-HUNT.md'])
-    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('2.8.0'), f);
+    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('2.9.0'), f);
   const seeds = fs.readFileSync(path.join(root, 'community/GOOD-FIRST-ISSUES.md'), 'utf8');
-  assert.match(seeds, /landed in v2\.8\.0/);
+  assert.match(seeds, /landed in v2\.9\.0/);
   assert.ok(!/clean Arabic-only page/.test(seeds), 'landed seed removed');
   for (const [fixture, marker] of [['clean-arabic.html', 'arabic-subset'], ['clean-devanagari.html', 'devanagari-subset']]) {
     const html = fs.readFileSync(path.join(root, 'fixtures', fixture), 'utf8');

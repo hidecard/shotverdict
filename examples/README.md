@@ -8,8 +8,8 @@ release.
 
 | Example | What it shows |
 | --- | --- |
-| [`nextjs/`](nextjs/README.md) | Next.js config + CI workflow + security headers (community-contributed) |
-| [`laravel/`](laravel/README.md) | Laravel adapter: safe-route discovery from `routes/web.php`, CI workflow |
+| [`nextjs/`](nextjs/README.md) | Next.js config + CI workflow + security headers (community-contributed) + server-action form-state recipe |
+| [`laravel/`](laravel/README.md) | Laravel adapter: safe-route discovery from `routes/web.php`, CI workflow + form-state recipe |
 | [`django/`](django/README.md) | Django adapter: `urls.py` source-only discovery + form-state recipe |
 | [`rails/`](rails/README.md) | Rails adapter: `config/routes.rb` source-only discovery + Turbo form-state recipe |
 | [`sveltekit/`](sveltekit/README.md) | SvelteKit adapter: `src/routes/+page.svelte` discovery |
@@ -21,7 +21,7 @@ release.
 | [`angular/`](angular/README.md) | Angular adapter: Routes-array source discovery |
 | [`ember/`](ember/README.md) | Ember adapter: `app/router` this.route discovery |
 | [`phoenix/`](phoenix/README.md) | Phoenix adapter: `router.ex` source-only discovery |
-| [`github-action/`](github-action/README.md) | Action recipes: basic gate, changed-only PRs, SARIF to code scanning, baseline-in-CI |
+| [`github-action/`](github-action/README.md) | Action recipes: basic gate, changed-only PRs, monorepo changed-only (one job per app), SARIF to code scanning, baseline-in-CI |
 | [`mcp/`](mcp/README.md) | MCP server config for coding agents (`.mcp.json` shape) |
 | [`plugin/`](plugin/README.md) | Custom-check plugin in a JavaScript config |
 | [`storybook/`](storybook/README.md) | Storybook mode config + command |
