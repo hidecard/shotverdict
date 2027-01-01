@@ -300,7 +300,7 @@ running under prefers-reduced-motion: reduce (--reduced-motion
 renders, warn), tofu/missing
 glyphs, line-height clipping and bidi-overflow (RTL text overflowing
 its container, error) for complex scripts (Myanmar, Thai, Khmer, Lao,
-Arabic, Devanagari, Bengali, Tamil, Telugu, Malayalam, Sinhala, Ethiopic), console errors, long unbroken strings (URL/email/unspaced phrase)
+Arabic, Devanagari, Bengali, Tamil, Telugu, Malayalam, Kannada, Gujarati, Sinhala, Ethiopic), console errors, long unbroken strings (URL/email/unspaced phrase)
 clipped or spilling out of their container (unbroken-overflow, warn).
 Every finding carries
 suggestedFix {css?, diff?, note?}: a deterministic starting fix from

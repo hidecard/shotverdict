@@ -16,8 +16,8 @@ release.
 | [`nuxt/`](nuxt/README.md) | Nuxt adapter: `pages/*.vue` discovery + server-route form-state recipe |
 | [`astro/`](astro/README.md) | Astro adapter: `src/pages` discovery + form-state recipe |
 | [`remix/`](remix/README.md) | Remix/React Router adapter: `app/routes` flat-file discovery + form-state recipe |
-| [`solidstart/`](solidstart/README.md) | SolidStart adapter: `src/routes` discovery |
-| [`qwik/`](qwik/README.md) | Qwik City adapter: `src/routes` index-file discovery |
+| [`solidstart/`](solidstart/README.md) | SolidStart adapter: `src/routes` discovery + form-state recipe |
+| [`qwik/`](qwik/README.md) | Qwik City adapter: `src/routes` index-file discovery + form-state recipe |
 | [`angular/`](angular/README.md) | Angular adapter: Routes-array source discovery |
 | [`ember/`](ember/README.md) | Ember adapter: `app/router` this.route discovery |
 | [`phoenix/`](phoenix/README.md) | Phoenix adapter: `router.ex` source-only discovery |

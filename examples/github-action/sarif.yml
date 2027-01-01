@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # - run: <install + build + start your app on :3000>
-      - uses: hidecard/shotverdict@v3.1.0
+      - uses: hidecard/shotverdict@v3.2.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
