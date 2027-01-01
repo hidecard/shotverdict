@@ -24,7 +24,7 @@ if(map[h]&&map[h].indexOf('index.html')!==0)location.replace(map[h]);})();
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v3.0.0</span>
+    <span class="ver">v3.1.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -84,11 +84,15 @@ npx shotverdict check http://localhost:3000</code></pre>
     <div class="tiles">
       <div class="tile"><div class="num">28</div><div class="lbl">စစ်ဆေးမှု — overflow, clipping, contrast, tap target, focus အမှတ်အသား, reduced motion, ပုံများ, tofu အကွက်, bidi-overflow, လုံခြုံရေး header များ, mixed content, မလုံခြုံသော form များ, Flutter label နှင့် blank golden စသည်တို့ — တွေ့ရှိချက်တိုင်းတွင် suggestedFix ပါဝင်သည်</div></div>
       <div class="tile"><div class="num">4</div><div class="lbl">route တိုင်းကို render လုပ်သည့်အကြိမ် — ဖုန်း + desktop, light + dark</div></div>
-      <div class="tile"><div class="num">10</div><div class="lbl">ပျောက်နေသော အက္ခရာနှင့် ပြတ်နေသော အမှတ်အသားများကို စစ်ဆေးသည့် ရှုပ်ထွေးသော အက္ခရာစနစ်</div></div>
+      <div class="tile"><div class="num">12</div><div class="lbl">ပျောက်နေသော အက္ခရာနှင့် ပြတ်နေသော အမှတ်အသားများကို စစ်ဆေးသည့် ရှုပ်ထွေးသော အက္ခရာစနစ်</div></div>
       <div class="tile"><div class="num">0</div><div class="lbl">cloud, API key, account — screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ</div></div>
     </div>
   </section>
 <section id="problem">
+    <div class="callout callout-tip">
+      <p class="callout-label">v3.1.0 အသစ်များ</p>
+      <p><strong>Malayalam/Telugu လွှမ်းခြုံမှုနှင့် Astro/Remix recipe များ:</strong> <code>tofu-glyph</code>/<code>line-clipping</code> က <strong>Telugu</strong> (U+0C00–U+0C7F) နှင့် <strong>Malayalam</strong> (U+0D00–U+0D7F) ကိုပါ လွှမ်းခြုံလာပြီး ရှုပ်ထွေးသော အက္ခရာစနစ် ဆယ့်နှစ်မျိုး ဖြစ်လာပါတယ် — သန့်ရှင်းသော Telugu သီးသန့်နှင့် Malayalam သီးသန့် fixture များနှင့်အတူ (Noto subset font ထည့်သွင်းထားပြီး ဖုန်း/desktop × light/dark တွင် တွေ့ရှိချက် လုံးဝ မရှိပါ)။ Form-state recipe အသစ်များ — Astro Actions / endpoint form (<code>examples/astro/form-states.config.json</code>) နှင့် Remix / React Router action form (<code>examples/remix/form-states.config.json</code>) ပါ။ စစ်ဆေးမှု ၂၈ မျိုး မပြောင်းပါ။</p>
+    </div>
     <div class="callout callout-tip">
       <p class="callout-label">v3.0.0 အသစ်များ</p>
       <p><strong>စာမျက်နှာခွဲထားသော docs + Tamil/Sinhala လွှမ်းခြုံမှုနှင့် SvelteKit/Nuxt recipe များ:</strong> ဒီ docs များက ယခု navigation ကိုယ်စီနှင့် စာမျက်နှာသီးသန့်များ ဖြစ်လာပါပြီ (မြန်မာက ဒီမှာ <code>mm/</code> အောက်မှာ၊ English က အပေါ်အဆင့်မှာ — ရောနှောထားတဲ့ စာမျက်နှာတစ်ခုတည်း မဟုတ်တော့ပါ၊ အဟောင်း <code>?lang=mm</code> နှင့် <code>#section</code> link များက အလိုအလျောက် လွှဲပေးပါတယ်)။ <code>tofu-glyph</code>/<code>line-clipping</code> က <strong>Tamil</strong> (U+0B80–U+0BFF) နှင့် <strong>Sinhala</strong> (U+0D80–U+0DFF) ကိုပါ လွှမ်းခြုံလာပြီး ရှုပ်ထွေးသော အက္ခရာစနစ် ဆယ်မျိုး ဖြစ်လာပါတယ် — သန့်ရှင်းသော Tamil သီးသန့်နှင့် Sinhala သီးသန့် fixture များနှင့်အတူ (Noto subset font ထည့်သွင်းထားပြီး ဖုန်း/desktop × light/dark တွင် တွေ့ရှိချက် လုံးဝ မရှိပါ)။ Form-state recipe အသစ်များ — SvelteKit form action (<code>examples/sveltekit/form-actions.config.json</code>) နှင့် Nuxt server-route form (<code>examples/nuxt/form-states.config.json</code>) ပါ။ စစ်ဆေးမှု ၂၈ မျိုး မပြောင်းပါ။</p>
@@ -170,7 +174,7 @@ npx shotverdict check http://localhost:3000</code></pre>
 </div>
 <footer>
 <div class="footer-inner">
-    <p><strong>ShotVerdict v3.0.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <p><strong>ShotVerdict v3.1.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
     <nav class="footer-links" aria-label="အောက်ခြေ">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

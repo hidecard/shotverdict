@@ -14,8 +14,8 @@ release.
 | [`rails/`](rails/README.md) | Rails adapter: `config/routes.rb` source-only discovery + Turbo form-state recipe |
 | [`sveltekit/`](sveltekit/README.md) | SvelteKit adapter: `src/routes/+page.svelte` discovery + form-action recipe |
 | [`nuxt/`](nuxt/README.md) | Nuxt adapter: `pages/*.vue` discovery + server-route form-state recipe |
-| [`astro/`](astro/README.md) | Astro adapter: `src/pages` discovery |
-| [`remix/`](remix/README.md) | Remix/React Router adapter: `app/routes` flat-file discovery |
+| [`astro/`](astro/README.md) | Astro adapter: `src/pages` discovery + form-state recipe |
+| [`remix/`](remix/README.md) | Remix/React Router adapter: `app/routes` flat-file discovery + form-state recipe |
 | [`solidstart/`](solidstart/README.md) | SolidStart adapter: `src/routes` discovery |
 | [`qwik/`](qwik/README.md) | Qwik City adapter: `src/routes` index-file discovery |
 | [`angular/`](angular/README.md) | Angular adapter: Routes-array source discovery |

@@ -1,0 +1,98 @@
+name: Live dogfood
+
+# ShotVerdict checks its own live sites on GitHub Actions (real
+# Chromium, real network) — the route that works when a local
+# machine's browser cannot reach the sites. Findings are reported
+# honestly in the step summary and the uploaded artifact; the job
+# fails ONLY when a run is INCOMPLETE (exit 2: renders failed to
+# load, so nothing was actually checked). Exit 1 (findings) does
+# not fail the job — dogfood findings are signal, not a gate.
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Optional single URL to check instead of the default live sites"
+        required: false
+        type: string
+  schedule:
+    # Weekly, Monday 03:17 UTC (off-peak minute to dodge queue spikes)
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dogfood-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dogfood:
+    name: Dogfood ${{ matrix.name }}
+    runs-on: ubuntu-24.04 # pinned: Playwright 1.55.1 has no Chromium for ubuntu26.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: docs
+            url: https://hidecard.github.io/shotverdict/
+          - name: atuthin
+            url: https://www.atuthin.com/
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium (with system deps)
+        run: npx playwright install --with-deps chromium
+
+      - name: Build
+        run: npm run build
+
+      - name: Run ShotVerdict on the live site
+        id: check
+        env:
+          INPUT_URL: ${{ inputs.url }}
+          MATRIX_URL: ${{ matrix.url }}
+          TARGET_NAME: ${{ matrix.name }}
+        run: |
+          set +e
+          URL="${INPUT_URL:-$MATRIX_URL}"
+          echo "Checking $URL"
+          node dist/cli.js check "$URL" --out "dogfood-report/$TARGET_NAME" \
+            --network-policy public-only 2>&1 | tee "dogfood-$TARGET_NAME.log"
+          code=${PIPESTATUS[0]}
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Dogfood: $TARGET_NAME"
+            echo ""
+            echo "- URL: $URL"
+            echo "- Exit code: $code (0 clean, 1 findings, 2 INCOMPLETE)"
+            echo ""
+            echo '```'
+            tail -n 25 "dogfood-$TARGET_NAME.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" = "2" ]; then
+            echo "::error::Dogfood run INCOMPLETE for $URL — renders failed to load, nothing was checked."
+            exit 1
+          fi
+          exit 0
+
+      - name: Upload report + evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dogfood-${{ matrix.name }}-${{ github.run_number }}
+          path: |
+            dogfood-report/${{ matrix.name }}
+            dogfood-${{ matrix.name }}.log
+          if-no-files-found: warn
+          retention-days: 30

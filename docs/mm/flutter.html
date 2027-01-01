@@ -19,7 +19,7 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v3.0.0</span>
+    <span class="ver">v3.1.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -125,7 +125,7 @@ shotverdict flutter ./shotverdict-goldens --write-baseline shotverdict-baseline.
     <p>Semantics ဖိုင် <strong>မရှိတဲ့</strong> golden က blank-image စစ်ဆေးမှုကိုတော့ ရပြီး semantics မရှိဘူးလို့ ရေတွက်အစီရင်ခံပါတယ် — အပြည့်အဝ စစ်ပြီးသားလို့ တိတ်တိတ် မသတ်မှတ်ပါ။ PNG မရှိတဲ့ semantics ဖိုင်၊ ပုံစံပျက်နေတဲ့ semantics ဖိုင်၊ decode လုပ်မရတဲ့ PNG ဆိုရင် အဲဒီ render က <strong>INCOMPLETE</strong> (exit 2) ဖြစ်ပါတယ် — web mode ရဲ့ false-clean စည်းမျဉ်းအတိုင်းပါပဲ။ Directory အလွတ် ဒါမှမဟုတ် မရှိရင် usage error ဖြစ်ပြီး clean pass မဟုတ်ပါ။ အထောက်အထားက တွေ့ရှိချက်ကို အကွက်ခတ်ထားတဲ့ golden မိတ္တူဖြစ်ပြီး <code>--baseline</code>, <code>--sarif</code>, <code>--fail-on</code>, <code>--out</code>, <code>--no-screenshots</code> နဲ့ config <code>severityOverrides</code> တွေက web mode အတိုင်း အလုပ်လုပ်ပါတယ်။</p>
 
     <h3>Text-overflow က ခန့်မှန်းချက်ပါ — formula က ဒီမှာပါ</h3>
-    <p>ခန့်မှန်းအကျယ်က glyph တစ်ခုချင်းစီရဲ့ advance ပေါင်းလဒ် × font size (node <code>fontSize</code>၊ မရှိရင် 14) ပါ။ Font size ရဲ့ အချိုးအဖြစ် advance တွေ — ပေါင်းစပ်အမှတ်အသားတွေ 0 (သူတို့ base ပေါ်မှာ ထပ်နေတာမို့ မြန်မာ kinzi နဲ့ သရအမှတ်တွေ အကျယ် မစားပါ)၊ space နဲ့ ကျဉ်းတဲ့ glyph တွေ 0.3၊ ကျယ်တဲ့ Latin (<code>M W @ %</code>) 0.8၊ CJK/fullwidth 1.0၊ မြန်မာ/ထိုင်း/လာအို/ခမာ/အာရဗီ/Devanagari/Bengali/Tamil/Sinhala/Ethiopic base glyph တွေ 0.65၊ ကျန်တာအားလုံး 0.5 ပါ။ ရနိုင်တဲ့အကျယ်က rect အကျယ် (tappable အတွက် padding 16px နုတ်ပြီး) × ယူဆထားတဲ့ စာကြောင်းအရေအတွက်ပါ — tappable က <code>maxLines</code> မပြောရင် 1 ကြောင်း၊ စာသက်သက်က သူ့အမြင့်က ခွင့်ပြုတဲ့ ကြောင်းအရေအတွက်အထိ wrap ဖြစ်ပါတယ်။ မြင်ရတဲ့ <code>text</code> ကို ဦးစားပေးပါတယ်။ <code>label</code> ကို စာအဖြစ် သတ်မှတ်တာက non-tappable node တွေနဲ့ ကျယ်တဲ့ tappable တွေအတွက်ပဲပါ — လေးထောင့်ပုံ icon button ရဲ့ label က accessibility အမည်ဖြစ်ပြီး မြင်ရတဲ့စာ မဟုတ်တာမို့ ဘယ်တော့မှ မခန့်မှန်းပါ။ 1.15× အထက်ဆိုရင် warn၊ 2× နဲ့ အထက်ဆိုရင် error ဖော်ပြပါတယ်။ ဒါက text layout မဟုတ်ပါ — golden နဲ့ တိုက်စစ်ပြီး <code>text</code>/<code>fontSize</code>/<code>maxLines</code> export လုပ်ပြီး ပိုတိကျအောင် လုပ်ပါ။</p>
+    <p>ခန့်မှန်းအကျယ်က glyph တစ်ခုချင်းစီရဲ့ advance ပေါင်းလဒ် × font size (node <code>fontSize</code>၊ မရှိရင် 14) ပါ။ Font size ရဲ့ အချိုးအဖြစ် advance တွေ — ပေါင်းစပ်အမှတ်အသားတွေ 0 (သူတို့ base ပေါ်မှာ ထပ်နေတာမို့ မြန်မာ kinzi နဲ့ သရအမှတ်တွေ အကျယ် မစားပါ)၊ space နဲ့ ကျဉ်းတဲ့ glyph တွေ 0.3၊ ကျယ်တဲ့ Latin (<code>M W @ %</code>) 0.8၊ CJK/fullwidth 1.0၊ မြန်မာ/ထိုင်း/လာအို/ခမာ/အာရဗီ/Devanagari/Bengali/Tamil/Telugu/Malayalam/Sinhala/Ethiopic base glyph တွေ 0.65၊ ကျန်တာအားလုံး 0.5 ပါ။ ရနိုင်တဲ့အကျယ်က rect အကျယ် (tappable အတွက် padding 16px နုတ်ပြီး) × ယူဆထားတဲ့ စာကြောင်းအရေအတွက်ပါ — tappable က <code>maxLines</code> မပြောရင် 1 ကြောင်း၊ စာသက်သက်က သူ့အမြင့်က ခွင့်ပြုတဲ့ ကြောင်းအရေအတွက်အထိ wrap ဖြစ်ပါတယ်။ မြင်ရတဲ့ <code>text</code> ကို ဦးစားပေးပါတယ်။ <code>label</code> ကို စာအဖြစ် သတ်မှတ်တာက non-tappable node တွေနဲ့ ကျယ်တဲ့ tappable တွေအတွက်ပဲပါ — လေးထောင့်ပုံ icon button ရဲ့ label က accessibility အမည်ဖြစ်ပြီး မြင်ရတဲ့စာ မဟုတ်တာမို့ ဘယ်တော့မှ မခန့်မှန်းပါ။ 1.15× အထက်ဆိုရင် warn၊ 2× နဲ့ အထက်ဆိုရင် error ဖော်ပြပါတယ်။ ဒါက text layout မဟုတ်ပါ — golden နဲ့ တိုက်စစ်ပြီး <code>text</code>/<code>fontSize</code>/<code>maxLines</code> export လုပ်ပြီး ပိုတိကျအောင် လုပ်ပါ။</p>
 
     <h3><code>flutter test</code> ကနေ export လုပ်ခြင်း</h3>
     <p>ဒီ helper ကို သင့် test folder ထဲ ထည့်ပါ၊ app ကို <code>RepaintBoundary</code> နဲ့ ပတ်ပါ၊ မျက်နှာပြင်တစ်ခုချင်းစီကို export လုပ်ပါ။ PNG တစ်ခုချင်းစီဘေးမှာ ကိုက်ညီတဲ့ <code>.semantics.json</code> ရှိရင် ရှိပြီးသား <code>matchesGoldenFile</code> golden တွေလည်း အလုပ်လုပ်ပါတယ်။ ရိုးသားတဲ့ ကန့်သတ်ချက် — ဒီ snippet ကို ဒီ project က တကယ့် Flutter SDK နဲ့ မ run ဖူးသေးပါ၊ သူရေးတဲ့ PNG/JSON format က test တွေ ဖုံးလွှမ်းထားတာပါ။ Flutter ဗားရှင်းအသစ်တွေမှာ <code>data.hasFlag(...)</code> က <code>data.flags.…</code> အတွက် deprecated ဖြစ်ပါတယ်၊ analyzer က ပြောရင် အဲဒီစာကြောင်းတွေကို ပြင်ပါ။ ဖိုင်ရေးတာက non-web test target လိုပါတယ်။</p>
@@ -230,7 +230,7 @@ npx shotverdict flutter ./shotverdict-goldens</code></pre>
 </div>
 <footer>
 <div class="footer-inner">
-    <p><strong>ShotVerdict v3.0.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <p><strong>ShotVerdict v3.1.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
     <nav class="footer-links" aria-label="အောက်ခြေ">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

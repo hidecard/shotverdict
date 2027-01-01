@@ -1,6 +1,6 @@
 {
   "name": "shotverdict",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Visual QA + passive web security QA for AI-built apps: phone + desktop, light + dark, Chromium/Firefox/WebKit, Storybook mode with interactive scenarios (click/hover/fill/waitForSelector/waitForText/pressKey/assertVisible), framework adapters (generic + Laravel + Next.js + Django + Rails + SvelteKit + Nuxt + Astro + Remix + SolidStart + Qwik + Angular + Ember + Phoenix route discovery, confirm-before-start), changed-only mode (git diff -> affected routes, shared changes widen to all), evidence schemaVersion 1.0 contract, secret URL redaction, timing summary with timing budget, route workers + parallel renders within a route, browser-context reuse, static-asset cache, authenticated storageState checks, Flutter golden + semantics checks, deterministic layout, focus-visible, reduced-motion (prefers-reduced-motion renders), network inventory (requests by type/domain/third-party), font-scale sweep (130/150/200 + 100%-vs-200% compare), long-unbroken-string check, text-expansion and Arabic-RTL/Devanagari script-stress renders, complex-script (tofu glyphs, line-height clipping, bidi-overflow) and passive security checks (headers incl. Permissions-Policy/COOP/CORP, SRI, sensitive-route Cache-Control, mixed content, insecure forms, cookies) with security profiles, third-party risk score, SSRF network policy, auto-fix suggestions (css/diff) on every finding, annotated evidence, MCP server (check/doctor/suggest-fix/security-summary/diff-baseline), baseline and SARIF. Passive only \u2014 not a pentest. No cloud, no API key.",
   "license": "MIT",
   "bin": {
@@ -97,7 +97,9 @@
     "context-reuse",
     "asset-cache",
     "timing-budget",
-    "performance"
+    "performance",
+    "telugu",
+    "malayalam"
   ],
   "dependencies": {
     "playwright": "1.55.1"

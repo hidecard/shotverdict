@@ -1,5 +1,37 @@
 # Changelog
 
+## v3.1.0
+
+Malayalam/Telugu coverage + Astro/Remix recipes. 28 checks
+(unchanged).
+
+- **Telugu + Malayalam coverage**: `tofu-glyph` and
+  `line-clipping` now cover Telugu (U+0C00–U+0C7F) and
+  Malayalam (U+0D00–U+0D7F) alongside Myanmar, Thai, Khmer,
+  Lao, Arabic, Devanagari, Bengali, Tamil, Sinhala and
+  Ethiopic — twelve complex scripts; the Flutter text-width
+  estimate counts Telugu/Malayalam base glyphs at 0.65.
+- **Clean fixtures** (good-first seeds landed):
+  `clean-telugu.html` (Telugu only, conjuncts, Telugu digits)
+  and `clean-malayalam.html` (Malayalam only, conjuncts and
+  chillu letters, Malayalam digits) — both embed Noto subset
+  fonts (OFL; `scripts/make-fixture-fonts.py` now also injects
+  `telugu-subset` and `malayalam-subset`, and the tofu-box font
+  maps Telugu/Malayalam codepoints too). Both: zero findings
+  across phone/desktop x light/dark.
+- **Recipes**: Astro Actions / endpoint form-state scenarios
+  (`examples/astro/form-states.config.json` — fill, submit an
+  invalid email, wait for the `[data-form-error]` summary,
+  assert visible; never submits a valid form) and Remix /
+  React Router action form-state scenarios
+  (`examples/remix/form-states.config.json` — wait for the
+  `[role=alert]` error summary from `useActionData`).
+- Community good-first seeds refreshed (Malayalam/Telugu
+  fixtures and Astro/Remix recipes landed). Docs EN+MM,
+  README, skill and Product Hunt draft updated;
+  version/Action/MCP pins swept to 3.1.0. Showcase screenshots
+  remain the labelled v2.1.0 run; VS Code 0.4.0 pins CLI 3.0.0.
+
 ## v3.0.0
 
 Multi-page docs + Tamil/Sinhala coverage + SvelteKit/Nuxt recipes.

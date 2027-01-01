@@ -25,6 +25,17 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v3.1.0:** **Malayalam/Telugu coverage + Astro/Remix
+recipes** — `tofu-glyph` / `line-clipping` now cover **Telugu**
+(U+0C00–U+0C7F) and **Malayalam** (U+0D00–U+0D7F) — twelve
+complex scripts — with clean Telugu-only and Malayalam-only
+fixtures (embedded Noto subset fonts, zero findings across
+phone/desktop × light/dark), an Astro Actions / endpoint
+form-state recipe (`examples/astro/form-states.config.json`) and
+a Remix / React Router action form-state recipe
+(`examples/remix/form-states.config.json`). 28 built-in checks
+(unchanged). See [CHANGELOG.md](CHANGELOG.md).
+
 **New in v3.0.0:** **multi-page docs + Tamil/Sinhala coverage +
 SvelteKit/Nuxt recipes** — the docs site is now separate pages
 with their own navigation (English at
@@ -451,7 +462,7 @@ error count 0. Agents can fetch one fix on demand with the MCP
 Your AI built it in English. ShotVerdict checks it in every script.
 
 - **`tofu-glyph`** covers Myanmar, Thai, Khmer, Lao, Arabic, Devanagari,
-  Bengali, Tamil, Sinhala and Ethiopic. For each distinct character it renders the glyph on a canvas in
+  Bengali, Tamil, Telugu, Malayalam, Sinhala and Ethiopic. For each distinct character it renders the glyph on a canvas in
   the element's own font stack and compares the pixels with U+FFFF (which no
   font has, so it draws the `.notdef` box). Pixel-identical means no font in
   the fallback chain has that character and users see □. If any fallback font
@@ -1224,7 +1235,7 @@ advances × font size (node `fontSize`, else 14). Advances as a fraction
 of font size: combining marks 0 (they stack on their base), spaces and
 narrow glyphs (`i l j . , : ; ' | ! ( ) [ ]`) 0.3, wide Latin
 (`M W @ %`) 0.8, CJK/fullwidth 1.0, Myanmar/Thai/Lao/Khmer/Arabic/
-Devanagari/Bengali/Tamil/Sinhala/Ethiopic base glyphs 0.65, everything else 0.5. Available
+Devanagari/Bengali/Tamil/Telugu/Malayalam/Sinhala/Ethiopic base glyphs 0.65, everything else 0.5. Available
 width = rect width (minus 16px padding for tappables wider than 32px),
 times the assumed lines: tappables 1 line unless `maxLines` says more;
 plain text wraps into the lines its rect height allows at 1.4×
@@ -1506,7 +1517,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v3.0.0
+      - uses: hidecard/shotverdict@v3.1.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1547,7 +1558,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v3.0.0
+      - uses: hidecard/shotverdict@v3.1.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1576,7 +1587,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v3.0.0
+      - uses: hidecard/shotverdict@v3.1.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -2049,6 +2060,8 @@ evidence only.
 
 ## Roadmap
 
+- **V3.1** ✅ — Malayalam/Telugu tofu/line-clipping coverage
+  and clean fixtures + Astro/Remix form-state recipes.
 - **V3.0** ✅ — Multi-page docs (EN pages + MM under `mm/`, own
   navigation per language; legacy `?lang=mm`/`#section` redirects)
   + Tamil/Sinhala tofu/line-clipping coverage and clean fixtures
