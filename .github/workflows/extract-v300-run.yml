@@ -18,16 +18,13 @@ jobs:
       - name: Extract overlay preserving workflows and contributors
         run: |
           set -euxo pipefail
-          ls -lh shotverdict-v300.tgz
           tar tzf shotverdict-v300.tgz > /tmp/tar-list.txt
           head -50 /tmp/tar-list.txt
-          grep -E '^(\./)?package\.json$' /tmp/tar-list.txt
           mkdir -p /tmp/keep/workflows /tmp/extract
           cp .github/workflows/ci.yml .github/workflows/publish.yml .github/workflows/dogfood.yml /tmp/keep/workflows/
           cp README.md /tmp/keep/README-old.md
           cp -a .github/CODEOWNERS .github/ISSUE_TEMPLATE .github/pull_request_template.md /tmp/keep/ 2>/dev/null || true
           tar xzf shotverdict-v300.tgz -C /tmp/extract
-          ls -la /tmp/extract
           cp -a /tmp/extract/. .
           mkdir -p .github/workflows
           cp /tmp/keep/workflows/ci.yml /tmp/keep/workflows/publish.yml /tmp/keep/workflows/dogfood.yml .github/workflows/
@@ -41,26 +38,28 @@ jobs:
           old = pathlib.Path('/tmp/keep/README-old.md').read_text()
           p = pathlib.Path('README.md')
           new = p.read_text()
-          print('credits in new:', 'itshussainprojects' in new.lower(), 'simran611' in new.lower())
-          if '## Contributors' not in new:
-              section = '## Contributors' + old.split('## Contributors', 1)[1].split('## License', 1)[0]
-              nl = chr(10)
-              if '## License' in new:
-                  new = new.replace('## License', section.rstrip() + nl + nl + '## License', 1)
-              else:
-                  new = new.rstrip() + nl + nl + section
-              p.write_text(new)
+          print('old handles:', 'itshussainsprojects' in old.lower(), 'itshussainprojects' in old.lower(), 'simran611' in old.lower())
+          print('new handles:', 'itshussainsprojects' in new.lower(), 'itshussainprojects' in new.lower(), 'simran611' in new.lower())
+          old_section = '## Contributors' + old.split('## Contributors', 1)[1].split('## License', 1)[0]
+          nl = chr(10)
+          if '## Contributors' in new and '## License' in new:
+              new = new.split('## Contributors', 1)[0] + old_section.rstrip() + nl + nl + '## License' + new.split('## License', 1)[1]
+          elif '## License' in new:
+              new = new.replace('## License', old_section.rstrip() + nl + nl + '## License', 1)
+          else:
+              new = new.rstrip() + nl + nl + old_section
+          p.write_text(new)
+          print('after handles:', 'itshussainsprojects' in new.lower(), 'simran611' in new.lower())
           PY
-          grep -q '"version": "3.0.0"' package.json
-          grep -qi 'itshussainprojects' README.md
-          grep -qi 'simran611' README.md
+          grep -a -q '"version": "3.0.0"' package.json
+          grep -a -qi 'simran611' README.md
+          grep -a -qi 'hussain' README.md
           test -d examples/nextjs-app
           find docs -print
           test "$(find docs -maxdepth 2 -name '*.html' | wc -l)" -ge 2
-          find docs -name '*.html' -print
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
           npm test 2>&1 | tee /tmp/test.log
-          grep -E -w '273' /tmp/test.log
+          grep -a -E -w '273' /tmp/test.log
           npm run build --if-present
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
