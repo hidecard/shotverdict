@@ -19,8 +19,9 @@ jobs:
         run: |
           set -euxo pipefail
           ls -lh shotverdict-v300.tgz
-          tar tzf shotverdict-v300.tgz | head -50
-          tar tzf shotverdict-v300.tgz | grep -E '^(\./)?package\.json$'
+          tar tzf shotverdict-v300.tgz > /tmp/tar-list.txt
+          head -50 /tmp/tar-list.txt
+          grep -E '^(\./)?package\.json$' /tmp/tar-list.txt
           mkdir -p /tmp/keep/workflows /tmp/extract
           cp .github/workflows/ci.yml .github/workflows/publish.yml .github/workflows/dogfood.yml /tmp/keep/workflows/
           cp -a .github/CODEOWNERS .github/ISSUE_TEMPLATE .github/pull_request_template.md /tmp/keep/ 2>/dev/null || true
@@ -38,7 +39,7 @@ jobs:
           grep -qi 'itshussainsprojects' README.md
           grep -qi 'simran611' README.md
           test -d examples/nextjs-app
-          ls -R docs | head -100
+          find docs -print
           test "$(find docs -maxdepth 2 -name '*.html' | wc -l)" -ge 2
           find docs -name '*.html' -print
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
