@@ -1,0 +1,80 @@
+name: Dogfood
+
+# Run ShotVerdict against its own live site and a couple of public pages,
+# so a regression in the checker shows up as a failed run with the
+# annotated evidence attached as an artifact.
+#
+# The project site is served from the docs/ folder of this repository via
+# GitHub Pages, which makes it a target we control end to end.
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Page to check (defaults to the project site)
+        required: false
+        default: https://hidecard.github.io/shotverdict/
+  schedule:
+    # Mondays 06:00 UTC, so a drift in the live site or a dependency
+    # break surfaces without anyone remembering to run this.
+    - cron: '0 6 * * 1'
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'action.yml'
+      - 'docs/**'
+      - '.github/workflows/dogfood.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dogfood-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dogfood:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: project site
+            url: ${{ inputs.url || 'https://hidecard.github.io/shotverdict/' }}
+          - name: example.com
+            url: https://example.com/
+          - name: wikipedia
+            url: https://en.wikipedia.org/wiki/Main_Page
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run ShotVerdict on ${{ matrix.url }}
+        id: shotverdict
+        uses: ./
+        with:
+          url: ${{ matrix.url }}
+          out-dir: shotverdict-out
+          upload-artifact: true
+          artifact-name: shotverdict-dogfood-${{ strategy.job-index }}
+          # Only an INCOMPLETE run (a page that could not be captured)
+          # fails the job. Findings on third-party pages are expected and
+          # are reported in the summary and the artifact instead of
+          # turning this workflow permanently red.
+          fail-on: incomplete
+
+      - name: Summarise the verdict
+        if: always()
+        run: |
+          {
+            echo "### ${{ matrix.name }} — ${{ steps.shotverdict.outputs.verdict }}"
+            echo ""
+            echo "- URL: ${{ matrix.url }}"
+            echo "- Errors: ${{ steps.shotverdict.outputs.errors }}"
+            echo "- Warnings: ${{ steps.shotverdict.outputs.warnings }}"
+            echo "- Report: \`${{ steps.shotverdict.outputs.report-path }}\`"
+            echo ""
+            echo "Annotated screenshots and the HTML report are in the"
+            echo "\`shotverdict-dogfood-${{ strategy.job-index }}\` artifact."
+          } >> "$GITHUB_STEP_SUMMARY"
