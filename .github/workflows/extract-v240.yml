@@ -36,6 +36,7 @@ jobs:
       - name: Install and test (one rerun for a flaky test)
         run: |
           npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
           npm test || npm test
       - name: Commit extracted v2.4.0 to main
         run: |
