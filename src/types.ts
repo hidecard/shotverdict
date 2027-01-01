@@ -495,8 +495,8 @@ export interface TimingSummary {
   routes: RouteTiming[];
 }
 
-/** Framework adapter names (v1.9.0 adds Django + Rails). */
-export type FrameworkName = 'generic' | 'laravel' | 'nextjs' | 'django' | 'rails';
+/** Framework adapter names (v1.9.0 Django + Rails; v2.3.0 SvelteKit + Nuxt + Astro). */
+export type FrameworkName = 'generic' | 'laravel' | 'nextjs' | 'django' | 'rails' | 'sveltekit' | 'nuxt' | 'astro';
 
 /** Changed-only facts carried into evidence (v1.8.0; never secrets). */
 export interface ChangedOnlyInfo {

@@ -451,11 +451,11 @@ test('package exports: shotverdict/vite resolves through the exports map', async
 test('v1.6.0 documented: version stamps, plugin/Vite/VS Code docs EN+MM, Marketplace link', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(pkg.version, '2.2.0');
-  assert.equal(lock.version, '2.2.0');
-  assert.equal(lock.packages[''].version, '2.2.0');
+  assert.equal(pkg.version, '2.3.0');
+  assert.equal(lock.version, '2.3.0');
+  assert.equal(lock.packages[''].version, '2.3.0');
   const { stdout } = await execFileAsync(process.execPath, [cli, '--version'], { timeout: 300000 });
-  assert.equal(stdout.trim(), 'shotverdict 2.2.0');
+  assert.equal(stdout.trim(), 'shotverdict 2.3.0');
 
   const MKT = 'https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict';
   const surfaces = {
@@ -465,7 +465,7 @@ test('v1.6.0 documented: version stamps, plugin/Vite/VS Code docs EN+MM, Marketp
     changelog: fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'),
   };
   for (const [name, text] of Object.entries(surfaces)) {
-    assert.ok(text.includes('2.2.0'), `${name} mentions 1.6.0`);
+    assert.ok(text.includes('2.3.0'), `${name} mentions 1.6.0`);
     assert.ok(text.includes('shotverdict/vite'), `${name} documents the Vite plugin`);
     assert.ok(text.includes('no-lorem-ipsum') || text.includes('plugins'),
       `${name} documents custom-check plugins`);
@@ -477,10 +477,10 @@ test('v1.6.0 documented: version stamps, plugin/Vite/VS Code docs EN+MM, Marketp
   assert.match(surfaces.readme, /## Custom checks \(plugins\)/);
   assert.match(surfaces.readme, /## Vite plugin/);
   assert.match(surfaces.readme, /## VS Code extension/);
-  assert.match(surfaces.readme, /hidecard\/shotverdict@v2\.2\.0/);
+  assert.match(surfaces.readme, /hidecard\/shotverdict@v2\.3\.0/);
   assert.match(surfaces.changelog, /## v1\.6\.0/);
   // Docs EN + MM both carry the section, the new-in notes and the link.
-  assert.match(surfaces.docs, /<span class="ver">v2\.2\.0<\/span>/);
+  assert.match(surfaces.docs, /<span class="ver">v2\.3\.0<\/span>/);
   assert.match(surfaces.docs, /New in v1\.6\.0/);
   assert.match(surfaces.docs, /v1\.6\.0 အသစ်များ/, 'docs MM has the v1.6.0 notes');
   assert.match(surfaces.docs, /id="plugins-vite"/);
@@ -503,7 +503,7 @@ test('v1.6.0 documented: version stamps, plugin/Vite/VS Code docs EN+MM, Marketp
 
 test('action.yml description is the short Marketplace-safe line (<125 chars)', () => {
   const action = fs.readFileSync(path.join(root, 'action.yml'), 'utf8');
-  const match = action.match(/^description: '?(.+?)'?$/m);
+  const match = action.match(/^description: (.+)$/m);
   assert.ok(match, 'single-line description');
   assert.equal(match[1],
     'Visual QA for AI-built apps: deterministic layout, accessibility and security checks. No cloud, no API key.');

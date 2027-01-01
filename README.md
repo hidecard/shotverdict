@@ -25,6 +25,21 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v2.3.0:** **SvelteKit + Nuxt + Astro adapters**
+(`--framework sveltekit`, alias `svelte`: `@sveltejs/kit` /
+`svelte.config.*` detection, safe routes from
+`src/routes/**/+page.svelte`, dev plan port 5173;
+`--framework nuxt`: `nuxt` dependency / `nuxt.config.*`,
+`pages/*.vue` + `app/pages/*.vue`, port 3000;
+`--framework astro`: `astro` dependency / `astro.config.*`,
+`src/pages/*.{astro,md,mdx,html}`, port 4321). Route groups
+stripped, optional `[[param]]` checks the bare path, dynamic
+`[param]`/destructive routes skipped with reasons, endpoints and
+private `_` files never listed, confirm-before-start, changed-only
+maps their page files to routes. Examples in
+`examples/sveltekit/` + `examples/nuxt/` + `examples/astro/`.
+27 built-in checks (unchanged). See [CHANGELOG.md](CHANGELOG.md).
+
 **New in v2.2.0:** **live dogfood workflow** —
 [`.github/workflows/dogfood.yml`](.github/workflows/dogfood.yml)
 runs ShotVerdict against its own live sites (the docs site and
@@ -793,6 +808,24 @@ shotverdict doctor --framework laravel     # detection, PHP, routes, plan
   skipped with reasons; non-GET never listed. Plan:
   `bin/rails server -b 127.0.0.1 -p 3000`. Engine mounts/Devise
   routes not expanded.
+- **SvelteKit** (`--framework sveltekit`, alias `svelte`, v2.3.0):
+  detected from `@sveltejs/kit` / `svelte.config.*` + `src/routes`.
+  Routes from `src/routes/**/+page.{svelte,md,svx}` (route groups
+  stripped, `[[optional]]` checks the bare path; `[param]` and
+  destructive segments skipped with reasons; `+layout`/`+server`
+  endpoints never listed). Plan: `dev` script, port 5173.
+  Hooks auth / load redirects / adapter base path not applied.
+- **Nuxt** (`--framework nuxt`, v2.3.0): detected from the `nuxt`
+  dependency / `nuxt.config.*`. Routes from `pages/*.vue` (Nuxt 4:
+  `app/pages/*.vue`), `index` stripped, same dynamic/destructive
+  skipping. Plan: `dev` script, port 3000. routeRules, middleware
+  auth and i18n prefixes not applied.
+- **Astro** (`--framework astro`, v2.3.0): detected from the
+  `astro` dependency / `astro.config.*`. Routes from
+  `src/pages/*.{astro,md,mdx,html}` (`_`-private and `.ts`/`.js`
+  endpoints never listed), same skipping. Plan: `dev` script,
+  port 4321. Redirects/middleware/base+i18n config not applied;
+  `getStaticPaths` routes stay dynamic-skipped.
 - **Generic** (`--framework generic`): detected from package.json
   `dev`/`start`/`preview` scripts (plan: `npm run <script>`, port
   from the script or the tool default — Vite 5173, Next 3000…);
@@ -1294,7 +1327,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.2.0
+      - uses: hidecard/shotverdict@v2.3.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1335,7 +1368,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v2.2.0
+      - uses: hidecard/shotverdict@v2.3.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1364,7 +1397,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.2.0
+      - uses: hidecard/shotverdict@v2.3.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1829,13 +1862,17 @@ element is the exact bug the tool measured.
 ## Community & examples
 
 Copy-paste starting points live in [`examples/`](examples/README.md)
-(Next.js, Laravel, Django, Rails, GitHub Action recipes, MCP, plugin,
+(Next.js, Laravel, Django, Rails, SvelteKit, Nuxt, Astro, GitHub Action
+recipes, MCP, plugin,
 Storybook, Flutter). Ways to help, share templates and the showcase
 live in [`community/`](community/README.md) — real projects and real
 evidence only.
 
 ## Roadmap
 
+- **V2.3** ✅ — SvelteKit + Nuxt + Astro adapters (file-system
+  route discovery, confirm-before-start), examples, changed-only
+  page-file mapping.
 - **V2.1** ✅ — Community + examples: examples index, Laravel/Action/
   MCP/plugin/Storybook/Flutter examples, community showcase +
   good-first-issue seeds, docs EN/MM community section.

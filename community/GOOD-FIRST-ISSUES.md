@@ -7,10 +7,11 @@ land with a test or a docs/example change the suite can verify.
 
 1. **Myanmar docs review** (already issue #12) — native-speaker pass
    over the MM half of `docs/index.html`.
-2. **Example: SvelteKit** — `examples/sveltekit/` README + config +
-   workflow, following `examples/laravel/` shape.
-3. **Example: Nuxt** — same shape; note SSR/prerender start command.
-4. **Example: Astro** — same shape; note static preview port.
+2. **Example: Remix / React Router** — `examples/remix/` README +
+   config + workflow, following `examples/laravel/` shape.
+   (SvelteKit/Nuxt/Astro examples landed in v2.3.0.)
+3. **Example: SolidStart** — same shape; note dev start command.
+4. **Example: Qwik City** — same shape; note preview port.
 5. **Fixture: clean Khmer-only page** — like the Thai/Khmer fixture,
    proving no false tofu/clipping on correct Khmer text.
 6. **Fixture: clean Lao page** — same, for Lao stacked marks.

@@ -1,5 +1,32 @@
 # Changelog
 
+## v2.3.0
+
+SvelteKit + Nuxt + Astro adapters. 27 checks (unchanged).
+
+- **`--framework sveltekit`** (alias `svelte`): detects
+  `@sveltejs/kit` / `svelte.config.*` + `src/routes`, discovers
+  safe GET routes from `src/routes/**/+page.{svelte,md,svx}`
+  (route groups stripped, `[[optional]]` checks the bare path,
+  `[param]`/destructive skipped with reasons, `+server` endpoints
+  never listed), dev-script start plan (port 5173).
+- **`--framework nuxt`**: detects `nuxt` / `nuxt.config.*`,
+  discovers from `pages/*.vue` and Nuxt 4 `app/pages/*.vue`,
+  dev-script plan (port 3000).
+- **`--framework astro`**: detects `astro` / `astro.config.*`,
+  discovers from `src/pages/*.{astro,md,mdx,html}` (`_`-private
+  and endpoint files never listed), dev-script plan (port 4321).
+- All three: source/file-system only (no framework code executed),
+  confirm-before-start (`--start`), `routes`/`init`/`doctor`
+  support, auto-detect order Laravel → Next.js → SvelteKit →
+  Nuxt → Astro → Django → Rails → generic, changed-only maps
+  their page files to routes (layouts/shells/config widen to all).
+- **Examples:** `examples/sveltekit/`, `examples/nuxt/`,
+  `examples/astro/` (config + README each).
+- **Docs:** v2.3.0 callouts + adapter sections EN + MM, README,
+  skill, schema enum and version/Action pins swept (showcase
+  screenshots remain the real v2.1.0 run).
+
 ## v2.2.0
 
 Live dogfood + launch-copy refresh. 27 checks (unchanged); no

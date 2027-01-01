@@ -739,12 +739,174 @@ export const railsAdapter: FrameworkAdapter = {
   },
 };
 
+
+// ------------------------------------------------------------------
+// SvelteKit + Nuxt + Astro (v2.3.0) — file-system route discovery,
+// same safety rules: source only, dynamic/destructive skipped with
+// reasons, optional [[param]] segments check the bare path, start
+// plan confirm-before-run. No framework code is executed.
+// ------------------------------------------------------------------
+
+function pkgDeps(root: string): { pkg?: Record<string, unknown>; deps: Record<string, unknown> } {
+  const pkg = readJson(path.join(root, 'package.json'));
+  const deps = {
+    ...((pkg?.dependencies || {}) as Record<string, unknown>),
+    ...((pkg?.devDependencies || {}) as Record<string, unknown>),
+  };
+  return { pkg, deps };
+}
+function configFile(root: string, names: string[]): string | undefined {
+  return names.find((f) => fs.existsSync(path.join(root, f)));
+}
+/** Segments -> route, handling (group), [[optional]], [param]. */
+function fileRouteSafety(segments: string[]): { path: string; safe: boolean; reason?: string; parameters: string[] } {
+  const visible: string[] = []; const parameters: string[] = []; let dynamic: string[] = [];
+  for (const seg of segments) {
+    if (/^\(.*\)$/.test(seg)) continue; // route group: not in URL
+    const opt = seg.match(/^\[\[(.+)\]\]$/);
+    if (opt) { parameters.push(opt[1] + '?'); continue; } // optional: bare path is checkable
+    const dyn = seg.match(/^\[(.+)\]$/);
+    if (dyn) { parameters.push(dyn[1]); dynamic.push(seg); visible.push(seg); continue; }
+    visible.push(seg);
+  }
+  const routePath = '/' + visible.join('/');
+  if (dynamic.length) return { path: routePath, safe: false, parameters, reason: `dynamic segment(s) ${dynamic.join(', ')} — ShotVerdict cannot invent params; add a concrete path to config "routes" to check it` };
+  const destructive = visible.find((s) => DESTRUCTIVE_SEGMENTS.has(s.toLowerCase()));
+  if (destructive) return { path: routePath, safe: false, parameters, reason: `path segment "${destructive}" looks destructive/state-changing; not GET-checked automatically` };
+  return { path: routePath, safe: true, parameters };
+}
+function jsStartPlan(framework: FrameworkName, root: string, options: { url?: string; port?: number }, defaultPort: number, fallback: string[], extraNotes: string[]): StartPlan {
+  const { pkg } = pkgDeps(root);
+  const scripts = (pkg?.scripts || {}) as Record<string, unknown>;
+  const scriptName = ['dev', 'start', 'preview'].find((n) => typeof scripts[n] === 'string');
+  const script = scriptName ? String(scripts[scriptName]) : '';
+  const portMatch = script.match(/(?:--port[= ]|-p[= ])(\d{2,5})/);
+  const port = options.port || (portMatch ? Number(portMatch[1]) : defaultPort);
+  const url = options.url || `http://localhost:${port}`;
+  const command = scriptName ? ['npm', 'run', scriptName] : fallback;
+  return { framework, command, displayCommand: redactText(command.join(' ')), cwd: root, url, waitUrl: url, requiresConfirmation: true,
+    notes: ['Start plan only — ShotVerdict runs it solely with the explicit --start confirm flag.',
+      scriptName ? `Uses the package.json "${scriptName}" script; override with config "start.command".` : `No dev/start/preview script found; plan falls back to \`${fallback.join(' ')}\`.`,
+      ...extraNotes] };
+}
+function jsDoctor(adapter: FrameworkAdapter, root: string, label: string, depPath: string, depLabel: string, routeLabel: string): DoctorCheck[] {
+  const checks: DoctorCheck[] = []; const d = adapter.detect(root);
+  checks.push({ label: `${label} detection`, ok: Boolean(d), detail: d ? `${d.confidence} confidence — ${d.signals.join('; ')}` : `no ${label} dependency/config found` });
+  const node = commandAvailable('node');
+  checks.push({ label: 'Node.js', ok: Boolean(node), detail: node || 'node not found on PATH' });
+  const installed = fs.existsSync(path.join(root, 'node_modules', depPath, 'package.json'));
+  checks.push({ label: `node_modules/${depLabel} (dependencies installed)`, ok: installed, detail: installed ? `node_modules/${depLabel} present` : `node_modules/${depLabel} missing — run npm install yourself; ShotVerdict never does` });
+  const disc = adapter.discoverRoutes(root); const safe = disc.routes.filter((r) => r.safe).length;
+  checks.push({ label: `Route discovery (${routeLabel})`, ok: safe > 0, detail: `${safe} safe GET route(s), ${disc.routes.length - safe} skipped (dynamic/destructive)` });
+  const plan = adapter.startPlan(root);
+  checks.push({ label: 'Start plan (not run)', ok: true, detail: `${plan.displayCommand}  →  ${plan.url} (runs only with --start)` });
+  return checks;
+}
+
+export const sveltekitAdapter: FrameworkAdapter = {
+  name: 'sveltekit',
+  detect(root) {
+    const { pkg, deps } = pkgDeps(root); const signals: string[] = []; let version: string | undefined;
+    if (typeof deps['@sveltejs/kit'] === 'string') { version = deps['@sveltejs/kit'] as string; signals.push(`package.json depends on @sveltejs/kit ${version}`); }
+    const cfg = configFile(root, ['svelte.config.js', 'svelte.config.mjs', 'svelte.config.ts', 'svelte.config.cjs']);
+    if (cfg) signals.push(`${cfg} present`);
+    if (fs.existsSync(path.join(root, 'src', 'routes'))) signals.push('src/routes/ directory present');
+    if (!version && !(cfg && fs.existsSync(path.join(root, 'src', 'routes')))) return undefined;
+    return { framework: 'sveltekit', root, confidence: version && cfg ? 'high' : 'medium', signals, packageName: typeof pkg?.name === 'string' ? pkg.name : undefined, frameworkVersion: version };
+  },
+  startPlan(root, options = {}) {
+    return jsStartPlan('sveltekit', root, options, 5173, ['npx', 'vite', 'dev'], ['SvelteKit dev runs through Vite (default port 5173); a production build needs an adapter + preview/deploy — point the URL at that for release gating.']);
+  },
+  discoverRoutes(root) {
+    const dir = 'src/routes';
+    if (!fs.existsSync(path.join(root, dir))) return { routes: [], notes: ['src/routes/ not found; no routes discovered.'] };
+    const routes: DiscoveredRoute[] = []; const notes: string[] = [];
+    for (const file of walkFiles(path.join(root, dir), root)) {
+      const base = path.posix.basename(file);
+      if (!/^\+page\.(svelte|md|svx)$/.test(base)) continue; // +layout/+server/+page.server are not pages
+      const rel = file.slice(dir.length + 1);
+      const segDir = rel.slice(0, rel.length - base.length).replace(/\/$/, '');
+      const segments = segDir ? segDir.split('/') : [];
+      const s = fileRouteSafety(segments);
+      routes.push({ path: s.path, method: 'GET', source: file, parameters: s.parameters, safe: s.safe, reason: s.reason });
+    }
+    notes.push('SvelteKit route discovery is file-system only (src/routes +page.*): hooks.server auth, load-function redirects and adapter base paths are not applied — verify with `shotverdict routes --framework sveltekit`.');
+    return dedupeRoutes(routes.sort((a, b) => a.path.localeCompare(b.path)), notes, 'No +page.svelte routes found under src/routes/.');
+  },
+  doctor(root) { return jsDoctor(this, root, 'SvelteKit', '@sveltejs/kit', '@sveltejs/kit', 'src/routes +page.*'); },
+};
+
+export const nuxtAdapter: FrameworkAdapter = {
+  name: 'nuxt',
+  detect(root) {
+    const { pkg, deps } = pkgDeps(root); const signals: string[] = []; let version: string | undefined;
+    if (typeof deps.nuxt === 'string') { version = deps.nuxt; signals.push(`package.json depends on nuxt ${version}`); }
+    const cfg = configFile(root, ['nuxt.config.ts', 'nuxt.config.js', 'nuxt.config.mjs', 'nuxt.config.cjs']);
+    if (cfg) signals.push(`${cfg} present`);
+    const pages = ['pages', 'app/pages'].find((d) => fs.existsSync(path.join(root, d)));
+    if (pages) signals.push(`${pages}/ directory present`);
+    if (!version && !cfg) return undefined;
+    return { framework: 'nuxt', root, confidence: version && (cfg || pages) ? 'high' : 'medium', signals, packageName: typeof pkg?.name === 'string' ? pkg.name : undefined, frameworkVersion: version };
+  },
+  startPlan(root, options = {}) {
+    return jsStartPlan('nuxt', root, options, 3000, ['npx', 'nuxt', 'dev'], ['Nuxt dev default port 3000; `nuxt build` + `nuxt preview`/node .output/server is the production shape — point the URL there for release gating.']);
+  },
+  discoverRoutes(root) {
+    const dir = ['app/pages', 'pages'].find((d) => fs.existsSync(path.join(root, d)));
+    if (!dir) return { routes: [], notes: ['No pages/ or app/pages/ directory found; no routes discovered.'] };
+    const routes: DiscoveredRoute[] = []; const notes: string[] = [];
+    for (const file of walkFiles(path.join(root, dir), root)) {
+      if (!/\.(vue|md)$/.test(file)) continue;
+      const rel = file.slice(dir.length + 1).replace(/\.(vue|md)$/, '');
+      const segments = rel.split('/').filter((s) => s !== 'index');
+      if (segments.some((s) => s.startsWith('_'))) continue;
+      const s = fileRouteSafety(segments);
+      routes.push({ path: s.path, method: 'GET', source: file, parameters: s.parameters, safe: s.safe, reason: s.reason });
+    }
+    notes.push('Nuxt route discovery is file-system only (pages/*.vue): routeRules/redirects, middleware auth and i18n locale prefixes are not applied — verify with `shotverdict routes --framework nuxt`.');
+    return dedupeRoutes(routes.sort((a, b) => a.path.localeCompare(b.path)), notes, 'No page routes found under pages/.');
+  },
+  doctor(root) { return jsDoctor(this, root, 'Nuxt', 'nuxt', 'nuxt', 'pages file system'); },
+};
+
+export const astroAdapter: FrameworkAdapter = {
+  name: 'astro',
+  detect(root) {
+    const { pkg, deps } = pkgDeps(root); const signals: string[] = []; let version: string | undefined;
+    if (typeof deps.astro === 'string') { version = deps.astro; signals.push(`package.json depends on astro ${version}`); }
+    const cfg = configFile(root, ['astro.config.mjs', 'astro.config.ts', 'astro.config.js', 'astro.config.cjs', 'astro.config.mts']);
+    if (cfg) signals.push(`${cfg} present`);
+    if (fs.existsSync(path.join(root, 'src', 'pages'))) signals.push('src/pages/ directory present');
+    if (!version && !cfg) return undefined;
+    return { framework: 'astro', root, confidence: version && (cfg || fs.existsSync(path.join(root, 'src', 'pages'))) ? 'high' : 'medium', signals, packageName: typeof pkg?.name === 'string' ? pkg.name : undefined, frameworkVersion: version };
+  },
+  startPlan(root, options = {}) {
+    return jsStartPlan('astro', root, options, 4321, ['npx', 'astro', 'dev'], ['Astro dev default port 4321; `astro build` + `astro preview` (or your static host) is the production shape — point the URL there for release gating.']);
+  },
+  discoverRoutes(root) {
+    const dir = 'src/pages';
+    if (!fs.existsSync(path.join(root, dir))) return { routes: [], notes: ['src/pages/ not found; no routes discovered.'] };
+    const routes: DiscoveredRoute[] = []; const notes: string[] = [];
+    for (const file of walkFiles(path.join(root, dir), root)) {
+      if (!/\.(astro|md|mdx|html)$/.test(file)) continue; // .ts/.js endpoints are not pages
+      const rel = file.slice(dir.length + 1).replace(/\.(astro|md|mdx|html)$/, '');
+      const segments = rel.split('/').filter((s) => s !== 'index');
+      if (segments.some((s) => s.startsWith('_'))) continue; // Astro: _-prefixed = not a route
+      const s = fileRouteSafety(segments);
+      routes.push({ path: s.path, method: 'GET', source: file, parameters: s.parameters, safe: s.safe, reason: s.reason });
+    }
+    notes.push('Astro route discovery is file-system only (src/pages): redirects, middleware and base/i18n config are not applied; getStaticPaths routes stay dynamic-skipped — verify with `shotverdict routes --framework astro`.');
+    return dedupeRoutes(routes.sort((a, b) => a.path.localeCompare(b.path)), notes, 'No page routes found under src/pages/.');
+  },
+  doctor(root) { return jsDoctor(this, root, 'Astro', 'astro', 'astro', 'src/pages file system'); },
+};
+
 // ------------------------------------------------------------------
 // Generic
 // ------------------------------------------------------------------
 
 const GENERIC_SCRIPT_PORTS: Record<string, number> = {
-  vite: 5173, next: 3000, nuxt: 3000, 'react-scripts': 3000, astro: 4321,
+  vite: 5173, next: 3000, nuxt: 3000, 'react-scripts': 3000, astro: 4321, sveltekit: 5173,
 };
 
 export const genericAdapter: FrameworkAdapter = {
@@ -856,19 +1018,23 @@ export const FRAMEWORK_ADAPTERS: Record<FrameworkName, FrameworkAdapter> = {
   nextjs: nextjsAdapter,
   django: djangoAdapter,
   rails: railsAdapter,
+  sveltekit: sveltekitAdapter,
+  nuxt: nuxtAdapter,
+  astro: astroAdapter,
 };
 
 export function parseFrameworkName(value: unknown, source: string): FrameworkName {
-  if (value === 'generic' || value === 'laravel' || value === 'nextjs' || value === 'django' || value === 'rails') return value;
+  if (value === 'generic' || value === 'laravel' || value === 'nextjs' || value === 'django' || value === 'rails' || value === 'sveltekit' || value === 'nuxt' || value === 'astro') return value;
   if (value === 'next') return 'nextjs';
+  if (value === 'svelte' || value === 'svelte-kit') return 'sveltekit';
   throw new Error(
-    `Invalid ${source} "${String(value)}": expected "generic", "laravel", "nextjs", "django" or "rails".`
+    `Invalid ${source} "${String(value)}": expected "generic", "laravel", "nextjs", "django", "rails", "sveltekit", "nuxt" or "astro".`
   );
 }
 
-/** Auto-detect: Laravel, Next.js, Django, Rails, then generic. */
+/** Auto-detect: Laravel, Next.js, SvelteKit, Nuxt, Astro, Django, Rails, then generic. */
 export function detectFramework(root: string): FrameworkDetection | undefined {
-  return laravelAdapter.detect(root) || nextjsAdapter.detect(root) || djangoAdapter.detect(root) || railsAdapter.detect(root) || genericAdapter.detect(root);
+  return laravelAdapter.detect(root) || nextjsAdapter.detect(root) || sveltekitAdapter.detect(root) || nuxtAdapter.detect(root) || astroAdapter.detect(root) || djangoAdapter.detect(root) || railsAdapter.detect(root) || genericAdapter.detect(root);
 }
 
 // ------------------------------------------------------------------

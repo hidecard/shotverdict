@@ -196,7 +196,11 @@ Options:
                       from the file system, dev-script start plan;
                       alias "next"), django (manage.py/urls.py,
                       runserver plan), rails (Gemfile/config/
-                      routes.rb, bin/rails server plan), or
+                      routes.rb, bin/rails server plan),
+                      sveltekit (src/routes +page.svelte,
+                      dev plan port 5173; alias "svelte"),
+                      nuxt (pages/*.vue, dev plan port 3000),
+                      astro (src/pages, dev plan port 4321), or
                       generic (package.json
                       dev/start script plan, config routes).
                       Config: "framework": "nextjs". With no URL
@@ -819,7 +823,7 @@ async function main(argv: string[]): Promise<number> {
         console.log(`    ${check.ok ? 'OK' : '!!'} ${check.label}: ${redactText(check.detail)}`);
       }
     } else {
-      console.log('  Framework: none detected (no Laravel/Next.js/Django/Rails signals, no package.json dev/start script). Use --framework generic|laravel|nextjs|django|rails to force.');
+      console.log('  Framework: none detected (no Laravel/Next.js/SvelteKit/Nuxt/Astro/Django/Rails signals, no package.json dev/start script). Use --framework generic|laravel|nextjs|django|rails|sveltekit|nuxt|astro to force.');
     }
     return engines.chromium && engines.chromium.ok ? 0 : 2;
   }
@@ -895,8 +899,8 @@ async function main(argv: string[]): Promise<number> {
     const frameworkName = routesFramework || detection?.framework;
     if (!frameworkName) {
       console.error(
-        'No framework detected in this directory (no Laravel/Next.js/Django/Rails signals, no package.json dev/start script). ' +
-          'Pass --framework laravel|nextjs|django|rails|generic (and --dir <path> for another project).'
+        'No framework detected in this directory (no Laravel/Next.js/SvelteKit/Nuxt/Astro/Django/Rails signals, no package.json dev/start script). ' +
+          'Pass --framework laravel|nextjs|django|rails|sveltekit|nuxt|astro|generic (and --dir <path> for another project).'
       );
       return 2;
     }
@@ -1148,7 +1152,7 @@ async function main(argv: string[]): Promise<number> {
     if (args.start) {
       if (!startPlan && !options.start) {
         throw new Error(
-          '--start needs a start plan: pass --framework laravel|nextjs|django|rails|generic, --start-command "<cmd>", ' +
+          '--start needs a start plan: pass --framework laravel|nextjs|django|rails|sveltekit|nuxt|astro|generic, --start-command "<cmd>", ' +
             'or set config "start": { "command": "..." }.'
         );
       }

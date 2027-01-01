@@ -1,5 +1,5 @@
 name: ShotVerdict
-description: 'Visual QA for AI-built apps: deterministic layout, accessibility and security checks. No cloud, no API key.'
+description: Visual QA for AI-built apps: deterministic layout, accessibility and security checks. No cloud, no API key.
 author: hidecard
 branding:
   icon: check-square
@@ -187,25 +187,28 @@ inputs:
     required: false
     default: '22'
 
-  out-dir:
-    description: 'Directory for the report (alias of report-dir, takes precedence when set)'
+outputs:
+  security-profile:
+    description: >-
+      Passive-security severity profile: relaxed (headers info, HSTS
+      off), balanced (default), strict (headers/cookies/SRI/cache
+      error), or owasp-baseline (strict + weak-value rules).
     required: false
     default: ''
-  upload-artifact:
-    description: 'Upload the report as a workflow artifact (true or false)'
+  security-only:
+    description: >-
+      'true' runs only the passive security checks, one render per
+      route (no layout/focus/console checks).
     required: false
-    default: 'true'
-  artifact-name:
-    description: 'Name of the uploaded report artifact'
+    default: ''
+  network-policy:
+    description: >-
+      SSRF guard: allow-private (default; localhost/private targets
+      allowed) or public-only (localhost/private/link-local targets
+      refused). Cloud metadata hosts are always blocked unless config
+      network.allowedHosts lists them.
     required: false
-    default: 'shotverdict-report'
-outputs:
-  verdict:
-    description: 'Overall verdict: PASS, WARN, FAIL or INCOMPLETE'
-    value: 
-  report-path:
-    description: 'Path to the HTML report'
-    value: 
+    default: ''
   report-dir:
     description: Directory containing report.html and evidence.json.
     value: ${{ inputs.report-dir }}
@@ -291,8 +294,7 @@ runs:
         SV_WAIT_URL: ${{ inputs.wait-url }}
         SV_NO_SCREENSHOTS: ${{ inputs.no-screenshots }}
       run: |
-        if [ "$SV_FAIL_ON" = "incomplete" ]; then CLI_FAIL_ON=never; else CLI_FAIL_ON="$SV_FAIL_ON"; fi
-          if [ -n "$SV_FLUTTER_DIR" ]; then
+        if [ -n "$SV_FLUTTER_DIR" ]; then
           args=(flutter "$SV_FLUTTER_DIR")
         else
           args=(check)
@@ -323,7 +325,7 @@ runs:
         if [ "$SV_START" = "true" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--start); fi
         if [ -n "$SV_WAIT_URL" ] && [ -z "$SV_FLUTTER_DIR" ]; then args+=(--wait-url "$SV_WAIT_URL"); fi
         if [ "$SV_NO_SCREENSHOTS" = "true" ]; then args+=(--no-screenshots); fi
-        args+=(--fail-on "$CLI_FAIL_ON" --out "$SV_REPORT_DIR")
+        args+=(--fail-on "$SV_FAIL_ON" --out "$SV_REPORT_DIR")
         set +e
         node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"
         code=$?
@@ -342,13 +344,12 @@ runs:
           const path = require("path");
           const evidencePath = path.join(process.env.SV_REPORT_DIR, "evidence.json");
           let lines = ["## ShotVerdict", ""];
-          let errors = 0, warnings = 0, incomplete = 0, risk = 0, networkRequests = 0, thirdPartyRequests = 0;
+          let errors = 0, warnings = 0, risk = 0, networkRequests = 0, thirdPartyRequests = 0;
           const cell = (v) => String(v).replace(/\|/g, "\\|").replace(/\n/g, " ");
           if (fs.existsSync(evidencePath)) {
             const evidence = JSON.parse(fs.readFileSync(evidencePath, "utf8"));
             errors = evidence.baseline ? evidence.baseline.newErrors : evidence.summary.errors;
             warnings = evidence.baseline ? evidence.baseline.newWarnings : evidence.summary.warnings;
-            incomplete = evidence.summary.incomplete || 0;
             if (evidence.storybook) {
               lines.push(
                 `Storybook: ${evidence.storybook.storiesChecked} of ${evidence.storybook.storiesDiscovered} stories checked` +
@@ -469,14 +470,14 @@ runs:
           }
           lines.push("", `Full report: download the **shotverdict-report** artifact and open \`report.html\`.`);
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
-          const verdict = incomplete > 0 ? 'INCOMPLETE' : errors > 0 ? 'FAIL' : warnings > 0 ? 'WARN' : 'PASS'; fs.appendFileSync(process.env.GITHUB_OUTPUT, `verdict=${verdict}\nreport-path=${path.join(process.env.SV_REPORT_DIR, 'report.html')}\n`); fs.appendFileSync(process.env.GITHUB_OUTPUT, `errors=${errors}\nwarnings=${warnings}\nthird-party-risk=${risk}\nnetwork-requests=${networkRequests}\nthird-party-requests=${thirdPartyRequests}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `errors=${errors}\nwarnings=${warnings}\nthird-party-risk=${risk}\nnetwork-requests=${networkRequests}\nthird-party-requests=${thirdPartyRequests}\n`);
         '
 
     - name: Upload ShotVerdict report
-      if: always() && inputs.upload-artifact == 'true'
+      if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: 
+        name: shotverdict-report
         path: ${{ inputs.report-dir }}
         if-no-files-found: ignore
 

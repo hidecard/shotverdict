@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-const root = fileURLToPath(new URL('..', import.meta.url));
+const root = new URL('..', import.meta.url).pathname;
 test('showcase: tool images only, captions above images EN/MM, no docs screenshots, no fake users', () => {
   const imgs = ['report-desktop.png','report-phone.png','annotated-overflow-phone.png'];
   for (const i of imgs) {

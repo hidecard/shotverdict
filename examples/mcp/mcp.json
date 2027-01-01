@@ -3,7 +3,7 @@
     "shotverdict": {
       "command": "npx",
       "args": [
-        "shotverdict@2.2.0",
+        "shotverdict@2.3.0",
         "mcp"
       ]
     }

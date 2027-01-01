@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.config.schema.json",
+  "framework": "nuxt",
+  "baseUrl": "http://localhost:3000",
+  "routes": [
+    "/"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "security": {
+    "profile": "balanced"
+  },
+  "failOn": "error"
+}

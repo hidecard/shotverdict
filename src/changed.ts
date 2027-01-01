@@ -72,12 +72,44 @@ export function routesForChangedFile(
   const file = normalize(rawFile);
   const base = path.posix.basename(file);
 
+
+  // SvelteKit / Nuxt / Astro page files map to their route (before the
+  // docs-.md rule: src/pages/*.md and pages/*.md are real pages).
+  const sk = file.match(/^src\/routes\/(.*)$/);
+  if (sk) {
+    if (/^\+(layout|error)(\.|$)/.test(base)) return { kind: 'all', reason: `${file}: SvelteKit layout/error, all routes` };
+    if (/^\+page\.(svelte|md|svx)$/.test(base)) {
+      const dir = sk[1].slice(0, sk[1].length - base.length).replace(/\/$/, '');
+      const segs = (dir ? dir.split('/') : []).filter((s) => !/^\(.*\)$/.test(s) && !/^\[\[.*\]\]$/.test(s));
+      if (segs.some((s) => s.startsWith('['))) return { kind: 'all', reason: `${file}: dynamic route segment, cannot invent params, all routes` };
+      return { kind: 'routes', routes: ['/' + segs.join('/')] };
+    }
+    if (/^\+server\.[tj]s$/.test(base)) return { kind: 'none', reason: `${file}: SvelteKit endpoint, no page to render` };
+    return { kind: 'all', reason: `${file}: colocated SvelteKit route file, all routes` };
+  }
+  const astro = file.match(/^src\/pages\/(.+)\.(astro|md|mdx|html)$/);
+  if (astro) {
+    const segs = astro[1].split('/').filter((s) => s !== 'index' && !/^\[\[.*\]\]$/.test(s));
+    if (segs.some((s) => s.startsWith('_'))) return { kind: 'all', reason: `${file}: Astro private (_) file, all routes` };
+    if (segs.some((s) => s.startsWith('['))) return { kind: 'all', reason: `${file}: dynamic route segment, cannot invent params, all routes` };
+    return { kind: 'routes', routes: ['/' + segs.join('/')] };
+  }
+  const nuxt = file.match(/^(?:app\/)?pages\/(.+)\.(vue|md)$/);
+  if (nuxt) {
+    const segs = nuxt[1].split('/').filter((s) => s !== 'index' && !/^\(.*\)$/.test(s) && !/^\[\[.*\]\]$/.test(s));
+    if (segs.some((s) => s.startsWith('['))) return { kind: 'all', reason: `${file}: dynamic route segment, cannot invent params, all routes` };
+    return { kind: 'routes', routes: ['/' + segs.join('/')] };
+  }
+  if (/^(svelte|nuxt|astro)\.config\.[a-z]+$/.test(file) || /^(src\/)?(app\.html|app\.vue|error\.vue)$/.test(file) || /^src\/layouts\//.test(file) || /^layouts\//.test(file)) {
+    return { kind: 'all', reason: `${file}: framework shell/config/layout, all routes` };
+  }
+
   if (NO_ROUTE_PATTERNS.some((re) => re.test(file))) {
     return { kind: 'none', reason: `${file}: docs/tests/CI only, no route affected` };
   }
   // Dependency / build / tool config can change every render.
   if (
-    /^(package\.json|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|composer\.(json|lock)|next\.config\.[tj]s|vite\.config\.[tj]s|tailwind\.config\.[tj]s|postcss\.config\.[tj]s|tsconfig\.json|shotverdict\.config\.(json|cjs|js))$/.test(file) ||
+    /^(package\.json|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|composer\.(json|lock)|next\.config\.[tj]s|svelte\.config\.[a-z]+|nuxt\.config\.[a-z]+|astro\.config\.[a-z]+|vite\.config\.[tj]s|tailwind\.config\.[tj]s|postcss\.config\.[tj]s|tsconfig\.json|shotverdict\.config\.(json|cjs|js))$/.test(file) ||
     /^(public|static|assets)\//.test(file) ||
     /\.(css|scss|sass|less)$/.test(file)
   ) {

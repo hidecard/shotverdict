@@ -462,14 +462,14 @@ test('MCP + Vite: performance options pass through, budget fails the gate', asyn
 
 test('version 2.0.0 + performance documented on every surface', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '2.2.0');
+  assert.equal(pkg.version, '2.3.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '2.2.0');
-  assert.equal(lock.packages[''].version, '2.2.0');
+  assert.equal(lock.version, '2.3.0');
+  assert.equal(lock.packages[''].version, '2.3.0');
   const { stdout } = await execFileAsync(process.execPath, [cli, '--version'], {
     timeout: 300000,
   });
-  assert.equal(stdout.trim(), 'shotverdict 2.2.0');
+  assert.equal(stdout.trim(), 'shotverdict 2.3.0');
 
   const surfaces = {
     'README.md': fs.readFileSync(path.join(root, 'README.md'), 'utf8'),
@@ -482,7 +482,7 @@ test('version 2.0.0 + performance documented on every surface', async () => {
     'action.yml': fs.readFileSync(path.join(root, 'action.yml'), 'utf8'),
   };
   for (const [name, text] of Object.entries(surfaces)) {
-    if (name !== 'action.yml') assert.ok(text.includes('2.2.0'), `${name} mentions 2.2.0`);
+    if (name !== 'action.yml') assert.ok(text.includes('2.3.0'), `${name} mentions 2.3.0`);
     assert.ok(
       text.includes('render-workers') || text.includes('renderWorkers'),
       `${name} documents render workers`

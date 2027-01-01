@@ -31,7 +31,7 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v2.2.0</span>
+    <span class="ver">v2.3.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -172,6 +172,10 @@ npx shotverdict check http://localhost:3000</code></pre>
   </section>
 
   <section id="problem">
+    <div class="callout callout-tip">
+      <p class="callout-label">New in v2.3.0</p>
+      <p><strong>SvelteKit + Nuxt + Astro adapters:</strong> <code>--framework sveltekit</code> (alias <code>svelte</code>, <code>src/routes/+page.svelte</code>, port 5173), <code>--framework nuxt</code> (<code>pages/*.vue</code>, port 3000) and <code>--framework astro</code> (<code>src/pages</code>, port 4321) — file-system route discovery, route groups stripped, optional <code>[[param]]</code> checks the bare path, dynamic/destructive routes skipped with reasons, confirm-before-start, changed-only page-file mapping, examples for each. 27 checks, unchanged.</p>
+    </div>
     <div class="callout callout-tip">
       <p class="callout-label">New in v2.2.0</p>
       <p><strong>Live dogfood workflow:</strong> ShotVerdict now checks its own live sites (this docs site and atuthin.com) on GitHub Actions weekly and on demand — report and evidence uploaded as an artifact, the job fails only on an INCOMPLETE run, findings are reported honestly. 27 checks, no behaviour changes.</p>
@@ -617,7 +621,7 @@ shotverdict mcp                                            # MCP server (stdio)<
         <tr><td><code>--cache</code></td><td>In-memory static-asset cache: GET script/stylesheet/font/image served from memory on later renders. Documents and Cookie/Authorization requests never cached. <code>--no-cache</code> overrides config</td></tr>
         <tr><td><code>--timing-budget &lt;ms&gt;</code></td><td>Whole-run wall-clock budget. Exceeding it exits 1 even when checks pass; <code>timing.budget</code> records limit/total/overage</td></tr>
         <tr><td><code>--route &lt;path&gt;</code></td><td>Add a route to check (repeatable), on top of config/framework routes</td></tr>
-        <tr><td><code>--framework &lt;name&gt;</code></td><td><code>laravel</code>, <code>nextjs</code>, <code>django</code>, <code>rails</code> or <code>generic</code> adapter: detection, route discovery, start plan. See <a href="#framework">Framework</a></td></tr>
+        <tr><td><code>--framework &lt;name&gt;</code></td><td><code>laravel</code>, <code>nextjs</code>, <code>django</code>, <code>rails</code>, <code>sveltekit</code>, <code>nuxt</code>, <code>astro</code> or <code>generic</code> adapter: detection, route discovery, start plan. See <a href="#framework">Framework</a></td></tr>
         <tr><td><code>--changed-only</code></td><td>Check only routes changed files can affect (git diff; shared/unrecognised changes widen to all routes). <code>--changed-base &lt;ref&gt;</code> for a PR diff, <code>--changed-files &lt;a,b&gt;</code> for an explicit list</td></tr>
         <tr><td><code>--start</code></td><td><strong>Confirm</strong> starting the app with the start plan, wait, check, stop. Without it the plan is only printed — never auto-run</td></tr>
         <tr><td><code>--wait-url &lt;url&gt;</code></td><td>Poll until this URL answers before checking (already-running app)</td></tr>
@@ -990,7 +994,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.2.0
+      - uses: hidecard/shotverdict@v2.3.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1005,7 +1009,7 @@ jobs:
     <p><strong>The idea:</strong> send ShotVerdict findings to GitHub code scanning, so they appear in the Security tab next to your other scanning results.</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>This writes <strong>SARIF 2.1.0</strong>: one rule per check type, one result per finding, with viewport/theme/selector/measured values in <code>properties</code> and a stable fingerprint for deduplication. Baselined findings are included as suppressed, not dropped. In GitHub Actions, upload it like this:</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.2.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.3.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1089,7 +1093,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.2.0
+      - uses: hidecard/shotverdict@v2.3.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1156,6 +1160,7 @@ shotverdict doctor --framework laravel     # detection, PHP, routes, plan</code>
       <li><strong>Laravel:</strong> detected from <code>artisan</code> + <code>composer.json</code> requiring <code>laravel/framework</code>. Routes are parsed from <code>routes/web.php</code> source only — no PHP is executed. <code>Route::get</code>/<code>Route::view</code> routes are safe unless they have required <code>{parameters}</code>, <code>auth</code> middleware, or a destructive segment (<code>logout</code>, <code>delete</code>, …); skipped routes are listed with reasons and never auto-checked. Plan: <code>php artisan serve --host=127.0.0.1 --port=8000</code>.</li>
       <li><strong>Next.js (v1.8.0):</strong> <code>--framework nextjs</code> (alias <code>next</code>) detects the <code>next</code> dependency + <code>next.config.*</code> / <code>app</code>|<code>pages</code> directory (incl. <code>src/</code> variants) and discovers page routes from the file system — app-router <code>page.*</code> (route groups stripped) and pages-router files. Dynamic <code>[param]</code>, API, private <code>_folder</code>, parallel <code>@slot</code> and destructive-segment routes are skipped with reasons. Plan: the <code>dev</code> (else <code>start</code>) script, port from <code>-p</code> or 3000. Rewrites, middleware auth and i18n prefixes are not applied — verify with <code>shotverdict routes --framework nextjs</code>.</li>
       <li><strong>Django + Rails (v1.9.0):</strong> <code>--framework django</code> detects <code>manage.py</code>/Django dependency/settings.py and discovers safe GET routes from <code>urls.py</code> source only (<code>include()</code> followed, ROOT_URLCONF honoured; converter params, <code>admin/</code>, login decorators, non-literal <code>re_path</code> skipped with reasons), plan <code>python manage.py runserver 127.0.0.1:8000</code>. <code>--framework rails</code> detects Gemfile <code>rails</code>/<code>config/application.rb</code> and discovers from <code>config/routes.rb</code> source only (<code>root</code>/<code>get</code>/<code>resources</code> index+new, namespace prefixes; <code>:id</code>, authenticate/constraints, destructive skipped), plan <code>bin/rails server -b 127.0.0.1 -p 3000</code>. No Python/Ruby executed; confirm-before-start; examples in <code>examples/django/</code> + <code>examples/rails/</code>. VS Code <strong>0.1.2</strong> adds Problems-panel diagnostics deduped across renders (INCOMPLETE = error).</li>
+      <li><strong>SvelteKit + Nuxt + Astro (v2.3.0):</strong> <code>--framework sveltekit</code> (alias <code>svelte</code>) detects <code>@sveltejs/kit</code>/<code>svelte.config.*</code> and discovers from <code>src/routes/**/+page.{svelte,md,svx}</code>, plan dev script port 5173. <code>--framework nuxt</code> detects <code>nuxt</code>/<code>nuxt.config.*</code>, discovers from <code>pages/*.vue</code> (Nuxt 4: <code>app/pages/</code>), port 3000. <code>--framework astro</code> detects <code>astro</code>/<code>astro.config.*</code>, discovers from <code>src/pages/*.{astro,md,mdx,html}</code>, port 4321. Route groups stripped, <code>[[optional]]</code> checks the bare path; dynamic <code>[param]</code>/destructive skipped with reasons, endpoints and <code>_</code>-private files never listed. Middleware/hooks auth, redirects and i18n/base config are not applied — verify with <code>shotverdict routes</code>. Examples in <code>examples/sveltekit/</code>, <code>examples/nuxt/</code>, <code>examples/astro/</code>.</li>
       <li><strong>Generic:</strong> package.json <code>dev</code>/<code>start</code>/<code>preview</code> script plan (<code>npm run …</code>), routes from config.</li>
       <li><strong>Confirm-before-start:</strong> a plan is never auto-run. Without <code>--start</code>, a non-answering local app fails with the plan printed (exit 2, nothing checked — not clean). With <code>--start</code>, ShotVerdict starts it, waits, checks, then stops it. Config equivalents: <code>"framework"</code>, <code>"start": {"command": "…", "waitUrl": "…"}</code>, <code>"wait": {"url": "…"}</code>.</li>
       <li><strong>Authenticated checks:</strong> <code>"auth": {"storageState": "shotverdict-auth.json"}</code> or <code>--storage-state</code> loads a Playwright storageState into every context. Contents never enter evidence (only <code>auth: {storageState: true}</code>); treat the file as a secret.</li>
@@ -1271,7 +1276,7 @@ export default defineConfig({
 
   <section id="community">
     <h2>Community &amp; examples</h2>
-    <p>Copy-paste starting points for your stack live in the repository <a href="https://github.com/hidecard/shotverdict/tree/main/examples">examples/</a> folder: Next.js, Laravel, Django, Rails, GitHub Action recipes (basic, changed-only, SARIF), MCP agent config, a custom-check plugin, Storybook and Flutter. Example configs and workflow pins are validated by the test suite, so they do not silently rot.</p>
+    <p>Copy-paste starting points for your stack live in the repository <a href="https://github.com/hidecard/shotverdict/tree/main/examples">examples/</a> folder: Next.js, Laravel, Django, Rails, SvelteKit, Nuxt, Astro, GitHub Action recipes (basic, changed-only, SARIF), MCP agent config, a custom-check plugin, Storybook and Flutter. Example configs and workflow pins are validated by the test suite, so they do not silently rot.</p>
     <p>Ways to help, honest share templates, a real-projects showcase and seeded starter tasks live in <a href="https://github.com/hidecard/shotverdict/tree/main/community">community/</a>. Smallest first step: run ShotVerdict on your app and report a wrong or missing finding with the evidence values; or fix a broken example command — a perfect first PR. Native-speaker review of these Myanmar docs is an open good-first-issue.</p>
     <pre data-lang="bash"><code>npx shotverdict check http://localhost:3000</code></pre>
   </section>
@@ -1394,6 +1399,10 @@ npx shotverdict check http://localhost:3000</code></pre>
   </section>
 
   <section id="mm-problem">
+    <div class="callout callout-tip">
+      <p class="callout-label">v2.3.0 အသစ်များ</p>
+      <p><strong>SvelteKit + Nuxt + Astro adapter များ:</strong> <code>--framework sveltekit</code> (အတိုကောက် <code>svelte</code>၊ <code>src/routes/+page.svelte</code>၊ port 5173)၊ <code>--framework nuxt</code> (<code>pages/*.vue</code>၊ port 3000) နှင့် <code>--framework astro</code> (<code>src/pages</code>၊ port 4321) — file system ကနေ route ရှာပေးပြီး route group များ ဖယ်ရှားကာ optional <code>[[param]]</code> က bare path ကို စစ်ပါတယ်၊ dynamic/destructive route များကို အကြောင်းပြချက်နှင့်တကွ ကျော်ပြီး start ကို အတည်ပြုမှသာ run ပါတယ်။ စစ်ဆေးမှု ၂၇ မျိုး မပြောင်းပါ။</p>
+    </div>
     <div class="callout callout-tip">
       <p class="callout-label">v2.2.0 အသစ်များ</p>
       <p><strong>Live dogfood workflow:</strong> ShotVerdict က သူ့ရဲ့ live site များ (ဒီ docs site နှင့် atuthin.com) ကို GitHub Actions မှာ အပတ်စဉ်နှင့် လိုအပ်သလို စစ်ဆေးပါတယ် — report နှင့် evidence ကို artifact အဖြစ် တင်ပေးပြီး INCOMPLETE run ဖြစ်မှသာ job fail ဖြစ်ပါတယ်၊ တွေ့ရှိချက်များကို ရိုးသားစွာ ပြပါတယ်။ စစ်ဆေးမှု ၂၇ မျိုး၊ အပြုအမူ မပြောင်းပါ။</p>
@@ -2142,7 +2151,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.2.0
+      - uses: hidecard/shotverdict@v2.3.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # တွေ့ရှိချက်အသစ်တွေပဲ fail
@@ -2158,7 +2167,7 @@ jobs:
     <p><strong>အယူအဆ —</strong> ShotVerdict တွေ့ရှိချက်တွေကို GitHub code scanning ဆီ ပို့ပါ။ ဒါဆို သင့် တခြား scanning ရလဒ်တွေနဲ့အတူ Security tab မှာ ပေါ်လာပါမယ်။</p>
     <pre data-lang="bash"><code>shotverdict check http://localhost:3000 --sarif shotverdict.sarif</code></pre>
     <p>ဒါက <strong>SARIF 2.1.0</strong> ကို ရေးပါတယ် — စစ်ဆေးမှုအမျိုးအစားတိုင်းအတွက် rule တစ်ခု၊ တွေ့ရှိချက်တိုင်းအတွက် ရလဒ်တစ်ခု၊ viewport/theme/selector/တိုင်းတာထားသော တန်ဖိုးများ <code>properties</code> ထဲမှာ၊ ထပ်နေတာတွေ ဖယ်ဖို့ တည်ငြိမ်တဲ့ fingerprint နဲ့အတူပါ။ Baseline ထဲက တွေ့ရှိချက်တွေကို ချန်မထားဘဲ suppressed အဖြစ် ထည့်ထားပါတယ်။ GitHub Actions မှာ ဒီလို upload လုပ်ပါ —</p>
-    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.2.0
+    <pre data-lang="yaml"><code>      - uses: hidecard/shotverdict@v2.3.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -2234,7 +2243,7 @@ jobs:
       - uses: actions/checkout@v4
       # သင့် app ကို ပုံမှန်အတိုင်း စတင်ပါ၊ ဥပမာ —
       - run: npm ci &amp;&amp; npm run build &amp;&amp; (npm start &amp;)
-      - uses: hidecard/shotverdict@v2.2.0
+      - uses: hidecard/shotverdict@v2.3.0
         with:
           url: http://localhost:3000
           expand: '40'        # ရွေးချယ်နိုင် — စာ 40% ပိုရှည်တာကိုပါ စစ်ပါ
@@ -2291,6 +2300,7 @@ shotverdict doctor --framework laravel     # detection, PHP, route, plan</code><
       <li><strong>Laravel:</strong> <code>artisan</code> file နှင့် <code>laravel/framework</code> လိုအပ်သော <code>composer.json</code> ကနေ သိရှိပါတယ်။ Route များကို <code>routes/web.php</code> source ကနေသာ ဖတ်ပြီး PHP ကို မ run ပါ။ လိုအပ်သော <code>{parameter}</code>၊ <code>auth</code> middleware၊ သို့မဟုတ် <code>logout</code>/<code>delete</code> လို အန္တရာယ်ရှိသော အပိုင်းပါသော route များကို အကြောင်းပြချက်နှင့်တကွ ကျော်သွားပြီး အလိုအလျောက် ဘယ်တော့မှ မစစ်ပါ။ Plan က <code>php artisan serve --host=127.0.0.1 --port=8000</code> ဖြစ်ပါတယ်။</li>
       <li><strong>Next.js (v1.8.0):</strong> <code>--framework nextjs</code> (အတိုကောက် <code>next</code>) က <code>next</code> dependency နှင့် <code>next.config.*</code> / <code>app</code>|<code>pages</code> directory (<code>src/</code> အမျိုးအစားများ အပါအဝင်) ကနေ သိရှိပြီး file system ကနေ page route များကို ရှာပေးပါတယ် — app-router <code>page.*</code> (route group များ ဖယ်ရှား) နှင့် pages-router ဖိုင်များ။ Dynamic <code>[param]</code>၊ API၊ private <code>_folder</code>၊ parallel <code>@slot</code> နှင့် အန္တရာယ်ရှိသော အပိုင်းပါသော route များကို အကြောင်းပြချက်နှင့်တကွ ကျော်သွားပါတယ်။ Plan က <code>dev</code> (မရှိရင် <code>start</code>) script ဖြစ်ပြီး port က <code>-p</code> သို့မဟုတ် 3000 ဖြစ်ပါတယ်။ Rewrite၊ middleware auth နှင့် i18n prefix များကို မသုံးပါ — <code>shotverdict routes --framework nextjs</code> ဖြင့် စစ်ဆေးပါ။</li>
       <li><strong>Django + Rails (v1.9.0):</strong> <code>--framework django</code> က <code>manage.py</code>/Django dependency/settings.py ကနေ သိရှိပြီး <code>urls.py</code> source ကနေသာ (<code>include()</code> လိုက်၍၊ ROOT_URLCONF သုံး၍) လုံခြုံသော GET route များ ရှာပေးပါတယ် — parameter၊ <code>admin/</code>၊ login decorator၊ literal မဟုတ်သော <code>re_path</code> များကို အကြောင်းပြချက်နှင့်တကွ ကျော်ပါတယ်၊ plan က <code>python manage.py runserver 127.0.0.1:8000</code> ဖြစ်ပါတယ်။ <code>--framework rails</code> က Gemfile <code>rails</code>/<code>config/application.rb</code> ကနေ သိရှိပြီး <code>config/routes.rb</code> source ကနေသာ (<code>root</code>/<code>get</code>/<code>resources</code> index+new၊ namespace prefix များ၊ <code>:id</code>/authenticate/destructive ကျော်) ရှာပေးပါတယ်၊ plan က <code>bin/rails server -b 127.0.0.1 -p 3000</code> ဖြစ်ပါတယ်။ Python/Ruby မ run ပါ၊ start ကို အတည်ပြုမှသာ run ပါတယ်။ VS Code <strong>0.1.2</strong> တွင် Problems panel diagnostics (render များ ပေါင်း၍၊ INCOMPLETE = error) ပါလာပါတယ်။</li>
+      <li><strong>SvelteKit + Nuxt + Astro (v2.3.0):</strong> <code>--framework sveltekit</code> (အတိုကောက် <code>svelte</code>) က <code>@sveltejs/kit</code>/<code>svelte.config.*</code> ကနေ သိရှိပြီး <code>src/routes/**/+page.{svelte,md,svx}</code> ကနေ route ရှာပေးပါတယ်၊ plan က dev script port 5173 ဖြစ်ပါတယ်။ <code>--framework nuxt</code> က <code>nuxt</code>/<code>nuxt.config.*</code> ကနေ သိရှိပြီး <code>pages/*.vue</code> (Nuxt 4: <code>app/pages/</code>) ကနေ ရှာပေးပါတယ်၊ port 3000 ဖြစ်ပါတယ်။ <code>--framework astro</code> က <code>astro</code>/<code>astro.config.*</code> ကနေ သိရှိပြီး <code>src/pages/*.{astro,md,mdx,html}</code> ကနေ ရှာပေးပါတယ်၊ port 4321 ဖြစ်ပါတယ်။ Route group များ ဖယ်ရှားပြီး <code>[[optional]]</code> က bare path ကို စစ်ပါတယ်၊ dynamic <code>[param]</code>/destructive များကို အကြောင်းပြချက်နှင့်တကွ ကျော်ကာ endpoint နှင့် <code>_</code>-private ဖိုင်များကို ဘယ်တော့မှ မပြပါ။ Middleware/hooks auth၊ redirect နှင့် i18n/base config များကို မသုံးပါ — <code>shotverdict routes</code> ဖြင့် စစ်ဆေးပါ။</li>
       <li><strong>Generic:</strong> package.json <code>dev</code>/<code>start</code>/<code>preview</code> script plan ဖြစ်ပြီး route များက config ကနေ လာပါတယ်။</li>
       <li><strong>Confirm-before-start:</strong> plan ကို အလိုအလျောက် ဘယ်တော့မှ မ run ပါ။ <code>--start</code> မပါဘဲ app က မဖြေရင် plan ကို ပြပြီး exit 2 ဖြင့် ရပ်ပါတယ် (ဘာမှ မစစ်ရသေးပါ — သန့်ရှင်းသည်ဟု မဆိုပါ)။ <code>--start</code> ပါရင် app ကို စတင်ပြီး စောင့်ကာ စစ်ဆေးပြီးနောက် ရပ်ပေးပါတယ်။</li>
       <li><strong>Login ဝင်ထားသော စစ်ဆေးမှု:</strong> <code>"auth": {"storageState": "shotverdict-auth.json"}</code> သို့မဟုတ် <code>--storage-state</code> က Playwright storageState ကို context တိုင်းထဲ ထည့်ပေးပါတယ်။ ဖိုင်အကြောင်းအရာက evidence ထဲ ဘယ်တော့မှ မဝင်ပါ — လျှို့ဝှက်ဖိုင်အဖြစ် သတ်မှတ်ပါ။</li>
@@ -2409,7 +2419,7 @@ export default defineConfig({
 
   <section id="mm-community">
     <h2>Community နှင့် ဥပမာများ</h2>
-    <p>သင့် stack အတွက် copy-paste စတင်နိုင်သော ဥပမာများက repository ရဲ့ <a href="https://github.com/hidecard/shotverdict/tree/main/examples">examples/</a> folder ထဲမှာ ရှိပါတယ် — Next.js, Laravel, Django, Rails, GitHub Action recipe များ (basic, changed-only, SARIF), MCP agent config, custom-check plugin, Storybook နှင့် Flutter ပါ။ ဥပမာ config များနှင့် workflow pin များကို test suite က စစ်ဆေးပေးလို့ တိတ်တဆိတ် ပျက်မသွားပါ။</p>
+    <p>သင့် stack အတွက် copy-paste စတင်နိုင်သော ဥပမာများက repository ရဲ့ <a href="https://github.com/hidecard/shotverdict/tree/main/examples">examples/</a> folder ထဲမှာ ရှိပါတယ် — Next.js, Laravel, Django, Rails, SvelteKit, Nuxt, Astro, GitHub Action recipe များ (basic, changed-only, SARIF), MCP agent config, custom-check plugin, Storybook နှင့် Flutter ပါ။ ဥပမာ config များနှင့် workflow pin များကို test suite က စစ်ဆေးပေးလို့ တိတ်တဆိတ် ပျက်မသွားပါ။</p>
     <p>ကူညီနိုင်သောနည်းများ၊ ရိုးသားသော share template များ၊ တကယ့် project showcase နှင့် စတင်ရန် task seed များက <a href="https://github.com/hidecard/shotverdict/tree/main/community">community/</a> ထဲမှာ ရှိပါတယ်။ အသေးဆုံး ပထမခြေလှမ်း — သင့် app မှာ ShotVerdict run ပြီး မှားနေသော သို့မဟုတ် ပျောက်နေသော တွေ့ရှိချက်ကို evidence တန်ဖိုးများနှင့် report လုပ်ပါ၊ ဒါမှမဟုတ် ပျက်နေသော ဥပမာ command ကို ပြင်ပါ။ ဒီ မြန်မာ docs ကို native-speaker review လုပ်ခြင်းက open good-first-issue ပါ။</p>
     <pre data-lang="bash"><code>npx shotverdict check http://localhost:3000</code></pre>
   </section>
@@ -2511,7 +2521,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
 
 <footer>
   <div class="footer-inner" data-lang-panel="en">
-    <p><strong>ShotVerdict v2.2.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v2.3.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
@@ -2521,7 +2531,7 @@ npm test        # build လုပ်၊ fixture များကို local serv
     </nav>
   </div>
   <div class="footer-inner" data-lang-panel="mm" lang="my" hidden>
-    <p><strong>ShotVerdict v2.2.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <p><strong>ShotVerdict v2.3.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
     <nav class="footer-links" aria-label="အောက်ခြေ">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

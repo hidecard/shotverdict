@@ -12,6 +12,9 @@ release.
 | [`laravel/`](laravel/README.md) | Laravel adapter: safe-route discovery from `routes/web.php`, CI workflow |
 | [`django/`](django/README.md) | Django adapter: `urls.py` source-only discovery |
 | [`rails/`](rails/README.md) | Rails adapter: `config/routes.rb` source-only discovery |
+| [`sveltekit/`](sveltekit/README.md) | SvelteKit adapter: `src/routes/+page.svelte` discovery |
+| [`nuxt/`](nuxt/README.md) | Nuxt adapter: `pages/*.vue` discovery |
+| [`astro/`](astro/README.md) | Astro adapter: `src/pages` discovery |
 | [`github-action/`](github-action/README.md) | Action recipes: basic gate, changed-only PRs, SARIF to code scanning |
 | [`mcp/`](mcp/README.md) | MCP server config for coding agents (`.mcp.json` shape) |
 | [`plugin/`](plugin/README.md) | Custom-check plugin in a JavaScript config |
