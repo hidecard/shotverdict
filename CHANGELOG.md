@@ -1,5 +1,38 @@
 # Changelog
 
+## v3.3.0
+
+Punjabi (Gurmukhi)/Odia coverage + Angular/Ember recipes. 28
+checks (unchanged).
+
+- **Gurmukhi + Odia coverage**: `tofu-glyph` and
+  `line-clipping` now cover Gurmukhi (U+0A00–U+0A7F) and Odia
+  (U+0B00–U+0B7F) alongside Myanmar, Thai, Khmer, Lao, Arabic,
+  Devanagari, Bengali, Tamil, Telugu, Malayalam, Kannada,
+  Gujarati, Sinhala and Ethiopic — sixteen complex scripts;
+  the Flutter text-width estimate counts Gurmukhi/Odia base
+  glyphs at 0.65.
+- **Clean fixtures** (good-first seeds landed):
+  `clean-punjabi.html` (Punjabi/Gurmukhi only, conjuncts,
+  Gurmukhi digits) and `clean-odia.html` (Odia only,
+  conjuncts, Odia digits) — both embed Noto subset fonts
+  (OFL; `scripts/make-fixture-fonts.py` now also injects
+  `punjabi-subset` and `odia-subset`, and the tofu-box font
+  maps Gurmukhi/Odia codepoints too). Both: zero findings
+  across phone/desktop x light/dark.
+- **Recipes**: Angular reactive form-state scenarios
+  (`examples/angular/form-states.config.json` — fill, submit
+  an invalid email, wait for the `[role=alert]` error summary,
+  assert visible; never submits a valid form) and Ember
+  form-state scenarios (`examples/ember/form-states.config.json`
+  — wait for the `[role=alert]` error summary). Every
+  framework adapter example now has a form-state recipe.
+- Community good-first seeds refreshed (Punjabi/Odia fixtures
+  and Angular/Ember recipes landed). Docs EN+MM, README, skill
+  and Product Hunt draft updated; version/Action/MCP pins
+  swept to 3.3.0. Showcase screenshots remain the labelled
+  v2.1.0 run; VS Code 0.4.0 pins CLI 3.0.0.
+
 ## v3.2.0
 
 Kannada/Gujarati coverage + SolidStart/Qwik recipes. 28 checks
