@@ -1,4 +1,4 @@
-# Product Hunt copy — ShotVerdict v3.1.0 (draft)
+# Product Hunt copy — ShotVerdict v3.2.0 (draft)
 
 Refresh draft for https://www.producthunt.com/products/shotverdict
 (previous copy described v1.6.0). Honest numbers only: 28 checks,
@@ -22,7 +22,7 @@ npx shotverdict@latest check http://localhost:3000
 
 ## Maker comment (pinned)
 
-Hi Product Hunt — maker here. ShotVerdict v3.1.0 is live.
+Hi Product Hunt — maker here. ShotVerdict v3.2.0 is live.
 
 AI coding tools ship pages that look fine in one screenshot and
 break on a real phone: horizontal overflow, Myanmar text clipped
@@ -49,7 +49,10 @@ What's in it now:
   plugin API, Storybook mode, Flutter golden + semantics checks
 - VS Code extension with Problems-panel diagnostics and quick
   fixes: https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict
-- New in v3.1.0: Telugu + Malayalam
+- New in v3.2.0: Kannada + Gujarati
+  tofu/line-clipping coverage with clean fixtures (fourteen
+  complex scripts), SolidStart + Qwik City form-state recipes
+- Malayalam/Telugu (v3.1.0): Telugu + Malayalam
   tofu/line-clipping coverage with clean fixtures (twelve
   complex scripts), Astro + Remix form-state recipes
 - Multi-page docs + Tamil/Sinhala (v3.0.0): multi-page docs (English pages + Myanmar under

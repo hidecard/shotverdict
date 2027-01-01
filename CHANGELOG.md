@@ -1,5 +1,38 @@
 # Changelog
 
+## v3.2.0
+
+Kannada/Gujarati coverage + SolidStart/Qwik recipes. 28 checks
+(unchanged).
+
+- **Kannada + Gujarati coverage**: `tofu-glyph` and
+  `line-clipping` now cover Kannada (U+0C80–U+0CFF) and
+  Gujarati (U+0A80–U+0AFF) alongside Myanmar, Thai, Khmer,
+  Lao, Arabic, Devanagari, Bengali, Tamil, Telugu, Malayalam,
+  Sinhala and Ethiopic — fourteen complex scripts; the Flutter
+  text-width estimate counts Kannada/Gujarati base glyphs at
+  0.65.
+- **Clean fixtures** (good-first seeds landed):
+  `clean-kannada.html` (Kannada only, conjuncts, Kannada
+  digits) and `clean-gujarati.html` (Gujarati only, conjuncts,
+  Gujarati digits) — both embed Noto subset fonts (OFL;
+  `scripts/make-fixture-fonts.py` now also injects
+  `kannada-subset` and `gujarati-subset`, and the tofu-box
+  font maps Kannada/Gujarati codepoints too). Both: zero
+  findings across phone/desktop x light/dark.
+- **Recipes**: SolidStart action form-state scenarios
+  (`examples/solidstart/form-states.config.json` — fill, submit
+  an invalid email, wait for the `[role=alert]` error summary,
+  assert visible; never submits a valid form) and Qwik City
+  `routeAction$` form-state scenarios
+  (`examples/qwik/form-states.config.json` — wait for the
+  `[role=alert]` error summary).
+- Community good-first seeds refreshed (Kannada/Gujarati
+  fixtures and SolidStart/Qwik recipes landed). Docs EN+MM,
+  README, skill and Product Hunt draft updated;
+  version/Action/MCP pins swept to 3.2.0. Showcase screenshots
+  remain the labelled v2.1.0 run; VS Code 0.4.0 pins CLI 3.0.0.
+
 ## v3.1.0
 
 Malayalam/Telugu coverage + Astro/Remix recipes. 28 checks

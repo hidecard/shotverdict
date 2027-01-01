@@ -13,7 +13,7 @@ with no Myanmar/Thai/Arabic system fonts):
    fixtures/thai-khmer-clean.html (contributed in PR #5), so the
    clean Thai/Khmer page renders real glyphs everywhere.
 3. TofuBox — a DejaVu Sans subset (permissive license) whose cmap maps
-   Myanmar/Thai/Arabic/Devanagari/Bengali/Tamil/Telugu/Malayalam/Sinhala/Ethiopic/Khmer/Lao codepoints (and
+   Myanmar/Thai/Arabic/Devanagari/Bengali/Tamil/Telugu/Malayalam/Kannada/Gujarati/Sinhala/Ethiopic/Khmer/Lao codepoints (and
    U+FFFF) to the hollow-box glyph. On a machine with full system-font
    coverage a Latin-only stack does NOT produce tofu (the browser
    falls back per-glyph), so this synthetic font reproduces the
@@ -23,9 +23,9 @@ with no Myanmar/Thai/Arabic system fonts):
 Requires: pip install fonttools brotli, a Padauk-Regular.ttf and a
 DejaVuSans.ttf (paths below, override with PADAUK_TTF / DEJAVU_TTF),
 plus NotoSansThai/Khmer/Lao/Arabic/Devanagari/Ethiopic/Bengali/
-Tamil/Telugu/Malayalam/Sinhala-Regular.ttf for those subsets (override with THAI_TTF /
+Tamil/Telugu/Malayalam/Kannada/Gujarati/Sinhala-Regular.ttf for those subsets (override with THAI_TTF /
 KHMER_TTF / LAO_TTF / ARABIC_TTF / DEVANAGARI_TTF / ETHIOPIC_TTF /
-BENGALI_TTF / TAMIL_TTF / TELUGU_TTF / MALAYALAM_TTF / SINHALA_TTF; skipped with a warning when missing).
+BENGALI_TTF / TAMIL_TTF / TELUGU_TTF / MALAYALAM_TTF / KANNADA_TTF / GUJARATI_TTF / SINHALA_TTF; skipped with a warning when missing).
 
 Usage: python3 scripts/make-fixture-fonts.py
 """
@@ -84,6 +84,12 @@ MALAYALAM = os.environ.get(
     "MALAYALAM_TTF",
     "/usr/share/fonts/truetype/noto/NotoSansMalayalam-Regular.ttf",
 )
+KANNADA = os.environ.get(
+    "KANNADA_TTF", "/usr/share/fonts/truetype/noto/NotoSansKannada-Regular.ttf"
+)
+GUJARATI = os.environ.get(
+    "GUJARATI_TTF", "/usr/share/fonts/truetype/noto/NotoSansGujarati-Regular.ttf"
+)
 
 LATIN = (
     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -103,6 +109,8 @@ SCRIPT_RANGES = [
     (0x0B80, 0x0BFF),                                      # Tamil
     (0x0C00, 0x0C7F),                                      # Telugu
     (0x0D00, 0x0D7F),                                      # Malayalam
+    (0x0C80, 0x0CFF),                                      # Kannada
+    (0x0A80, 0x0AFF),                                      # Gujarati
     (0x0D80, 0x0DFF),                                      # Sinhala
     (0x1200, 0x137F), (0x1380, 0x139F),                    # Ethiopic
     (0x2D80, 0x2DDF), (0xAB00, 0xAB2F),
@@ -253,6 +261,10 @@ def main() -> int:
          [(0x0C00, 0x0C7F)]),
         ("malayalam-subset", MALAYALAM, "Noto Sans Malayalam",
          [(0x0D00, 0x0D7F)]),
+        ("kannada-subset", KANNADA, "Noto Sans Kannada",
+         [(0x0C80, 0x0CFF)]),
+        ("gujarati-subset", GUJARATI, "Noto Sans Gujarati",
+         [(0x0A80, 0x0AFF)]),
         ("sinhala-subset", SINHALA, "Noto Sans Sinhala",
          [(0x0D80, 0x0DFF)]),
     ]:
