@@ -106,9 +106,12 @@
         "astro",
         "remix",
         "solidstart",
-        "qwik"
+        "qwik",
+        "angular",
+        "ember",
+        "phoenix"
       ],
-      "description": "Framework adapter: laravel (routes/web.php), nextjs (app/pages), django (urls.py include() followed, runserver plan), rails (config/routes.rb, bin/rails server plan), sveltekit (src/routes +page.svelte, dev-script plan, port 5173), nuxt (pages/*.vue, dev-script plan, port 3000), astro (src/pages, dev-script plan, port 4321), remix (app/routes flat files, dev-script plan, port 5173), solidstart (src/routes, dev-script plan, port 3000), qwik (src/routes index files, dev-script plan, port 5173), generic (package.json scripts). Source-only discovery; start plans never auto-run (explicit --start)."
+      "description": "Framework adapter: laravel (routes/web.php), nextjs (app/pages), django (urls.py include() followed, runserver plan), rails (config/routes.rb, bin/rails server plan), sveltekit (src/routes +page.svelte, dev-script plan, port 5173), nuxt (pages/*.vue, dev-script plan, port 3000), astro (src/pages, dev-script plan, port 4321), remix (app/routes flat files, dev-script plan, port 5173), solidstart (src/routes, dev-script plan, port 3000), qwik (src/routes index files, dev-script plan, port 5173), angular (Routes array in app.routes.ts, dev plan port 4200), ember (app/router this.route, dev plan port 4200), phoenix (lib router.ex get/live/resources, mix phx.server plan port 4000), generic (package.json scripts). Source-only discovery; start plans never auto-run (explicit --start)."
     },
     "ignore": {
       "description": "Per-finding ignore rules. reason is required \u2014 a rule without one is a config error.",

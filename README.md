@@ -25,6 +25,25 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v2.6.0:** **Angular + Ember + Phoenix adapters**
+(`--framework angular`: `@angular/core` detection, safe routes
+parsed from the Routes array in `app.routes.ts` /
+`app-routing.module.ts` — children nested, `loadChildren` followed
+when it resolves, `:param`/`**`/redirect/`canActivate`-guarded
+skipped with reasons, dev plan port 4200; `--framework ember`:
+`ember-source`, `app/router.ts|js` `this.route()` nesting, custom
+`path:` honoured, `:param`/`*wildcard`/engine mounts skipped, dev
+plan port 4200; `--framework phoenix`, alias `liveview`:
+`:phoenix` in `mix.exs`, `lib/*_web/router.ex` source-only —
+`scope` prefixes, `pipe_through`/`live_session` auth,
+`get`/`live`/`resources` index+new, `:id`/authenticated/forward/
+LiveDashboard skipped, `mix phx.server` plan port 4000).
+Source-only discovery (no framework code executed),
+confirm-before-start, changed-only widens on their route tables.
+Examples in `examples/angular/` + `examples/ember/` +
+`examples/phoenix/`. 28 built-in checks (unchanged). See
+[CHANGELOG.md](CHANGELOG.md).
+
 **New in v2.5.0:** **font-scale sweep + 100%-vs-200% compare +
 long-unbroken-string check** (from community feedback): `--font-scale
 130,150,200` (repeatable; config `"fontScale": [130, 150, 200]`, MCP
@@ -900,6 +919,25 @@ shotverdict doctor --framework laravel     # detection, PHP, routes, plan
   `src/routes/**/index.{tsx,jsx,md,mdx}` (`layout`/`plugin@`
   never listed, same skipping). Plan: `dev` script, port 5173
   (preview 4173).
+- **Angular** (`--framework angular`, v2.6.0): detected from
+  `@angular/core` (or `angular.json` + a routes file). Routes
+  parsed from the Routes array literal in `app.routes.ts` /
+  `app-routing.module.ts` / `*.routes.ts` (children nested,
+  `loadChildren` followed when it resolves inside the project;
+  `:param`, `**`, redirect and guard routes skipped with
+  reasons). Plan: `dev` script, port 4200. No TypeScript executed.
+- **Ember** (`--framework ember`, v2.6.0): detected from
+  `ember-source` (or `ember-cli-build.js` + `app/router.*`).
+  Routes from `app/router.ts|js` `this.route()` nesting (custom
+  `path:` honoured; `:param`/`*wildcard`/engine mounts skipped).
+  Plan: `dev` script, port 4200.
+- **Phoenix** (`--framework phoenix`, alias `liveview`, v2.6.0):
+  detected from `:phoenix` in `mix.exs`. Routes from
+  `lib/*_web/router.ex` source only (`scope` prefixes,
+  `pipe_through`/`live_session` auth applied; `get`/`live`/
+  `resources` index+new; `:id`, authenticated, `forward` and
+  LiveDashboard skipped). Plan: `mix phx.server`, port 4000.
+  No Elixir executed; `mix phx.routes` never run.
 - **Generic** (`--framework generic`): detected from package.json
   `dev`/`start`/`preview` scripts (plan: `npm run <script>`, port
   from the script or the tool default — Vite 5173, Next 3000…);
@@ -1401,7 +1439,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.5.0
+      - uses: hidecard/shotverdict@v2.6.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1442,7 +1480,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v2.5.0
+      - uses: hidecard/shotverdict@v2.6.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1471,7 +1509,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.5.0
+      - uses: hidecard/shotverdict@v2.6.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1944,6 +1982,10 @@ evidence only.
 
 ## Roadmap
 
+- **V2.6** ✅ — Angular + Ember + Phoenix adapters (source-only
+  route discovery, confirm-before-start), examples.
+- **V2.5** ✅ — Font-scale sweep + 100%-vs-200% compare +
+  long-unbroken-string check (community feedback).
 - **V2.4** ✅ — Remix + SolidStart + Qwik City adapters (file-system
   route discovery, confirm-before-start), examples, changed-only
   page-file mapping.

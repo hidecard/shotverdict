@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.config.schema.json",
+  "framework": "phoenix",
+  "baseUrl": "http://localhost:4000",
+  "routes": [
+    "/"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "security": {
+    "profile": "balanced"
+  },
+  "failOn": "error"
+}

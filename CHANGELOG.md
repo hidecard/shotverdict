@@ -1,5 +1,42 @@
 # Changelog
 
+## v2.6.0
+
+Angular + Ember + Phoenix adapters. 28 checks (unchanged).
+
+- **`--framework angular`**: detects `@angular/core` (or
+  `angular.json` + a routes file), discovers safe GET routes by
+  parsing the Routes array literal in `app.routes.ts` /
+  `app-routing.module.ts` / `*.routes.ts` (children nested,
+  `loadChildren` followed when it resolves inside the project;
+  `:param`, `**` wildcard, redirect and
+  `canActivate`/`canMatch`-guarded routes skipped with reasons),
+  dev-script start plan (port 4200). No TypeScript executed.
+- **`--framework ember`**: detects `ember-source` (or
+  `ember-cli-build.js` + `app/router.*`), discovers from
+  `app/router.ts|js` `this.route()` nesting (custom `path:`
+  honoured; `:param`/`*wildcard`/engine `this.mount` skipped with
+  reasons), dev-script plan (port 4200).
+- **`--framework phoenix`** (alias `liveview`): detects
+  `:phoenix` in `mix.exs`, discovers from `lib/*_web/router.ex`
+  source only (`scope` prefixes and `pipe_through`/`live_session`
+  auth applied; `get`/`live`/`resources` index+new; `:id`,
+  authenticated pipelines, `forward` and LiveDashboard skipped
+  with reasons), `mix phx.server` plan (port 4000). No Elixir
+  executed; `mix phx.routes` never run.
+- All three: confirm-before-start (`--start`),
+  `routes`/`init`/`doctor` support, auto-detect order … Qwik →
+  Angular → Ember → Phoenix → Django → Rails → generic,
+  changed-only widens to all routes on their route tables/source
+  (Ember `app/routes/*.js` is never read as Remix flat routes),
+  examples in `examples/angular|ember|phoenix/`, community
+  good-first seeds refreshed (Angular/Ember/Phoenix examples
+  landed; next seeds: Vue/Nuxt-content fixture, Svelte fixture,
+  LiveView form-state recipe).
+- Docs EN+MM, README, skill, config schema (framework enum),
+  Product Hunt draft updated; version/Action/MCP pins swept to
+  2.6.0. Showcase screenshots remain the labelled v2.1.0 run.
+
 ## v2.5.0
 
 Font-scale sweep + 100%-vs-200% compare + long-unbroken-string

@@ -1,4 +1,4 @@
-# Product Hunt copy — ShotVerdict v2.5.0 (draft)
+# Product Hunt copy — ShotVerdict v2.6.0 (draft)
 
 Refresh draft for https://www.producthunt.com/products/shotverdict
 (previous copy described v1.6.0). Honest numbers only: 28 checks,
@@ -22,7 +22,7 @@ npx shotverdict@latest check http://localhost:3000
 
 ## Maker comment (pinned)
 
-Hi Product Hunt — maker here. ShotVerdict v2.5.0 is live.
+Hi Product Hunt — maker here. ShotVerdict v2.6.0 is live.
 
 AI coding tools ship pages that look fine in one screenshot and
 break on a real phone: horizontal overflow, Myanmar text clipped
@@ -49,7 +49,11 @@ What's in it now:
   plugin API, Storybook mode, Flutter golden + semantics checks
 - VS Code extension with Problems-panel diagnostics and quick
   fixes: https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict
-- New in v2.5.0: font-scale sweep (130/150/200% text size with a
+- New in v2.6.0: Angular, Ember and Phoenix framework adapters
+  (source-only route discovery, confirm-before-start) — joining
+  Laravel, Next.js, Django, Rails, SvelteKit, Nuxt, Astro, Remix,
+  SolidStart and Qwik City
+- Font-scale sweep (v2.5.0) (130/150/200% text size with a
   100%-vs-200% comparison) and a long-unbroken-string check,
   from community feedback
 - Remix + SolidStart + Qwik City adapters (SvelteKit/Nuxt/Astro in

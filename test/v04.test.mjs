@@ -91,7 +91,7 @@ test('engineInstallCommand names the exact install command per engine', () => {
 
 test('doctor reports all three engines with installed/ok/installCommand', async () => {
   const doctor = await mcpDoctor({});
-  assert.equal(doctor.version, '2.5.0');
+  assert.equal(doctor.version, '2.6.0');
   for (const engine of ['chromium', 'firefox', 'webkit']) {
     const info = doctor.engines[engine];
     assert.ok(info, `engines.${engine} present`);
