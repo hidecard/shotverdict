@@ -1,0 +1,63 @@
+# Product Hunt copy — ShotVerdict v2.2.0 (draft)
+
+Refresh draft for https://www.producthunt.com/products/shotverdict
+(previous copy described v1.6.0). Honest numbers only: 27 checks,
+real features, no user/metric claims. Paste-ready; the maker
+approves before anything is posted.
+
+## Tagline (60 chars max)
+
+Visual QA for AI-built apps, incl. complex scripts
+
+## Description (500 chars max)
+
+ShotVerdict opens your web app at phone and desktop sizes, in
+light and dark mode, and runs 27 checks per page: layout overflow,
+clipped text, contrast, tap targets, tofu glyphs and line-clipping
+for Myanmar/Thai/Arabic scripts, focus visibility, reduced motion,
+plus passive security checks (headers, mixed content, insecure
+forms). Every finding ships an annotated screenshot crop and a
+suggested fix. One command, no cloud, no API key:
+npx shotverdict@latest check http://localhost:3000
+
+## Maker comment (pinned)
+
+Hi Product Hunt — maker here. ShotVerdict v2.2.0 is live.
+
+AI coding tools ship pages that look fine in one screenshot and
+break on a real phone: horizontal overflow, Myanmar text clipped
+by tight line-height, missing glyphs (tofu boxes), tap targets too
+small, invisible keyboard focus. ShotVerdict renders every route at
+phone + desktop, light + dark, and reports each problem with an
+annotated screenshot crop and a suggested fix — deterministic
+evidence, no baseline screenshots to maintain.
+
+What's in it now:
+
+- 27 checks: layout, contrast, focus-visible, reduced-motion,
+  complex-script tofu/line-clipping/bidi, text-expansion and
+  font-scale stress renders
+- Passive web security QA (headers incl. Permissions-Policy/
+  COOP/CORP, SRI, mixed content, insecure forms, cookie flags) —
+  passive only, not a pentest
+- Framework adapters: Laravel, Next.js, Django, Rails route
+  discovery (source-only, confirm-before-start), changed-only
+  mode from git diff
+- GitHub Action (Marketplace), SARIF for code scanning, baseline
+  mode, MCP server for coding agents, Vite plugin, custom-check
+  plugin API, Storybook mode, Flutter golden + semantics checks
+- VS Code extension with Problems-panel diagnostics and quick
+  fixes: https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict
+- New in v2.2.0: a live dogfood workflow — ShotVerdict checks its
+  own live sites on GitHub Actions weekly and publishes the
+  report as an artifact
+
+Free and MIT. No cloud, no API key, no account — screenshots
+never leave your machine.
+
+Try it: `npx shotverdict@latest check http://localhost:3000`
+Docs (EN + Myanmar): https://hidecard.github.io/shotverdict/
+GitHub: https://github.com/hidecard/shotverdict
+
+Feedback and issues very welcome — especially complex-script
+fixtures from your language.

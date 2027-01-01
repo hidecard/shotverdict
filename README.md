@@ -25,14 +25,14 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
-**New in v2.1.0:** **community + examples** — an
-[`examples/`](examples/README.md) index with new Laravel, GitHub
-Action (basic / changed-only / SARIF), MCP, plugin, Storybook and
-Flutter examples (configs and workflow pins test-validated), plus
-[`community/`](community/README.md) growth assets: ways to help,
-honest share templates, a real-projects
-[showcase](community/SHOWCASE.md) and seeded
-[good-first-issues](community/GOOD-FIRST-ISSUES.md). 27 built-in
+**New in v2.2.0:** **live dogfood workflow** —
+[`.github/workflows/dogfood.yml`](.github/workflows/dogfood.yml)
+runs ShotVerdict against its own live sites (the docs site and
+[atuthin.com](https://www.atuthin.com/)) on GitHub Actions weekly
+and on demand, uploads the report + evidence as an artifact, and
+fails only when a run is INCOMPLETE (findings are reported, not
+hidden). Plus a refreshed
+[Product Hunt copy draft](community/PRODUCT-HUNT.md). 27 built-in
 checks (unchanged), no behaviour changes. See
 [CHANGELOG.md](CHANGELOG.md).
 
@@ -1294,7 +1294,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.1.0
+      - uses: hidecard/shotverdict@v2.2.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1335,7 +1335,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v2.1.0
+      - uses: hidecard/shotverdict@v2.2.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1364,7 +1364,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.1.0
+      - uses: hidecard/shotverdict@v2.2.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length

@@ -1,5 +1,24 @@
 # Changelog
 
+## v2.2.0
+
+Live dogfood + launch-copy refresh. 27 checks (unchanged); no
+behaviour changes, defaults untouched.
+
+- **Live dogfood workflow:** `.github/workflows/dogfood.yml` runs
+  ShotVerdict against its own live sites (docs site + atuthin.com)
+  on GitHub Actions — weekly schedule + manual dispatch with an
+  optional single-URL input, `ubuntu-24.04` pinned, report +
+  evidence uploaded as a 30-day artifact, step summary with the
+  exit code. The job fails only on an INCOMPLETE run (exit 2);
+  findings (exit 1) are reported, not hidden and not a gate.
+- **Product Hunt copy draft:** `community/PRODUCT-HUNT.md` —
+  paste-ready tagline/description/maker comment at v2.2.0 with
+  honest numbers only (27 checks, no user/metric claims).
+- **Docs:** v2.2.0 callouts EN + MM, README callout, version and
+  Action pins swept everywhere (showcase screenshots remain the
+  real v2.1.0 run they were captured from).
+
 ## v2.1.0
 
 Community + examples release. 27 checks (unchanged); no behaviour
