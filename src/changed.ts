@@ -73,6 +73,42 @@ export function routesForChangedFile(
   const base = path.posix.basename(file);
 
 
+  // Remix/React Router flat routes + SolidStart/Qwik src/routes (v2.4.0).
+  const remix = file.match(/^app\/routes\/(.+)\.(tsx|jsx|ts|js|mdx)$/);
+  if (remix) {
+    const parts = remix[1].split('/');
+    const name = parts[parts.length - 1] === 'route' ? parts.slice(0, -1).join('.') : parts.join('.');
+    const segs: string[] = [];
+    for (const seg of name.split('.')) {
+      if (!seg || seg === '_index' || seg === 'index' || /^\(\$[^)]+\)$/.test(seg) || seg.startsWith('_')) continue;
+      segs.push(seg);
+    }
+    if (segs[0] === 'api') return { kind: 'none', reason: `${file}: Remix resource/API route, no page to render` };
+    if (segs.some((s) => s.startsWith('$'))) return { kind: 'all', reason: `${file}: dynamic route segment, cannot invent params, all routes` };
+    return { kind: 'routes', routes: ['/' + segs.join('/')] };
+  }
+  if (/^app\/(root|entry\.client|entry\.server)\.[tj]sx?$/.test(file) || /^(remix|react-router|app)\.config\.[a-z]+$/.test(file)) {
+    return { kind: 'all', reason: `${file}: framework shell/config, all routes` };
+  }
+  const solidQwik = file.match(/^src\/routes\/(.+)$/);
+  if (solidQwik && !base.startsWith('+')) {
+    if (/^layout(@[^.]*)?\.[tj]sx?$/.test(base) || /^plugin@/.test(base)) return { kind: 'all', reason: `${file}: Qwik layout/plugin, all routes` };
+    const qwik = solidQwik[1].match(/^(.*\/)?index(@[^.]+)?\.(tsx|jsx|md|mdx)$/);
+    if (qwik) {
+      const segs = (qwik[1] || '').replace(/\/$/, '').split('/').filter((s) => s && !/^\(.*\)$/.test(s) && !/^\[\[.*\]\]$/.test(s));
+      if (segs.some((s) => s.startsWith('['))) return { kind: 'all', reason: `${file}: dynamic route segment, cannot invent params, all routes` };
+      return { kind: 'routes', routes: ['/' + segs.join('/')] };
+    }
+    const solid = solidQwik[1].match(/^(.+)\.(tsx|jsx|md|mdx)$/);
+    if (solid) {
+      const segs = solid[1].split('/').filter((s) => s !== 'index' && !/^\(.*\)$/.test(s) && !/^\[\[.*\]\]$/.test(s));
+      if (segs[0] === 'api') return { kind: 'none', reason: `${file}: API route, no page to render` };
+      if (segs.some((s) => s.startsWith('['))) return { kind: 'all', reason: `${file}: dynamic route segment, cannot invent params, all routes` };
+      return { kind: 'routes', routes: ['/' + segs.join('/')] };
+    }
+    if (/\.[tj]s$/.test(base)) return { kind: 'none', reason: `${file}: API/endpoint route, no page to render` };
+  }
+
   // SvelteKit / Nuxt / Astro page files map to their route (before the
   // docs-.md rule: src/pages/*.md and pages/*.md are real pages).
   const sk = file.match(/^src\/routes\/(.*)$/);

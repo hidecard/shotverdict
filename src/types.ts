@@ -496,7 +496,7 @@ export interface TimingSummary {
 }
 
 /** Framework adapter names (v1.9.0 Django + Rails; v2.3.0 SvelteKit + Nuxt + Astro). */
-export type FrameworkName = 'generic' | 'laravel' | 'nextjs' | 'django' | 'rails' | 'sveltekit' | 'nuxt' | 'astro';
+export type FrameworkName = 'generic' | 'laravel' | 'nextjs' | 'django' | 'rails' | 'sveltekit' | 'nuxt' | 'astro' | 'remix' | 'solidstart' | 'qwik';
 
 /** Changed-only facts carried into evidence (v1.8.0; never secrets). */
 export interface ChangedOnlyInfo {

@@ -1,5 +1,37 @@
 # Changelog
 
+## v2.4.0
+
+Remix + SolidStart + Qwik City adapters. 27 checks (unchanged).
+
+- **`--framework remix`** (alias `react-router`): detects
+  `@remix-run/dev` / `@react-router/dev` (or config +
+  `app/routes`), discovers safe GET routes from `app/routes/`
+  flat files (`_index`, dot segments, `($lang)` optional checks
+  the bare path, `_layout` pathless stripped; `$param`/`$` splat
+  and destructive skipped with reasons, `api.*` never listed),
+  dev-script start plan (port 5173).
+- **`--framework solidstart`** (alias `solid`): detects
+  `@solidjs/start` / `solid-start`, discovers from
+  `src/routes/*.{tsx,jsx,md,mdx}` (`[[optional]]` bare path,
+  `[param]`/`[...404]` skipped, `api/`/`.ts` never listed),
+  dev-script plan (port 3000).
+- **`--framework qwik`** (alias `qwik-city`): detects
+  `@builder.io/qwik-city`, discovers from
+  `src/routes/**/index.{tsx,jsx,md,mdx}` (`layout`/`plugin@`
+  never listed), dev-script plan (port 5173, preview 4173).
+- All three: source/file-system only (no framework code executed),
+  confirm-before-start (`--start`), `routes`/`init`/`doctor`
+  support, auto-detect order Laravel → Next.js → SvelteKit →
+  Nuxt → Astro → Remix → SolidStart → Qwik → Django → Rails →
+  generic, changed-only maps their page files to routes
+  (layouts/shells/config widen to all).
+- **Examples:** `examples/remix/`, `examples/solidstart/`,
+  `examples/qwik/` (config + README each).
+- **Docs:** v2.4.0 callouts + adapter sections EN + MM, README,
+  skill, schema enum and version/Action pins swept (showcase
+  screenshots remain the real v2.1.0 run).
+
 ## v2.3.0
 
 SvelteKit + Nuxt + Astro adapters. 27 checks (unchanged).

@@ -86,9 +86,12 @@
         "rails",
         "sveltekit",
         "nuxt",
-        "astro"
+        "astro",
+        "remix",
+        "solidstart",
+        "qwik"
       ],
-      "description": "Framework adapter: laravel (routes/web.php), nextjs (app/pages), django (urls.py include() followed, runserver plan), rails (config/routes.rb, bin/rails server plan), sveltekit (src/routes +page.svelte, dev-script plan, port 5173), nuxt (pages/*.vue, dev-script plan, port 3000), astro (src/pages, dev-script plan, port 4321), generic (package.json scripts). Source-only discovery; start plans never auto-run (explicit --start)."
+      "description": "Framework adapter: laravel (routes/web.php), nextjs (app/pages), django (urls.py include() followed, runserver plan), rails (config/routes.rb, bin/rails server plan), sveltekit (src/routes +page.svelte, dev-script plan, port 5173), nuxt (pages/*.vue, dev-script plan, port 3000), astro (src/pages, dev-script plan, port 4321), remix (app/routes flat files, dev-script plan, port 5173), solidstart (src/routes, dev-script plan, port 3000), qwik (src/routes index files, dev-script plan, port 5173), generic (package.json scripts). Source-only discovery; start plans never auto-run (explicit --start)."
     },
     "ignore": {
       "description": "Per-finding ignore rules. reason is required \u2014 a rule without one is a config error.",

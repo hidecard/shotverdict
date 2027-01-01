@@ -25,6 +25,19 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v2.4.0:** **Remix + SolidStart + Qwik adapters**
+(`--framework remix`, alias `react-router`: `@remix-run/dev` /
+`@react-router/dev` detection, safe routes from `app/routes/`
+flat files, dev plan port 5173; `--framework solidstart`, alias
+`solid`: `@solidjs/start`, `src/routes/*.tsx`, port 3000;
+`--framework qwik`, alias `qwik-city`: `@builder.io/qwik-city`,
+`src/routes/**/index.tsx`, port 5173). Optional segments check
+the bare path, dynamic/destructive routes skipped with reasons,
+API/resource/layout files never listed, confirm-before-start,
+changed-only maps their page files to routes. Examples in
+`examples/remix/` + `examples/solidstart/` + `examples/qwik/`.
+27 built-in checks (unchanged). See [CHANGELOG.md](CHANGELOG.md).
+
 **New in v2.3.0:** **SvelteKit + Nuxt + Astro adapters**
 (`--framework sveltekit`, alias `svelte`: `@sveltejs/kit` /
 `svelte.config.*` detection, safe routes from
@@ -826,6 +839,25 @@ shotverdict doctor --framework laravel     # detection, PHP, routes, plan
   endpoints never listed), same skipping. Plan: `dev` script,
   port 4321. Redirects/middleware/base+i18n config not applied;
   `getStaticPaths` routes stay dynamic-skipped.
+- **Remix** (`--framework remix`, alias `react-router`, v2.4.0):
+  detected from `@remix-run/dev` / `@react-router/dev` (or
+  `remix.config.*` / `react-router.config.*` + `app/routes`).
+  Routes from `app/routes/` flat files (`_index`, dot segments,
+  `($lang)` optional, `_layout` pathless stripped; `$param`/`$`
+  splat and destructive segments skipped with reasons; `api.*`
+  never listed). Plan: `dev` script, port 5173. Loader
+  redirects/auth, code-defined routes and data-only resource
+  routes not applied.
+- **SolidStart** (`--framework solidstart`, alias `solid`,
+  v2.4.0): detected from `@solidjs/start` / `solid-start`.
+  Routes from `src/routes/*.{tsx,jsx,md,mdx}` (`[[optional]]`
+  bare path; `[param]`/`[...404]` skipped; `api/`/`.ts` never
+  listed). Plan: `dev` script, port 3000.
+- **Qwik** (`--framework qwik`, alias `qwik-city`, v2.4.0):
+  detected from `@builder.io/qwik-city`. Routes from
+  `src/routes/**/index.{tsx,jsx,md,mdx}` (`layout`/`plugin@`
+  never listed, same skipping). Plan: `dev` script, port 5173
+  (preview 4173).
 - **Generic** (`--framework generic`): detected from package.json
   `dev`/`start`/`preview` scripts (plan: `npm run <script>`, port
   from the script or the tool default — Vite 5173, Next 3000…);
@@ -1327,7 +1359,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.3.0
+      - uses: hidecard/shotverdict@v2.4.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1368,7 +1400,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v2.3.0
+      - uses: hidecard/shotverdict@v2.4.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1397,7 +1429,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.3.0
+      - uses: hidecard/shotverdict@v2.4.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1870,6 +1902,9 @@ evidence only.
 
 ## Roadmap
 
+- **V2.4** ✅ — Remix + SolidStart + Qwik City adapters (file-system
+  route discovery, confirm-before-start), examples, changed-only
+  page-file mapping.
 - **V2.3** ✅ — SvelteKit + Nuxt + Astro adapters (file-system
   route discovery, confirm-before-start), examples, changed-only
   page-file mapping.

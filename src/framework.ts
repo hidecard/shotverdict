@@ -901,6 +901,142 @@ export const astroAdapter: FrameworkAdapter = {
   doctor(root) { return jsDoctor(this, root, 'Astro', 'astro', 'astro', 'src/pages file system'); },
 };
 
+
+// ------------------------------------------------------------------
+// Remix/React Router + SolidStart + Qwik City (v2.4.0) — file-system
+// route discovery, same safety rules: source only, dynamic /
+// destructive skipped with reasons, optional segments check the
+// bare path, start plan confirm-before-run. No framework code runs.
+// ------------------------------------------------------------------
+
+function remixSegments(name: string): string[] {
+  // Flat-file convention: dots separate segments, ($lang) optional,
+  // $slug dynamic, $ splat, _index index, _layout pathless.
+  const out: string[] = [];
+  for (const seg of name.split('.')) {
+    if (!seg || seg === '_index' || seg === 'index') continue;
+    if (/^\(\$[^)]+\)$/.test(seg)) continue; // optional param: bare path checkable
+    if (seg.startsWith('_')) continue; // pathless layout segment
+    if (seg === '$') { out.push('[...]'); continue; }
+    if (seg.startsWith('$')) { out.push('[' + seg.slice(1) + ']'); continue; }
+    out.push(seg.replace(/_$/, '')); // trailing _ escapes nesting
+  }
+  return out;
+}
+export const remixAdapter: FrameworkAdapter = {
+  name: 'remix',
+  detect(root) {
+    const { pkg, deps } = pkgDeps(root); const signals: string[] = []; let version: string | undefined;
+    for (const dep of ['@remix-run/dev', '@remix-run/node', '@remix-run/react', '@react-router/dev', '@react-router/node']) {
+      if (typeof deps[dep] === 'string') { version = deps[dep] as string; signals.push(`package.json depends on ${dep} ${version}`); break; }
+    }
+    const cfg = configFile(root, ['remix.config.js', 'remix.config.mjs', 'remix.config.cjs', 'react-router.config.ts', 'react-router.config.js']);
+    if (cfg) signals.push(`${cfg} present`);
+    if (fs.existsSync(path.join(root, 'app', 'routes'))) signals.push('app/routes/ directory present');
+    if (!version && !(cfg && fs.existsSync(path.join(root, 'app', 'routes')))) return undefined;
+    return { framework: 'remix', root, confidence: version && signals.length > 1 ? 'high' : 'medium', signals, packageName: typeof pkg?.name === 'string' ? pkg.name : undefined, frameworkVersion: version };
+  },
+  startPlan(root, options = {}) {
+    return jsStartPlan('remix', root, options, 5173, ['npx', 'remix', 'vite:dev'], ['Remix/React Router framework mode dev runs through Vite (default port 5173; older `remix dev` used 3000 — the dev script/port in package.json wins when present). Production is a build + your server adapter; point the URL there for release gating.']);
+  },
+  discoverRoutes(root) {
+    const dir = 'app/routes';
+    if (!fs.existsSync(path.join(root, dir))) return { routes: [], notes: ['app/routes/ not found; no routes discovered.'] };
+    const routes: DiscoveredRoute[] = []; const notes: string[] = [];
+    for (const file of walkFiles(path.join(root, dir), root)) {
+      if (!/\.(tsx|jsx|ts|js|mdx)$/.test(file)) continue;
+      const rel = file.slice(dir.length + 1).replace(/\.(tsx|jsx|ts|js|mdx)$/, '');
+      const parts = rel.split('/');
+      // Folder route: pricing/route.tsx ; flat file: pricing.tsx / blog.$slug.tsx
+      const name = parts[parts.length - 1] === 'route' || parts[parts.length - 1] === '_index'
+        ? parts.slice(0, -1).join('.') + (parts[parts.length - 1] === '_index' ? '._index' : '')
+        : parts.join('.');
+      const segments = remixSegments(name || '_index');
+      if (segments[0] === 'api') continue; // resource/API route: not a page
+      const s = fileRouteSafety(segments);
+      routes.push({ path: s.path, method: 'GET', source: file, parameters: s.parameters, safe: s.safe, reason: s.reason });
+    }
+    notes.push('Remix route discovery is file-name only (app/routes flat convention): resource routes without a default export, loader redirects/auth and routes defined in code (routes.ts) are not applied — a listed route may be data-only; verify with `shotverdict routes --framework remix`.');
+    return dedupeRoutes(routes.sort((a, b) => a.path.localeCompare(b.path)), notes, 'No route files found under app/routes/.');
+  },
+  doctor(root) {
+    const { deps } = pkgDeps(root);
+    const dep = ['@remix-run/dev', '@react-router/dev', '@remix-run/node', '@react-router/node'].find((d) => deps[d]) || '@remix-run/dev';
+    return jsDoctor(this, root, 'Remix', dep, dep, 'app/routes flat files');
+  },
+};
+
+export const solidstartAdapter: FrameworkAdapter = {
+  name: 'solidstart',
+  detect(root) {
+    const { pkg, deps } = pkgDeps(root); const signals: string[] = []; let version: string | undefined;
+    for (const dep of ['@solidjs/start', 'solid-start']) {
+      if (typeof deps[dep] === 'string') { version = deps[dep] as string; signals.push(`package.json depends on ${dep} ${version}`); break; }
+    }
+    const cfg = configFile(root, ['app.config.ts', 'app.config.js', 'app.config.mjs']);
+    if (cfg) signals.push(`${cfg} present`);
+    if (fs.existsSync(path.join(root, 'src', 'routes'))) signals.push('src/routes/ directory present');
+    if (!version && !(cfg && fs.existsSync(path.join(root, 'src', 'routes')))) return undefined;
+    return { framework: 'solidstart', root, confidence: version && signals.length > 1 ? 'high' : 'medium', signals, packageName: typeof pkg?.name === 'string' ? pkg.name : undefined, frameworkVersion: version };
+  },
+  startPlan(root, options = {}) {
+    return jsStartPlan('solidstart', root, options, 3000, ['npx', 'vinxi', 'dev'], ['SolidStart dev (Vinxi) default port 3000; production is `vinxi build` + `vinxi start` or your deploy preset — point the URL there for release gating.']);
+  },
+  discoverRoutes(root) {
+    const dir = 'src/routes';
+    if (!fs.existsSync(path.join(root, dir))) return { routes: [], notes: ['src/routes/ not found; no routes discovered.'] };
+    const routes: DiscoveredRoute[] = []; const notes: string[] = [];
+    for (const file of walkFiles(path.join(root, dir), root)) {
+      if (!/\.(tsx|jsx|md|mdx)$/.test(file)) continue; // .ts API routes are not pages
+      const rel = file.slice(dir.length + 1).replace(/\.(tsx|jsx|md|mdx)$/, '');
+      const segments = rel.split('/').filter((s) => s !== 'index');
+      if (segments[0] === 'api') continue;
+      const s = fileRouteSafety(segments);
+      routes.push({ path: s.path, method: 'GET', source: file, parameters: s.parameters, safe: s.safe, reason: s.reason });
+    }
+    notes.push('SolidStart route discovery is file-system only (src/routes): middleware auth, route preload redirects and base config are not applied; [...404] catch-alls stay dynamic-skipped — verify with `shotverdict routes --framework solidstart`.');
+    return dedupeRoutes(routes.sort((a, b) => a.path.localeCompare(b.path)), notes, 'No page routes found under src/routes/.');
+  },
+  doctor(root) {
+    const { deps } = pkgDeps(root);
+    const dep = deps['@solidjs/start'] ? '@solidjs/start' : 'solid-start';
+    return jsDoctor(this, root, 'SolidStart', dep, dep, 'src/routes file system');
+  },
+};
+
+export const qwikAdapter: FrameworkAdapter = {
+  name: 'qwik',
+  detect(root) {
+    const { pkg, deps } = pkgDeps(root); const signals: string[] = []; let version: string | undefined;
+    if (typeof deps['@builder.io/qwik-city'] === 'string') { version = deps['@builder.io/qwik-city'] as string; signals.push(`package.json depends on @builder.io/qwik-city ${version}`); }
+    if (typeof deps['@builder.io/qwik'] === 'string') signals.push(`package.json depends on @builder.io/qwik ${deps['@builder.io/qwik']}`);
+    if (fs.existsSync(path.join(root, 'src', 'routes'))) signals.push('src/routes/ directory present');
+    if (!version) return undefined;
+    return { framework: 'qwik', root, confidence: signals.length > 1 ? 'high' : 'medium', signals, packageName: typeof pkg?.name === 'string' ? pkg.name : undefined, frameworkVersion: version };
+  },
+  startPlan(root, options = {}) {
+    return jsStartPlan('qwik', root, options, 5173, ['npx', 'vite', '--mode', 'ssr'], ['Qwik City dev runs through Vite (default port 5173; `vite preview` defaults to 4173) — point the URL at a production preview/deploy for release gating.']);
+  },
+  discoverRoutes(root) {
+    const dir = 'src/routes';
+    if (!fs.existsSync(path.join(root, dir))) return { routes: [], notes: ['src/routes/ not found; no routes discovered.'] };
+    const routes: DiscoveredRoute[] = []; const notes: string[] = [];
+    for (const file of walkFiles(path.join(root, dir), root)) {
+      const base = path.posix.basename(file);
+      if (!/^index(@[^.]+)?\.(tsx|jsx|md|mdx)$/.test(base)) continue; // layout/plugin files are not pages
+      const rel = file.slice(dir.length + 1);
+      const segDir = rel.slice(0, rel.length - base.length).replace(/\/$/, '');
+      const segments = segDir ? segDir.split('/') : [];
+      if (segments[0] === 'api') continue;
+      const s = fileRouteSafety(segments);
+      routes.push({ path: s.path, method: 'GET', source: file, parameters: s.parameters, safe: s.safe, reason: s.reason });
+    }
+    notes.push('Qwik City route discovery is file-system only (src/routes/**/index.*): onRequest auth/redirects, rewrite rules and trailing-slash config are not applied — verify with `shotverdict routes --framework qwik`.');
+    return dedupeRoutes(routes.sort((a, b) => a.path.localeCompare(b.path)), notes, 'No index routes found under src/routes/.');
+  },
+  doctor(root) { return jsDoctor(this, root, 'Qwik City', '@builder.io/qwik-city', '@builder.io/qwik-city', 'src/routes index files'); },
+};
+
 // ------------------------------------------------------------------
 // Generic
 // ------------------------------------------------------------------
@@ -1021,20 +1157,26 @@ export const FRAMEWORK_ADAPTERS: Record<FrameworkName, FrameworkAdapter> = {
   sveltekit: sveltekitAdapter,
   nuxt: nuxtAdapter,
   astro: astroAdapter,
+  remix: remixAdapter,
+  solidstart: solidstartAdapter,
+  qwik: qwikAdapter,
 };
 
 export function parseFrameworkName(value: unknown, source: string): FrameworkName {
-  if (value === 'generic' || value === 'laravel' || value === 'nextjs' || value === 'django' || value === 'rails' || value === 'sveltekit' || value === 'nuxt' || value === 'astro') return value;
+  if (value === 'generic' || value === 'laravel' || value === 'nextjs' || value === 'django' || value === 'rails' || value === 'sveltekit' || value === 'nuxt' || value === 'astro' || value === 'remix' || value === 'solidstart' || value === 'qwik') return value;
   if (value === 'next') return 'nextjs';
   if (value === 'svelte' || value === 'svelte-kit') return 'sveltekit';
+  if (value === 'react-router' || value === 'reactrouter') return 'remix';
+  if (value === 'solid' || value === 'solid-start') return 'solidstart';
+  if (value === 'qwik-city' || value === 'qwikcity') return 'qwik';
   throw new Error(
-    `Invalid ${source} "${String(value)}": expected "generic", "laravel", "nextjs", "django", "rails", "sveltekit", "nuxt" or "astro".`
+    `Invalid ${source} "${String(value)}": expected "generic", "laravel", "nextjs", "django", "rails", "sveltekit", "nuxt", "astro", "remix", "solidstart" or "qwik".`
   );
 }
 
-/** Auto-detect: Laravel, Next.js, SvelteKit, Nuxt, Astro, Django, Rails, then generic. */
+/** Auto-detect: Laravel, Next.js, SvelteKit, Nuxt, Astro, Remix, SolidStart, Qwik, Django, Rails, then generic. */
 export function detectFramework(root: string): FrameworkDetection | undefined {
-  return laravelAdapter.detect(root) || nextjsAdapter.detect(root) || sveltekitAdapter.detect(root) || nuxtAdapter.detect(root) || astroAdapter.detect(root) || djangoAdapter.detect(root) || railsAdapter.detect(root) || genericAdapter.detect(root);
+  return laravelAdapter.detect(root) || nextjsAdapter.detect(root) || sveltekitAdapter.detect(root) || nuxtAdapter.detect(root) || astroAdapter.detect(root) || remixAdapter.detect(root) || solidstartAdapter.detect(root) || qwikAdapter.detect(root) || djangoAdapter.detect(root) || railsAdapter.detect(root) || genericAdapter.detect(root);
 }
 
 // ------------------------------------------------------------------
