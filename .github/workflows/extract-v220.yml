@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   extract:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           test -f shotverdict-v220.tgz
-          mkdir -p /tmp/extract /tmp/preserve /tmp/archive-wf
+          mkdir -p /tmp/extract /tmp/preserve
           cp .github/workflows/ci.yml /tmp/preserve/ci.yml
           cp .github/workflows/publish.yml /tmp/preserve/publish.yml
           if [ -d community ]; then cp -a community /tmp/preserve/community; fi
@@ -36,18 +36,14 @@ jobs:
           VERSION=$(node -p "require('$SRC/package.json').version")
           echo "Archive root $SRC version $VERSION"
           test "$VERSION" = "2.2.0"
-          for f in ci.yml publish.yml dogfood.yml; do if [ -f "$SRC/.github/workflows/$f" ]; then cp "$SRC/.github/workflows/$f" "/tmp/archive-wf/$f"; echo "--- archive $f"; cat "/tmp/archive-wf/$f"; fi; done
-          echo '--- diff main ci vs archive ci'; diff -u /tmp/preserve/ci.yml /tmp/archive-wf/ci.yml || true
-          echo '--- diff main publish vs archive publish'; diff -u /tmp/preserve/publish.yml /tmp/archive-wf/publish.yml || true
           rm -rf "$SRC/.git" "$SRC/node_modules"
           rm -f "$SRC/.github/workflows/ci.yml" "$SRC/.github/workflows/publish.yml" "$SRC/.github/workflows/extract-v220.yml" "$SRC/shotverdict-v220.tgz"
           cp -a "$SRC"/. ./
           cp /tmp/preserve/ci.yml .github/workflows/ci.yml
           cp /tmp/preserve/publish.yml .github/workflows/publish.yml
-          for f in ci.yml publish.yml; do if [ -f "/tmp/archive-wf/$f" ] && grep -q 'playwright install' "/tmp/archive-wf/$f" && ! grep -q 'playwright install' ".github/workflows/$f"; then echo "Using archive $f (installs Playwright)"; cp "/tmp/archive-wf/$f" ".github/workflows/$f"; fi; done
-          for f in ci.yml publish.yml; do if ! grep -q 'playwright install' ".github/workflows/$f"; then sed -i 's|\( *- run: npm ci\)|\1\n      - run: npx playwright install --with-deps chromium|' ".github/workflows/$f"; echo "Added Playwright install to $f"; fi; done
           if [ -d /tmp/preserve/community ]; then mkdir -p community && cp -a /tmp/preserve/community/. community/; fi
           test -f .github/workflows/dogfood.yml
+          test -f community/PRODUCT-HUNT.md
           rm -f shotverdict-v220.tgz .github/workflows/extract-v220.yml
           ls -la .github/workflows/ && cat .github/workflows/dogfood.yml
           npm ci
