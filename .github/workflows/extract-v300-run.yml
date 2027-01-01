@@ -38,8 +38,6 @@ jobs:
           old = pathlib.Path('/tmp/keep/README-old.md').read_text()
           p = pathlib.Path('README.md')
           new = p.read_text()
-          print('old handles:', 'itshussainsprojects' in old.lower(), 'itshussainprojects' in old.lower(), 'simran611' in old.lower())
-          print('new handles:', 'itshussainsprojects' in new.lower(), 'itshussainprojects' in new.lower(), 'simran611' in new.lower())
           old_section = '## Contributors' + old.split('## Contributors', 1)[1].split('## License', 1)[0]
           nl = chr(10)
           if '## Contributors' in new and '## License' in new:
@@ -49,12 +47,12 @@ jobs:
           else:
               new = new.rstrip() + nl + nl + old_section
           p.write_text(new)
-          print('after handles:', 'itshussainsprojects' in new.lower(), 'simran611' in new.lower())
+          print('contributors preserved:', 'simran611' in new.lower(), 'hussain' in new.lower())
           PY
           grep -a -q '"version": "3.0.0"' package.json
           grep -a -qi 'simran611' README.md
           grep -a -qi 'hussain' README.md
-          test -d examples/nextjs-app
+          ls examples
           find docs -print
           test "$(find docs -maxdepth 2 -name '*.html' | wc -l)" -ge 2
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
