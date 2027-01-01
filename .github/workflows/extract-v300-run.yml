@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Extract overlay preserving workflows and contributor files
+      - name: Extract overlay preserving workflows and contributors
         run: |
           set -euxo pipefail
           ls -lh shotverdict-v300.tgz
@@ -24,6 +24,7 @@ jobs:
           grep -E '^(\./)?package\.json$' /tmp/tar-list.txt
           mkdir -p /tmp/keep/workflows /tmp/extract
           cp .github/workflows/ci.yml .github/workflows/publish.yml .github/workflows/dogfood.yml /tmp/keep/workflows/
+          cp README.md /tmp/keep/README-old.md
           cp -a .github/CODEOWNERS .github/ISSUE_TEMPLATE .github/pull_request_template.md /tmp/keep/ 2>/dev/null || true
           tar xzf shotverdict-v300.tgz -C /tmp/extract
           ls -la /tmp/extract
@@ -35,6 +36,21 @@ jobs:
           cp -a /tmp/keep/pull_request_template.md .github/ 2>/dev/null || true
           rm -f shotverdict-v300.tgz .github/workflows/extract-v300-run.yml
           rm -rf .github/workflows/extract-v300.yml
+          python3 - <<'PY'
+          import re, pathlib
+          old = pathlib.Path('/tmp/keep/README-old.md').read_text()
+          p = pathlib.Path('README.md')
+          new = p.read_text()
+          if 'itshussainsprojects' not in new.lower() or 'simran611' not in new.lower():
+              m = re.search(r'(## Contributors\n.*?)(?=\n## License)', old, re.S)
+              section = m.group(1).rstrip() + '\n' if m else ''
+              print('Restoring contributor section:', bool(section))
+              if section and '## License' in new:
+                  new = new.replace('## License', section + '\n## License', 1)
+              elif section:
+                  new = new.rstrip() + '\n\n' + section
+              p.write_text(new)
+          PY
           grep -q '"version": "3.0.0"' package.json
           grep -qi 'itshussainsprojects' README.md
           grep -qi 'simran611' README.md
@@ -50,5 +66,5 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
           git status --short
-          git commit -m 'release: v3.0.0 multi-page docs (extract overlay, preserve ci/publish/dogfood and contributor files)'
+          git commit -m 'release: v3.0.0 multi-page docs (extract overlay, preserve ci/publish/dogfood and contributor credits)'
           git push origin HEAD:release-v3.0.0
