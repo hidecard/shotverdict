@@ -1813,9 +1813,18 @@ Real screenshots from a real v2.1.0 run on the intentionally broken
 set with captions in the
 [docs showcase](https://hidecard.github.io/shotverdict/#showcase).
 
-![ShotVerdict report on desktop: 12 errors, 17 warnings, 4 renders](docs/showcase/report-desktop.png)
+**1 · Tool report — desktop (1280px):** 12 errors, 17 warnings, 4 renders.
 
-![ShotVerdict report on phone](docs/showcase/report-phone.png)
+![ShotVerdict tool report on desktop: 12 errors, 17 warnings, 4 renders](docs/showcase/report-desktop.png)
+
+**2 · Tool report — phone (390px):** the same run on a phone screen.
+
+![ShotVerdict tool report on phone](docs/showcase/report-phone.png)
+
+**3 · Annotated evidence — horizontal overflow (phone, light):** the boxed
+element is the exact bug the tool measured.
+
+![Annotated evidence crop highlighting the horizontal-overflow element](docs/showcase/annotated-overflow-phone.png)
 
 ## Community & examples
 

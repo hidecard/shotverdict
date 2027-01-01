@@ -8,5 +8,5 @@ npx serve examples/showcase   # or any static server
 npx shotverdict check http://localhost:3000/demo.html
 ```
 
-Screenshots in `docs/showcase/` were captured from that run's
-`report.html` and from the docs page itself (phone + desktop).
+Screenshots in `docs/showcase/` are tool images only, captured from that
+run's `report.html` (desktop + phone) and its annotated evidence crop.

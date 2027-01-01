@@ -1263,11 +1263,9 @@ export default defineConfig({
     <h2>Showcase — real screenshots</h2>
     <p>These are real screenshots from a real ShotVerdict v2.1.0 run on the intentionally broken <a href="https://github.com/hidecard/shotverdict/tree/main/examples/showcase">examples/showcase/demo.html</a> page (overflow, clipped Myanmar text, low contrast, tiny tap target, broken image): <strong>12 errors, 17 warnings, 4 renders</strong>. Not a user project, no fake users or metrics — reproduce it yourself from the example.</p>
     <div class="showcase-grid">
-      <figure><img src="showcase/report-desktop.png" alt="ShotVerdict report on desktop showing 12 errors, 17 warnings, 4 renders and passive security summary" loading="lazy"><figcaption>Report — desktop (1280px)</figcaption></figure>
-      <figure><img src="showcase/report-phone.png" alt="ShotVerdict report on phone showing the same 12 errors and 17 warnings" loading="lazy"><figcaption>Report — phone (390px)</figcaption></figure>
-      <figure><img src="showcase/annotated-overflow-phone.png" alt="Annotated phone crop highlighting the horizontal-overflow element" loading="lazy"><figcaption>Annotated evidence crop — horizontal overflow, phone light</figcaption></figure>
-      <figure><img src="showcase/docs-desktop.png" alt="ShotVerdict documentation home page on desktop" loading="lazy"><figcaption>These docs — desktop</figcaption></figure>
-      <figure><img src="showcase/docs-phone-mm.png" alt="ShotVerdict Myanmar documentation on phone in dark mode" loading="lazy"><figcaption>These docs — phone, Myanmar, dark</figcaption></figure>
+      <figure><figcaption><strong>1 · Tool report — desktop (1280px)</strong><span>12 errors, 17 warnings, 4 renders. Tap the image to open it full size.</span></figcaption><a href="showcase/report-desktop.png"><img src="showcase/report-desktop.png" alt="ShotVerdict tool report on desktop showing 12 errors, 17 warnings, 4 renders and passive security summary" loading="lazy"></a></figure>
+      <figure class="showcase-phone"><figcaption><strong>2 · Tool report — phone (390px)</strong><span>The same run on a phone screen. Tap the image to open it full size.</span></figcaption><a href="showcase/report-phone.png"><img src="showcase/report-phone.png" alt="ShotVerdict tool report on phone showing the same 12 errors and 17 warnings" loading="lazy"></a></figure>
+      <figure><figcaption><strong>3 · Annotated evidence — horizontal overflow (phone, light)</strong><span>The boxed element is the exact bug the tool measured. Tap the image to open it full size.</span></figcaption><a href="showcase/annotated-overflow-phone.png"><img src="showcase/annotated-overflow-phone.png" alt="Annotated phone crop highlighting the horizontal-overflow element" loading="lazy"></a></figure>
     </div>
   </section>
 
@@ -2403,11 +2401,9 @@ export default defineConfig({
     <h2>Showcase — တကယ့် screenshot ပုံများ</h2>
     <p>ဒီပုံတွေက တမင်ပျက်အောင်လုပ်ထားသော <a href="https://github.com/hidecard/shotverdict/tree/main/examples/showcase">examples/showcase/demo.html</a> စာမျက်နှာ (overflow၊ ဖြတ်တောက်ခံရသော မြန်မာစာ၊ contrast နည်း၊ tap target သေး၊ ပျက်နေသော ပုံ) ကို ShotVerdict v2.1.0 ဖြင့် တကယ် run ထားသော screenshot အစစ်များပါ — <strong>error ၁၂ ခု၊ warning ၁၇ ခု၊ render ၄ ခု</strong>။ User project မဟုတ်ပါ၊ fake user/metric မပါပါ — ဥပမာကနေ ကိုယ်တိုင် ပြန် run ကြည့်နိုင်ပါတယ်။</p>
     <div class="showcase-grid">
-      <figure><img src="showcase/report-desktop.png" alt="Desktop ပေါ်က ShotVerdict report — error 12 ခု၊ warning 17 ခု၊ render 4 ခု" loading="lazy"><figcaption>Report — desktop (1280px)</figcaption></figure>
-      <figure><img src="showcase/report-phone.png" alt="Phone ပေါ်က ShotVerdict report — error 12 ခု၊ warning 17 ခု" loading="lazy"><figcaption>Report — phone (390px)</figcaption></figure>
-      <figure><img src="showcase/annotated-overflow-phone.png" alt="Horizontal-overflow element ကို မှတ်သားပြထားသော phone evidence crop" loading="lazy"><figcaption>Annotated evidence crop — horizontal overflow, phone light</figcaption></figure>
-      <figure><img src="showcase/docs-desktop.png" alt="Desktop ပေါ်က ShotVerdict documentation ပင်မစာမျက်နှာ" loading="lazy"><figcaption>ဒီ docs — desktop</figcaption></figure>
-      <figure><img src="showcase/docs-phone-mm.png" alt="Phone dark mode ထဲက မြန်မာ documentation" loading="lazy"><figcaption>ဒီ docs — phone၊ မြန်မာ၊ dark</figcaption></figure>
+      <figure><figcaption><strong>1 · Tool report — desktop (1280px)</strong><span>error ၁၂ ခု၊ warning ၁၇ ခု၊ render ၄ ခု။ ပုံကို နှိပ်ရင် အပြည့်အရွယ် ပွင့်ပါမယ်။</span></figcaption><a href="showcase/report-desktop.png"><img src="showcase/report-desktop.png" alt="Desktop ပေါ်က ShotVerdict tool report — error 12 ခု၊ warning 17 ခု၊ render 4 ခု" loading="lazy"></a></figure>
+      <figure class="showcase-phone"><figcaption><strong>2 · Tool report — phone (390px)</strong><span>Run တစ်ခုတည်းကိုပဲ phone screen ပေါ်မှာ ပြထားတာပါ။ ပုံကို နှိပ်ရင် အပြည့်အရွယ် ပွင့်ပါမယ်။</span></figcaption><a href="showcase/report-phone.png"><img src="showcase/report-phone.png" alt="Phone ပေါ်က ShotVerdict tool report — error 12 ခု၊ warning 17 ခု" loading="lazy"></a></figure>
+      <figure><figcaption><strong>3 · မှတ်သားပြထားသော evidence — horizontal overflow (phone၊ light)</strong><span>Box ခတ်ထားသော element က tool တိုင်းတာတွေ့ရှိသော bug အတိအကျပါ။ ပုံကို နှိပ်ရင် အပြည့်အရွယ် ပွင့်ပါမယ်။</span></figcaption><a href="showcase/annotated-overflow-phone.png"><img src="showcase/annotated-overflow-phone.png" alt="Horizontal-overflow element ကို မှတ်သားပြထားသော phone evidence crop" loading="lazy"></a></figure>
     </div>
   </section>
 
