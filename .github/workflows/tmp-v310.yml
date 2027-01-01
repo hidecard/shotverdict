@@ -2,7 +2,7 @@ name: tmp-extract-v310
 on:
   push:
     branches: [release-v3.1.0]
-    paths: ['shotverdict-v310.tgz']
+    paths: ['shotverdict-v310.tgz', '.github/workflows/tmp-v310.yml']
 permissions:
   contents: write
 jobs:
@@ -28,7 +28,6 @@ jobs:
               members=tf.getmembers()
               names=[m.name.lstrip('./') for m in members]
               print('archive entries:',len(names))
-              print('\n'.join(names[:40]))
               assert 'package.json' in names, 'package.json not at archive root'
               for m in members:
                   name=m.name.lstrip('./')
@@ -44,9 +43,11 @@ jobs:
           import re
           before=open('/tmp/preserve/README.before.md').read()
           after=open('README.md').read()
-          if 'simran611' not in after:
+          if 'simran611' not in after or 'itshussainsprojects' not in after:
+              # remove any partial Contributors section, then restore the full prior one
+              after=re.sub(r'(?ms)^#{1,3} Contributors?\b.*?(?=^#{1,3} License\b|\Z)','',after)
               m=re.search(r'(?ms)^(#{1,3} Contributors?\b.*?)(?=^#{1,3} License\b|\Z)',before)
-              section=m.group(1).strip() if m else '## Contributors\n\nThanks to [@simran611](https://github.com/simran611) for the Next.js GitHub Actions example in [`examples/nextjs-github-actions.md`](examples/nextjs-github-actions.md).'
+              section=m.group(1).strip() if m else '## Contributors'
               if re.search(r'(?m)^#{1,3} License\b',after):
                   after=re.sub(r'(?m)^(#{1,3} License\b)',section+'\n\n\\1',after,count=1)
               else:
@@ -55,7 +56,7 @@ jobs:
           PY
           node -e "const p=require('./package.json');console.log(p.name,p.version);if(p.version!=='3.1.0')process.exit(1)"
           grep -q simran611 README.md
-          test -f examples/nextjs-github-actions.md
+          grep -q itshussainsprojects README.md
           rm -f shotverdict-v310.tgz .github/workflows/tmp-v310.yml
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
