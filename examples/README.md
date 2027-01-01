@@ -17,6 +17,7 @@ release.
 | [`plugin/`](plugin/README.md) | Custom-check plugin in a JavaScript config |
 | [`storybook/`](storybook/README.md) | Storybook mode config + command |
 | [`flutter/`](flutter/README.md) | Flutter golden + semantics mode |
+| [`showcase/`](showcase/README.md) | Intentionally broken demo page behind the docs showcase screenshots |
 | [`shotverdict.config.example.json`](shotverdict.config.example.json) | Annotated JSON config |
 | [`shotverdict.config.example.cjs`](shotverdict.config.example.cjs) | JavaScript config with a plugin |
 | [`vite.config.example.ts`](vite.config.example.ts) | Vite plugin |

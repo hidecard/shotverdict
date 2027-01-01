@@ -10,3 +10,9 @@ logos you do not own, no invented metrics.
 | _Your project here_ | _https://…_ | _e.g. Action gate on every PR, changed-only mode_ |
 
 First entries welcome — being first is a feature, not a gap.
+
+## Product screenshots (not users)
+
+The screenshots in the [docs showcase](https://hidecard.github.io/shotverdict/#showcase)
+and README are from the maintainers' own run on
+`examples/showcase/demo.html` — they show the product, not adoption.

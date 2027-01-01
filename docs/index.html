@@ -62,6 +62,7 @@
     <a href="#framework">Framework, evidence &amp; timing</a>
       <a href="#plugins-vite">Plugins, Vite &amp; VS Code</a>
     <a href="#agent-skill">Agent workflow</a>
+    <a href="#showcase">Showcase</a>
     <a href="#community">Community &amp; examples</a>
     <a href="#faq">FAQ &amp; limits</a>
     <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
@@ -86,6 +87,7 @@
     <a href="#mm-framework">Framework၊ evidence နှင့် timing</a>
     <a href="#mm-plugins-vite">Plugin များ၊ Vite နှင့် VS Code</a>
     <a href="#agent-skill">Agent workflow</a>
+    <a href="#mm-showcase">Showcase ပုံများ</a>
     <a href="#mm-community">Community နှင့် ဥပမာများ</a>
     <a href="#faq">မေးလေ့ရှိသော မေးခွန်းများနှင့် ကန့်သတ်ချက်များ</a>
     <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
@@ -115,7 +117,8 @@
       <a href="#framework">Framework, evidence &amp; timing</a>
       <a href="#plugins-vite">Plugins, Vite &amp; VS Code</a>
       <a href="#agent-skill">Agent workflow</a>
-      <a href="#community">Community &amp; examples</a>
+      <a href="#showcase">Showcase</a>
+    <a href="#community">Community &amp; examples</a>
     <a href="#faq">FAQ &amp; limits</a>
     </nav>
   </aside>
@@ -139,7 +142,8 @@
       <a href="#mm-framework">Framework၊ evidence နှင့် timing</a>
       <a href="#mm-plugins-vite">Plugin များ၊ Vite နှင့် VS Code</a>
       <a href="#agent-skill">Agent workflow</a>
-      <a href="#mm-community">Community နှင့် ဥပမာများ</a>
+      <a href="#mm-showcase">Showcase ပုံများ</a>
+    <a href="#mm-community">Community နှင့် ဥပမာများ</a>
     <a href="#faq">မေးလေ့ရှိသော မေးခွန်းများနှင့် ကန့်သတ်ချက်များ</a>
     </nav>
   </aside>
@@ -1253,6 +1257,18 @@ export default defineConfig({
       <li>Report the counts (required): routes/stories/goldens checked, renders, error count 0 confirmed, warning counts before and after. If warnings remain, name them. No counts = not done.</li>
     </ol>
     <p>The skill also forbids the cheats: never edit the report to look clean, never delete a check or loosen a threshold to pass, never add your own new breakage to the baseline. Deliberate design goes in <code>ignoreSelectors</code> with a stated reason. Get the skill: <a href="https://github.com/hidecard/shotverdict/blob/main/skills/shotverdict/SKILL.md">skills/shotverdict/SKILL.md on GitHub</a>.</p>
+  </section>
+
+  <section id="showcase">
+    <h2>Showcase — real screenshots</h2>
+    <p>These are real screenshots from a real ShotVerdict v2.1.0 run on the intentionally broken <a href="https://github.com/hidecard/shotverdict/tree/main/examples/showcase">examples/showcase/demo.html</a> page (overflow, clipped Myanmar text, low contrast, tiny tap target, broken image): <strong>12 errors, 17 warnings, 4 renders</strong>. Not a user project, no fake users or metrics — reproduce it yourself from the example.</p>
+    <div class="showcase-grid">
+      <figure><img src="showcase/report-desktop.png" alt="ShotVerdict report on desktop showing 12 errors, 17 warnings, 4 renders and passive security summary" loading="lazy"><figcaption>Report — desktop (1280px)</figcaption></figure>
+      <figure><img src="showcase/report-phone.png" alt="ShotVerdict report on phone showing the same 12 errors and 17 warnings" loading="lazy"><figcaption>Report — phone (390px)</figcaption></figure>
+      <figure><img src="showcase/annotated-overflow-phone.png" alt="Annotated phone crop highlighting the horizontal-overflow element" loading="lazy"><figcaption>Annotated evidence crop — horizontal overflow, phone light</figcaption></figure>
+      <figure><img src="showcase/docs-desktop.png" alt="ShotVerdict documentation home page on desktop" loading="lazy"><figcaption>These docs — desktop</figcaption></figure>
+      <figure><img src="showcase/docs-phone-mm.png" alt="ShotVerdict Myanmar documentation on phone in dark mode" loading="lazy"><figcaption>These docs — phone, Myanmar, dark</figcaption></figure>
+    </div>
   </section>
 
   <section id="community">
@@ -2381,6 +2397,18 @@ export default defineConfig({
       <li>အရေအတွက်များကို အစီရင်ခံပါ (လိုအပ်သည်) — စစ်ဆေးထားတဲ့ route/story/golden များ၊ render များ၊ error အရေအတွက် 0 ဖြစ်ကြောင်း အတည်ပြုချက်၊ မတိုင်ခင်နှင့် ပြီးနောက် warning အရေအတွက်များပါ။ Warning တွေ ကျန်နေရင် အမည်တပ် ဖော်ပြပါ။ အရေအတွက် မပါရင် ပြီးတာ မဟုတ်ပါ။</li>
     </ol>
     <p>Skill က လှည့်ဖျားမှုတွေကိုလည်း တားမြစ်ပါတယ် — သန့်ရှင်းပုံရအောင် အစီရင်ခံစာကို ဘယ်တော့မှ မပြင်ပါနဲ့၊ အောင်ဖို့အတွက် စစ်ဆေးမှုကို ဘယ်တော့မှ မဖျက်ပါနဲ့ ဒါမှမဟုတ် threshold ကို မလျှော့ပါနဲ့၊ ကိုယ့် ပျက်စီးမှုအသစ်ကို baseline ထဲ ဘယ်တော့မှ မထည့်ပါနဲ့။ တမင် design က အကြောင်းပြချက် ဖော်ပြထားပြီး <code>ignoreSelectors</code> ထဲမှာ ရှိရပါမယ်။ Skill ကို ရယူရန် — <a href="https://github.com/hidecard/shotverdict/blob/main/skills/shotverdict/SKILL.md">GitHub ပေါ်က skills/shotverdict/SKILL.md</a>။</p>
+  </section>
+
+  <section id="mm-showcase">
+    <h2>Showcase — တကယ့် screenshot ပုံများ</h2>
+    <p>ဒီပုံတွေက တမင်ပျက်အောင်လုပ်ထားသော <a href="https://github.com/hidecard/shotverdict/tree/main/examples/showcase">examples/showcase/demo.html</a> စာမျက်နှာ (overflow၊ ဖြတ်တောက်ခံရသော မြန်မာစာ၊ contrast နည်း၊ tap target သေး၊ ပျက်နေသော ပုံ) ကို ShotVerdict v2.1.0 ဖြင့် တကယ် run ထားသော screenshot အစစ်များပါ — <strong>error ၁၂ ခု၊ warning ၁၇ ခု၊ render ၄ ခု</strong>။ User project မဟုတ်ပါ၊ fake user/metric မပါပါ — ဥပမာကနေ ကိုယ်တိုင် ပြန် run ကြည့်နိုင်ပါတယ်။</p>
+    <div class="showcase-grid">
+      <figure><img src="showcase/report-desktop.png" alt="Desktop ပေါ်က ShotVerdict report — error 12 ခု၊ warning 17 ခု၊ render 4 ခု" loading="lazy"><figcaption>Report — desktop (1280px)</figcaption></figure>
+      <figure><img src="showcase/report-phone.png" alt="Phone ပေါ်က ShotVerdict report — error 12 ခု၊ warning 17 ခု" loading="lazy"><figcaption>Report — phone (390px)</figcaption></figure>
+      <figure><img src="showcase/annotated-overflow-phone.png" alt="Horizontal-overflow element ကို မှတ်သားပြထားသော phone evidence crop" loading="lazy"><figcaption>Annotated evidence crop — horizontal overflow, phone light</figcaption></figure>
+      <figure><img src="showcase/docs-desktop.png" alt="Desktop ပေါ်က ShotVerdict documentation ပင်မစာမျက်နှာ" loading="lazy"><figcaption>ဒီ docs — desktop</figcaption></figure>
+      <figure><img src="showcase/docs-phone-mm.png" alt="Phone dark mode ထဲက မြန်မာ documentation" loading="lazy"><figcaption>ဒီ docs — phone၊ မြန်မာ၊ dark</figcaption></figure>
+    </div>
   </section>
 
   <section id="mm-community">

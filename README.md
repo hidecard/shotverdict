@@ -1805,6 +1805,18 @@ explicit confirmation before executing workspace code (as does
   running app; it does not start your dev server, and a long check delays
   later requests (including ping) until it finishes.
 
+## Showcase
+
+Real screenshots from a real v2.1.0 run on the intentionally broken
+[`examples/showcase/demo.html`](examples/showcase/README.md) (12 errors,
+17 warnings, 4 renders) — not a user project, no fake metrics. Full
+set with captions in the
+[docs showcase](https://hidecard.github.io/shotverdict/#showcase).
+
+![ShotVerdict report on desktop: 12 errors, 17 warnings, 4 renders](docs/showcase/report-desktop.png)
+
+![ShotVerdict report on phone](docs/showcase/report-phone.png)
+
 ## Community & examples
 
 Copy-paste starting points live in [`examples/`](examples/README.md)

@@ -318,3 +318,8 @@ ol.steps>li>h3{margin-top:6px}
   details{padding:4px 14px}
   .callout,.note{padding:12px 14px}
 }
+
+.showcase-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px;margin:16px 0}
+.showcase-grid figure{margin:0}
+.showcase-grid img{width:100%;height:auto;border:1px solid var(--border,#8884);border-radius:10px;display:block}
+.showcase-grid figcaption{font-size:.9rem;opacity:.85;margin-top:6px}
