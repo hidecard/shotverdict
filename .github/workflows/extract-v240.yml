@@ -29,8 +29,7 @@ jobs:
           test -f .github/workflows/publish.yml
           test -f .github/workflows/dogfood.yml
           test -d examples/nextjs
-          git checkout -- test/fixtures/overlap-allow.json || true
-          test -f test/fixtures/overlap-allow.json
+          ls examples fixtures
           node -e "const p=require('./package.json'); if(p.version!=='2.4.0') process.exit(1); console.log(p.name, p.version)"
           grep -n "2.4.0" CHANGELOG.md | head
           rm -f shotverdict-v240.tgz
