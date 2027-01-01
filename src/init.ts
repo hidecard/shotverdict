@@ -157,7 +157,7 @@ export function runInit(
   };
 
   writeFile(CONFIG_FILE, initConfig(url, { framework: options.framework, routes }));
-  writeFile(path.join('.github', 'workflows', 'shotverdict.yml'), initWorkflow(url));
+  writeFile('.github/workflows/shotverdict.yml', initWorkflow(url));
 
   // .gitignore: append the report dir once; never rewrite the file.
   const gitignorePath = path.join(cwd, '.gitignore');
