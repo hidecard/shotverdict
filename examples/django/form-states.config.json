@@ -1,0 +1,31 @@
+{
+  "$schema": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.config.schema.json",
+  "framework": "django",
+  "baseUrl": "http://127.0.0.1:8000",
+  "routes": ["/", "/contact/"],
+  "themes": ["light", "dark"],
+  "scenarios": [
+    {
+      "name": "django form errorlist state",
+      "routes": ["/contact/"],
+      "actions": [
+        { "type": "fill", "selector": "#id_email", "value": "not-an-email" },
+        { "type": "click", "selector": "button[type=submit]" },
+        { "type": "waitForSelector", "selector": ".errorlist" },
+        { "type": "assertVisible", "selector": ".errorlist" }
+      ]
+    },
+    {
+      "name": "django form filled state",
+      "routes": ["/contact/"],
+      "actions": [
+        { "type": "fill", "selector": "#id_name", "value": "Aye Chan" },
+        { "type": "fill", "selector": "#id_email", "value": "aye@example.com" },
+        { "type": "fill", "selector": "#id_message", "value": "Hello from the ShotVerdict recipe." },
+        { "type": "assertVisible", "selector": "button[type=submit]" }
+      ]
+    }
+  ],
+  "security": { "profile": "balanced", "sensitiveRoutes": ["/admin/*", "/accounts/*"] },
+  "failOn": "error"
+}

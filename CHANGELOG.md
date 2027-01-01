@@ -1,5 +1,34 @@
 # Changelog
 
+## v2.8.0
+
+Arabic/Devanagari fixtures + Django/Rails recipes. 28 checks
+(unchanged), no CLI behaviour changes.
+
+- **Clean fixtures** (good-first seeds landed):
+  `clean-arabic.html` (Arabic only, `dir="rtl"`) and
+  `clean-devanagari.html` (Devanagari only, conjuncts and stacked
+  marks) — both embed Noto subset fonts (OFL;
+  `scripts/make-fixture-fonts.py` now also injects
+  `arabic-subset` and `devanagari-subset`, with Arabic
+  init/medi/fina shaping features) so they render real glyphs on
+  machines with no Arabic/Devanagari system font. Both: zero
+  findings across phone/desktop x light/dark — no false
+  tofu/clipping/bidi on correct RTL and conjunct text.
+- **Recipes**: Django form-state scenarios
+  (`examples/django/form-states.config.json` — fill, submit an
+  invalid email, wait for `.errorlist`, assert visible; never
+  submits a valid form) and Rails Turbo form-state scenarios
+  (`examples/rails/turbo-form.config.json` — wait for the
+  turbo-frame response to swap in `.field_with_errors` /
+  `#error_explanation`).
+- Community good-first seeds refreshed (Arabic/Devanagari
+  fixtures + Django/Rails recipes landed; monorepo changed-only
+  docs, Ethiopic fixture and Laravel form-state seeds added).
+  Docs EN+MM, README, skill and Product Hunt draft updated;
+  version/Action/MCP pins swept to 2.8.0. Showcase screenshots
+  remain the labelled v2.1.0 run.
+
 ## v2.7.0
 
 Community fixtures + recipes; VS Code 0.3.0. 28 checks (unchanged),
