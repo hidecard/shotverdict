@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           test -f shotverdict-v230.tgz
           mkdir -p /tmp/v230 /tmp/preserve/examples /tmp/preserve/fixtures
-          tar -tzf shotverdict-v230.tgz | head -n 100
+          tar -tzf shotverdict-v230.tgz > /tmp/v230-files.txt && head -n 100 /tmp/v230-files.txt
           tar -xzf shotverdict-v230.tgz -C /tmp/v230
           test -f /tmp/v230/package.json
           node -e "const p=require('/tmp/v230/package.json'); if(p.version!=='2.3.0'){console.error('version',p.version);process.exit(1)} console.log(p.name,p.version)"
