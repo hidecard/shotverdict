@@ -22,7 +22,7 @@ jobs:
             sleep 2
           done
           echo "Laravel did not start" && exit 1
-      - uses: hidecard/shotverdict@v2.9.0
+      - uses: hidecard/shotverdict@v3.0.0
         with:
           url: http://127.0.0.1:8000
           config: shotverdict.config.json

@@ -25,6 +25,21 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v3.0.0:** **multi-page docs + Tamil/Sinhala coverage +
+SvelteKit/Nuxt recipes** — the docs site is now separate pages
+with their own navigation (English at
+https://hidecard.github.io/shotverdict/, Myanmar under `mm/`; old
+`?lang=mm` and `#section` links redirect, no longer one mixed
+single page), `tofu-glyph` / `line-clipping` now cover **Tamil**
+(U+0B80–U+0BFF) and **Sinhala** (U+0D80–U+0DFF) — ten complex
+scripts — with clean Tamil-only and Sinhala-only fixtures
+(embedded Noto subset fonts, zero findings across
+phone/desktop × light/dark), a SvelteKit form-action recipe
+(`examples/sveltekit/form-actions.config.json`) and a Nuxt
+server-route form-state recipe
+(`examples/nuxt/form-states.config.json`). 28 built-in checks
+(unchanged). See [CHANGELOG.md](CHANGELOG.md).
+
 **New in v2.9.0:** **Ethiopic/Bengali fixtures + Laravel/Next.js
 recipes + monorepo changed-only** — clean Ethiopic-only (Amharic)
 and Bengali-only fixtures (embedded Noto subset fonts, zero
@@ -436,7 +451,7 @@ error count 0. Agents can fetch one fix on demand with the MCP
 Your AI built it in English. ShotVerdict checks it in every script.
 
 - **`tofu-glyph`** covers Myanmar, Thai, Khmer, Lao, Arabic, Devanagari,
-  Bengali and Ethiopic. For each distinct character it renders the glyph on a canvas in
+  Bengali, Tamil, Sinhala and Ethiopic. For each distinct character it renders the glyph on a canvas in
   the element's own font stack and compares the pixels with U+FFFF (which no
   font has, so it draws the `.notdef` box). Pixel-identical means no font in
   the fallback chain has that character and users see □. If any fallback font
@@ -1209,7 +1224,7 @@ advances × font size (node `fontSize`, else 14). Advances as a fraction
 of font size: combining marks 0 (they stack on their base), spaces and
 narrow glyphs (`i l j . , : ; ' | ! ( ) [ ]`) 0.3, wide Latin
 (`M W @ %`) 0.8, CJK/fullwidth 1.0, Myanmar/Thai/Lao/Khmer/Arabic/
-Devanagari/Bengali/Ethiopic base glyphs 0.65, everything else 0.5. Available
+Devanagari/Bengali/Tamil/Sinhala/Ethiopic base glyphs 0.65, everything else 0.5. Available
 width = rect width (minus 16px padding for tappables wider than 32px),
 times the assumed lines: tappables 1 line unless `maxLines` says more;
 plain text wraps into the lines its rect height allows at 1.4×
@@ -1491,7 +1506,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.9.0
+      - uses: hidecard/shotverdict@v3.0.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1532,7 +1547,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v2.9.0
+      - uses: hidecard/shotverdict@v3.0.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1561,7 +1576,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.9.0
+      - uses: hidecard/shotverdict@v3.0.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -2007,7 +2022,7 @@ Real screenshots from a real v2.1.0 run on the intentionally broken
 [`examples/showcase/demo.html`](examples/showcase/README.md) (12 errors,
 17 warnings, 4 renders) — not a user project, no fake metrics. Full
 set with captions in the
-[docs showcase](https://hidecard.github.io/shotverdict/#showcase).
+[docs showcase](https://hidecard.github.io/shotverdict/community.html#showcase).
 
 **1 · Tool report — desktop (1280px):** 12 errors, 17 warnings, 4 renders.
 
@@ -2034,6 +2049,10 @@ evidence only.
 
 ## Roadmap
 
+- **V3.0** ✅ — Multi-page docs (EN pages + MM under `mm/`, own
+  navigation per language; legacy `?lang=mm`/`#section` redirects)
+  + Tamil/Sinhala tofu/line-clipping coverage and clean fixtures
+  + SvelteKit/Nuxt form-state recipes.
 - **V2.9** ✅ — Ethiopic/Bengali clean fixtures (embedded Noto
   subsets; Bengali tofu/line-clipping coverage added) + Laravel
   and Next.js server-action form-state recipes + monorepo

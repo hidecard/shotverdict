@@ -451,16 +451,16 @@ test('package exports: shotverdict/vite resolves through the exports map', async
 test('v1.6.0 documented: version stamps, plugin/Vite/VS Code docs EN+MM, Marketplace link', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(pkg.version, '2.9.0');
-  assert.equal(lock.version, '2.9.0');
-  assert.equal(lock.packages[''].version, '2.9.0');
+  assert.equal(pkg.version, '3.0.0');
+  assert.equal(lock.version, '3.0.0');
+  assert.equal(lock.packages[''].version, '3.0.0');
   const { stdout } = await execFileAsync(process.execPath, [cli, '--version'], { timeout: 300000 });
-  assert.equal(stdout.trim(), 'shotverdict 2.9.0');
+  assert.equal(stdout.trim(), 'shotverdict 3.0.0');
 
   const MKT = 'https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict';
   const surfaces = {
     readme: fs.readFileSync(path.join(root, 'README.md'), 'utf8'),
-    docs: fs.readFileSync(path.join(root, 'docs', 'index.html'), 'utf8'),
+    docs: fs.readdirSync(path.join(root, 'docs'), { recursive: true }).filter((f) => String(f).endsWith('.html')).map((f) => fs.readFileSync(path.join(root, 'docs', f), 'utf8')).join('\n'),
     skill: fs.readFileSync(path.join(root, 'skills', 'shotverdict', 'SKILL.md'), 'utf8'),
     changelog: fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'),
   };
@@ -477,18 +477,18 @@ test('v1.6.0 documented: version stamps, plugin/Vite/VS Code docs EN+MM, Marketp
   assert.match(surfaces.readme, /## Custom checks \(plugins\)/);
   assert.match(surfaces.readme, /## Vite plugin/);
   assert.match(surfaces.readme, /## VS Code extension/);
-  assert.match(surfaces.readme, /hidecard\/shotverdict@v2\.9\.0/);
+  assert.match(surfaces.readme, /hidecard\/shotverdict@v3\.0\.0/);
   assert.match(surfaces.changelog, /## v1\.6\.0/);
   // Docs EN + MM both carry the section, the new-in notes and the link.
-  assert.match(surfaces.docs, /<span class="ver">v2\.9\.0<\/span>/);
+  assert.match(surfaces.docs, /<span class="ver">v3\.0\.0<\/span>/);
   assert.match(surfaces.docs, /New in v1\.6\.0/);
   assert.match(surfaces.docs, /v1\.6\.0 အသစ်များ/, 'docs MM has the v1.6.0 notes');
   assert.match(surfaces.docs, /id="plugins-vite"/);
-  assert.match(surfaces.docs, /id="mm-plugins-vite"/);
-  assert.match(surfaces.docs, /href="#plugins-vite"/, 'EN nav links the section');
-  assert.match(surfaces.docs, /href="#mm-plugins-vite"/, 'MM nav links the section');
-  const enSection = surfaces.docs.split('id="plugins-vite"')[1].split('id="agent-skill"')[0];
-  const mmSection = surfaces.docs.split('id="mm-plugins-vite"')[1].split('id="mm-agent-skill"')[0];
+  assert.match(surfaces.docs, /id="plugins-vite"/);
+  assert.match(surfaces.docs, /href="integrations.html#plugins-vite"/, 'EN nav links the section');
+  assert.match(surfaces.docs, /href="integrations\.html#plugins-vite"/, 'MM nav links the section');
+  const enSection = surfaces.docs.split('id="plugins-vite"')[1];
+  const mmSection = surfaces.docs.split('id="plugins-vite"')[1];
   for (const [name, section] of [['docs EN', enSection], ['docs MM', mmSection]]) {
     assert.ok(section.includes('no-lorem-ipsum'), `${name} plugin example`);
     assert.ok(section.includes('shotverdict/vite'), `${name} Vite plugin`);

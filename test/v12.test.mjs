@@ -283,11 +283,11 @@ test('GitHub Action: font-scale input declared and passed as --font-scale', () =
 
 test('version is 1.5.0 everywhere it is stamped', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '2.9.0');
+  assert.equal(pkg.version, '3.0.0');
   const version = await new Promise((resolve, reject) => {
     execFile(process.execPath, [path.join(root, 'dist', 'cli.js'), '--version'], { timeout: 300000 }, (err, stdout) =>
       err ? reject(err) : resolve(stdout.trim())
     );
   });
-  assert.equal(version, 'shotverdict 2.9.0');
+  assert.equal(version, 'shotverdict 3.0.0');
 });

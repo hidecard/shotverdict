@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ — ShotVerdict</title>
+<meta name="description" content="ShotVerdict က သင့် web app ကို ဖုန်းနှင့် desktop၊ light နှင့် dark mode တို့မှာ စစ်ဆေးပြီး layout bug များကို screenshot နှင့် ပြင်ဆင်ရန် အကြံပြုချက်တို့နှင့်အတူ အစီရင်ခံပါတယ်။ Command တစ်ခုတည်းပါ။ Cloud မလို၊ API key မလိုပါ။">
+<link rel="alternate" hreflang="en" href="../community.html">
+<link rel="alternate" hreflang="my" href="community.html">
+
+<link rel="stylesheet" href="../styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a6b4a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">အကြောင်းအရာသို့ ကျော်သွားရန်</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="ShotVerdict home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ShotVerdict
+    </a>
+    <span class="ver">v3.0.0</span>
+    <nav class="top-links" aria-label="External">
+      <a href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+    </nav>
+    <div class="lang-toggle" role="group" aria-label="Language / ဘာသာစကား">
+      <a class="lang-btn" href="../community.html" hreflang="en">EN</a>
+      <a class="lang-btn" href="community.html" hreflang="my" lang="my" aria-current="true">မြန်မာ</a>
+    </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">မီနူး</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="စာတမ်းများ">
+    <a href="index.html">ပင်မစာမျက်နှာ</a>
+    <a href="getting-started.html">စတင်အသုံးပြုနည်း</a>
+    <a href="checks.html">စစ်ဆေးမှု ၂၈ မျိုး</a>
+    <a href="usage.html">အသုံးပြုနည်း နှင့် Configuration</a>
+    <a href="complex-scripts.html">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+    <a href="flutter.html">Engine များ၊ Storybook နှင့် Flutter</a>
+    <a href="ci.html">CI၊ baseline၊ SARIF နှင့် framework များ</a>
+    <a href="integrations.html">MCP၊ plugin များနှင့် agent workflow</a>
+    <a href="community.html" aria-current="page">Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ</a>
+    <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+    <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>စာတမ်းများ</h2>
+    <nav aria-label="စာတမ်းများ">
+      <a href="index.html">ပင်မစာမျက်နှာ</a>
+      <a href="getting-started.html">စတင်အသုံးပြုနည်း</a>
+      <a href="checks.html">စစ်ဆေးမှု ၂၈ မျိုး</a>
+      <a href="usage.html">အသုံးပြုနည်း နှင့် Configuration</a>
+      <a href="complex-scripts.html">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+      <a href="flutter.html">Engine များ၊ Storybook နှင့် Flutter</a>
+      <a href="ci.html">CI၊ baseline၊ SARIF နှင့် framework များ</a>
+      <a href="integrations.html">MCP၊ plugin များနှင့် agent workflow</a>
+      <a href="community.html" aria-current="page" class="active">Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ</a>
+    </nav>
+  </aside>
+  <main id="main">
+<section id="showcase">
+    <h2>Showcase — တကယ့် screenshot ပုံများ</h2>
+    <p>ဒီပုံတွေက တမင်ပျက်အောင်လုပ်ထားသော <a href="https://github.com/hidecard/shotverdict/tree/main/examples/showcase">examples/showcase/demo.html</a> စာမျက်နှာ (overflow၊ ဖြတ်တောက်ခံရသော မြန်မာစာ၊ contrast နည်း၊ tap target သေး၊ ပျက်နေသော ပုံ) ကို ShotVerdict v2.1.0 ဖြင့် တကယ် run ထားသော screenshot အစစ်များပါ — <strong>error ၁၂ ခု၊ warning ၁၇ ခု၊ render ၄ ခု</strong>။ User project မဟုတ်ပါ၊ fake user/metric မပါပါ — ဥပမာကနေ ကိုယ်တိုင် ပြန် run ကြည့်နိုင်ပါတယ်။</p>
+    <div class="showcase-grid">
+      <figure><figcaption><strong>1 · Tool report — desktop (1280px)</strong><span>error ၁၂ ခု၊ warning ၁၇ ခု၊ render ၄ ခု။ ပုံကို နှိပ်ရင် အပြည့်အရွယ် ပွင့်ပါမယ်။</span></figcaption><a href="../showcase/report-desktop.png"><img src="../showcase/report-desktop.png" alt="Desktop ပေါ်က ShotVerdict tool report — error 12 ခု၊ warning 17 ခု၊ render 4 ခု" loading="lazy"></a></figure>
+      <figure class="showcase-phone"><figcaption><strong>2 · Tool report — phone (390px)</strong><span>Run တစ်ခုတည်းကိုပဲ phone screen ပေါ်မှာ ပြထားတာပါ။ ပုံကို နှိပ်ရင် အပြည့်အရွယ် ပွင့်ပါမယ်။</span></figcaption><a href="../showcase/report-phone.png"><img src="../showcase/report-phone.png" alt="Phone ပေါ်က ShotVerdict tool report — error 12 ခု၊ warning 17 ခု" loading="lazy"></a></figure>
+      <figure><figcaption><strong>3 · မှတ်သားပြထားသော evidence — horizontal overflow (phone၊ light)</strong><span>Box ခတ်ထားသော element က tool တိုင်းတာတွေ့ရှိသော bug အတိအကျပါ။ ပုံကို နှိပ်ရင် အပြည့်အရွယ် ပွင့်ပါမယ်။</span></figcaption><a href="../showcase/annotated-overflow-phone.png"><img src="../showcase/annotated-overflow-phone.png" alt="Horizontal-overflow element ကို မှတ်သားပြထားသော phone evidence crop" loading="lazy"></a></figure>
+    </div>
+  </section>
+<section id="community">
+    <h2>Community နှင့် ဥပမာများ</h2>
+    <p>သင့် stack အတွက် copy-paste စတင်နိုင်သော ဥပမာများက repository ရဲ့ <a href="https://github.com/hidecard/shotverdict/tree/main/examples">examples/</a> folder ထဲမှာ ရှိပါတယ် — Next.js, Laravel, Django, Rails, SvelteKit, Nuxt, Astro, GitHub Action recipe များ (basic, changed-only, SARIF), MCP agent config, custom-check plugin, Storybook နှင့် Flutter ပါ။ ဥပမာ config များနှင့် workflow pin များကို test suite က စစ်ဆေးပေးလို့ တိတ်တဆိတ် ပျက်မသွားပါ။</p>
+    <p>ကူညီနိုင်သောနည်းများ၊ ရိုးသားသော share template များ၊ တကယ့် project showcase နှင့် စတင်ရန် task seed များက <a href="https://github.com/hidecard/shotverdict/tree/main/community">community/</a> ထဲမှာ ရှိပါတယ်။ အသေးဆုံး ပထမခြေလှမ်း — သင့် app မှာ ShotVerdict run ပြီး မှားနေသော သို့မဟုတ် ပျောက်နေသော တွေ့ရှိချက်ကို evidence တန်ဖိုးများနှင့် report လုပ်ပါ၊ ဒါမှမဟုတ် ပျက်နေသော ဥပမာ command ကို ပြင်ပါ။ ဒီ မြန်မာ docs ကို native-speaker review လုပ်ခြင်းက open good-first-issue ပါ။</p>
+    <pre data-lang="bash"><code>npx shotverdict check http://localhost:3000</code></pre>
+  </section>
+<section id="faq">
+    <h2>မေးလေ့ရှိသော မေးခွန်းများနှင့် ကန့်သတ်ချက်များ</h2>
+    <p>ShotVerdict က သူ မမြင်နိုင်တာတွေအကြောင်း ရိုးသားပါတယ်။ သန့်ရှင်းတဲ့ အစီရင်ခံစာဆိုတာ “စစ်ဆေးနိုင်တာတွေထဲမှာ မှားတာ မရှိဘူး” လို့ ဆိုလိုတာပါ — “UI က ပြည့်စုံတယ်” လို့ မဟုတ်ပါ။</p>
+
+    <details>
+      <summary>Baseline, cloud account, ဒါမှမဟုတ် API key လိုလား?</summary>
+      <p>မလိုပါ။ စတင်ရန် baseline မလို၊ cloud မလို၊ API key မလို၊ account မလိုပါ။ Screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။ Baseline mode က ရှိပြီးသား တွေ့ရှိချက်တွေရှိတဲ့ app များအတွက် ရွေးချယ်နိုင်တာပါ။</p>
+    </details>
+    <details>
+      <summary>Screenshot ဒါမှမဟုတ် ပုံဖိုင်ကို စစ်နိုင်လား?</summary>
+      <p>Web mode က live စာမျက်နှာ လိုအပ်ပါတယ် — screenshot မှာ တိုင်းတာစရာ DOM မရှိပါ။ URL များ (localhost ဒါမှမဟုတ် deploy လုပ်ထားတာ) ကို စစ်ဆေးပြီး သင့် dev server ကို စတင်ပေးတာ မဟုတ်ပါ။ Flutter mode က ခြွင်းချက်ပါ — <code>shotverdict flutter &lt;dir&gt;</code> က golden PNG တွေနဲ့ semantics-tree export ကို တိုင်းတာပါတယ်။ <a href="flutter.html#flutter">Flutter</a> ကို ကြည့်ပါ။</p>
+    </details>
+    <details>
+      <summary>ဘယ် browser တွေ သုံးလဲ?</summary>
+      <p>ပုံမှန်အားဖြင့် Chromium၊ <code>--browser firefox|webkit</code> နဲ့ Firefox ဒါမှမဟုတ် WebKit (Playwright မှတစ်ဆင့်၊ engine ကို အရင် install လုပ်ပါ)။ Run တစ်ခုမှာ engine တစ်ခုပဲပါ။ Playwright WebKit က Safari ကိုယ်တိုင် မဟုတ်ပါ။ သင့်စက်မှာ ဘယ် engine တွေ launch ဖြစ်လဲ သိဖို့ <code>shotverdict doctor</code> run ပါ။</p>
+    </details>
+    <details>
+      <summary>Canvas ဒါမှမဟုတ် WebGL app တွေကရော?</summary>
+      <p>Canvas ပေါ်မှာ ဆွဲထားတဲ့ element တွေမှာ DOM ပုံသဏ္ဌာန် မရှိလို့ ဒီစစ်ဆေးမှုတွေက မမြင်နိုင်ပါ။ အဲဒီမှာ သန့်ရှင်းတဲ့ အစီရင်ခံစာဆိုတာ “စစ်ဆေးနိုင်တာတွေထဲမှာ မှားတာ မရှိဘူး” လို့ ဆိုလိုတာပါ။</p>
+    </details>
+    <details>
+      <summary>Hero ဓာတ်ပုံပေါ်က စာကို contrast အတွက် ဘာကြောင့် မဖော်ပြတာလဲ?</summary>
+      <p>ပုံနဲ့ gradient ပေါ်က contrast ကို ခန့်မှန်းမနေဘဲ ကျော်သွားပါတယ် — နောက်ခံက အရောင်အပြည့် မဟုတ်ရင် element ကို မဖော်ပြပါ။ ဓာတ်ပုံပေါ်က hero စာကို ကိုယ်တိုင် စစ်ပါ။</p>
+    </details>
+    <details>
+      <summary>ကျွန်တော့် တမင် design ကို ဘာကြောင့် ဖော်ပြနေတာလဲ?</summary>
+      <p>Off-canvas drawer များ၊ floating button များ၊ avatar badge များနှင့် ဖွင့်ထားတဲ့ dropdown များက ပုံသဏ္ဌာန် စစ်ဆေးမှုတွေအတွက် bug လို ထင်ရနိုင်ပါတယ်။ အတိအကျ subtree ကို <code>ignoreSelectors</code> နဲ့ ချန်ပြီး အကြောင်းပြချက် ရေးပါ။</p>
+    </details>
+    <details>
+      <summary>404 ပုံကို ဘာကြောင့် နှစ်ကြိမ် အစီရင်ခံတာလဲ?</summary>
+      <p>တမင် လုပ်ထားတာပါ — <code>broken-image</code> အဖြစ် တစ်ကြိမ်၊ browser က log လုပ်တာမို့ <code>console-error</code> အဖြစ် တစ်ကြိမ်ပါ။ အဲဒါက သင့်အတွက် ဆူညံမှုဆိုရင် config ထဲမှာ <code>console-error</code> ကို ပိတ်ပါ။</p>
+    </details>
+    <details>
+      <summary>Menu, modal နဲ့ hover state တွေကို ဖွင့်စမ်းလား?</summary>
+      <p>စမ်းပါတယ် — config <code>scenarios</code> (click/hover/fill action များကို route/story တိုင်းတွင် အမည်တပ် render အပိုများဖြင့်) သတ်မှတ်ထားရင်ပါ။ Scenario မရှိရင် စာမျက်နှာ load ဖြစ်တဲ့အတိုင်း စစ်ဆေးပါတယ်။ Scenario action လုပ်မရရင် INCOMPLETE ပါ၊ တိတ်တဆိတ် အောင်တာ မဟုတ်ပါ။</p>
+    </details>
+    <details>
+      <summary>ကျွန်တော့် မြန်မာစာ အောင်ပေမဲ့ user က □ မြင်နေတယ်။ ဘာကြောင့်လဲ?</summary>
+      <p>Tofu စစ်ဆေးမှုက စစ်ဆေးနေတဲ့ စက်ရဲ့ font တွေကို တိုင်းတာတာပါ။ အဲဒီစက်မှာ system font အပြည့်အစုံ ရှိရင် ပျောက်နေတဲ့ webfont ကို fallback က ဖုံးပေးပြီး အောင်သွားပါတယ် — ဒါပေမဲ့ အဲဒီ font တွေ မရှိတဲ့ ဖုန်းမှာတော့ □ ပေါ်ပါတယ်။ တကယ့် webfont ထည့်ပါ။ Fallback ကို မအားကိုးပါနဲ့။</p>
+    </details>
+    <details>
+      <summary>--font-scale က ဘာကို သက်သေပြပြီး ဘာကို မပြလဲ?</summary>
+      <p>Root font-size ကို 100–300% အထိ ချဲ့ပြီး ပြန် render လုပ်တာပါ၊ browser font size မြှင့်ထားတဲ့ user ကို အတုယူစမ်းတာပါ — <code>rem</code>/<code>em</code> layout က fixed-px box တွေထဲ ကြီးဝင်ပါတယ်။ <code>px</code> နဲ့ အရွယ်သတ်မှတ်ထားတဲ့ စာက မကြီးပါ (တကယ့် font-size သတ်မှတ်ချက်အတွက်လည်း အဲလိုပါပဲ)၊ browser zoom လည်း မဟုတ်ပါ — zoom က effective viewport ကို ကျုံ့စေပြီး အဲဒါကို ပိုကျဉ်းတဲ့ <code>--viewport</code> က အတုယူစမ်းနိုင်ပါတယ်။</p>
+    </details>
+    <details>
+      <summary>Focus ဖြစ်တဲ့အခါ နောက်ခံအရောင် ပြောင်းပေမဲ့ ကျွန်တော့် focus style က ဘာကြောင့် ဖော်ပြခံရတာလဲ?</summary>
+      <p><code>focus-visible</code> စစ်ဆေးမှုက tab နှိပ်စဉ် (တကယ့် Tab နှိပ်ချက်များ၊ focus လုပ်နိုင်တဲ့ element ပထမ ၅၀၊ ပုံမှန် render ပဲ) computed <code>outline</code> နဲ့ <code>box-shadow</code> ပြောင်းလဲမှုကို ဆုံးဖြတ်ပါတယ်။ နောက်ခံအရောင် တစ်ခုတည်း ပြောင်းတာကို ဆက်ပြီး ဖော်ပြပါတယ် — keyboard focus ကို outline ဒါမှမဟုတ် box-shadow ring ပေးပါ၊ ဥပမာ <code>:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }</code>။</p>
+    </details>
+    <details>
+      <summary>--expand က ကျွန်တော့် ဘာသာပြန်တွေ ဆန့်တယ်ဆိုတာ သက်သေပြလား?</summary>
+      <p>မပြပါ။ စာကို သူ့စာလုံးတွေနဲ့ပဲ ပစ်မှတ် အရှည်အထိ ဖြည့်တာပါ။ Layout နေရာလွတ် ရှိတယ်ဆိုတာကို သက်သေပြတာပါ၊ တကယ့် ဘာသာပြန် စာကြောင်းတွေ ဆန့်တယ်ဆိုတာ မဟုတ်ပါ။</p>
+    </details>
+    <details>
+      <summary>Baseline ရဲ့ သတိထားစရာတွေက ဘာတွေလဲ?</summary>
+      <p>Fingerprint တွေက ပြင်းထန်မှုအဆင့် မဟုတ်ဘဲ အမှတ်အသားပါ — baseline ထဲက bug ပိုဆိုးလာရင်လည်း အောင်နေဆဲဖြစ်ပြီး၊ id/class အမည်ပြောင်းရင် သိပြီးသား bug က အသစ်လို ထင်ရပါတယ်။ Baseline diff တွေကို code လို ပြန်စစ်ပြီး ဖိုင်ကို အချိန်နဲ့အမျှ ကျုံ့သွားအောင် လုပ်ပါ။</p>
+    </details>
+    <details>
+      <summary>SARIF alert တွေက ကျွန်တော့် PR diff ကို ဘာကြောင့် မှတ်ချက်မပေးတာလဲ?</summary>
+      <p>တည်နေရာတွေက source ဖိုင် မဟုတ်ဘဲ route တွေပါ။ Alert တွေက Security tab မှာ စာရင်းပေါ်ပေမဲ့ diff ထဲက ဖိုင်နဲ့ မကပ်နိုင်ပါဘူး။</p>
+    </details>
+    <details>
+      <summary>INCOMPLETE လို့ ပြောပြီး exit 2 ဖြစ်တယ်။ ဘာဖြစ်တာလဲ?</summary>
+      <p>စာမျက်နှာ load ဖြစ်လာပေမဲ့ သင့် app လို မထင်ရပါ — title မရှိ၊ element အလွန်နည်း၊ စာ အနည်းငယ်ပဲ ရှိပါတယ် — proxy block စာမျက်နှာ၊ captive-portal အသိပေးချက် ဒါမှမဟုတ် gateway error ရဲ့ ပုံစံပါ။ ShotVerdict က အဲဒါကို သန့်ရှင်းတယ်လို့ ပြောဖို့ ငြင်းပါတယ် — render ကို INCOMPLETE လို့ အမှတ်အသားပြုပြီး သူ့ စစ်ဆေးမှုတွေကို ကျော်ကာ exit code က 2 ပါ။ URL ကို ဒီစက်ကနေ ရောက်နိုင်လား၊ လမ်းမှာ proxy (<code>--proxy</code> / <code>HTTPS_PROXY</code>) ဒါမှမဟုတ် ဝင်ရောက်ခွင့် ကန့်သတ်ချက် ရှိလား စစ်ပြီး ပြန် run ပါ။ Title ပါတဲ့ ပုံမှန် စာမျက်နှာငယ်ကို ပုံမှန်အတိုင်း စစ်ဆေးပါတယ်။ ရိုးသားသော ကန့်သတ်ချက် — title နဲ့ တကယ့် markup ပါတဲ့ styled block စာမျက်နှာကို ဒီ guard က မဖမ်းပါ။</p>
+    </details>
+    <details>
+      <summary>Proxy နောက်က site ကို စစ်နိုင်လား?</summary>
+      <p>စစ်နိုင်ပါတယ် — <code>--proxy http://proxy:3128</code> (ဒါမှမဟုတ် <code>socks5://…</code>)၊ config ထဲက <code>"proxy"</code>၊ ဒါမှမဟုတ် <code>HTTPS_PROXY</code>/<code>HTTP_PROXY</code> environment variable များပါ — အဲဒီ ဦးစားပေးအစဉ်အတိုင်းပါ။ <code>localhost</code>, <code>127.0.0.1</code> နှင့် <code>NO_PROXY</code> host တွေက အမြဲ ကျော်သွားပါတယ်၊ ဒါကြောင့် local စစ်ဆေးမှုတွေကို ဘယ်တော့မှ ကြားဖြတ်မခံရပါ။</p>
+    </details>
+    <details>
+      <summary>ကျွန်တော့် MCP request က ဘာကြောင့် စောင့်ခဲ့ရတာလဲ?</summary>
+      <p>MCP server က request တွေကို တစ်ခုချင်းစီ ကိုင်တွယ်ပါတယ်။ ရှည်လျားတဲ့ စစ်ဆေးမှုတစ်ခုက ပြီးတဲ့အထိ နောက် request တွေကို နှောင့်နှေးစေပါတယ်။</p>
+    </details>
+    <details>
+      <summary>Flutter mode က ဘာတွေကို မစစ်လဲ?</summary>
+      <p>Contrast, tofu-glyph နဲ့ line-clipping တွေက အဲဒီမှာ မ run ပါ — semantics export မှာ အရောင်နဲ့ font တွေ မပါပါ။ Text-overflow က စာအရှည် ခန့်မှန်းချက်ဖြစ်ပြီး text layout မဟုတ်ပါ။ ပြီးတော့ run နေတဲ့ app ကို မဟုတ်ဘဲ export ကို တိုင်းတာတာပါ — golden အဟောင်းတွေ ဒါမှမဟုတ် ပေါင်းထားတဲ့ semantics တွေက သူ မြင်နိုင်တာကို ကန့်သတ်ပါတယ်။ Dart exporter snippet ကို ဒီ project က တကယ့် Flutter SDK နဲ့ မ run ဖူးသေးပါ၊ သူရေးတဲ့ PNG/JSON format က test တွေ ဖုံးလွှမ်းထားတာပါ။</p>
+    </details>
+    <details>
+      <summary>လုံခြုံရေး စစ်ဆေးမှုက penetration test လား?</summary>
+      <p>မဟုတ်ပါ — ရိုးရိုးသားသား မဟုတ်ပါ။ Main document ရဲ့ response header တွေနဲ့ render လုပ်ထားတဲ့ DOM ကို ဖတ်တာပါ — ပျောက်နေတဲ့/အားနည်းတဲ့ လုံခြုံရေး header များ၊ mixed content၊ မလုံခြုံသော form များ၊ noopener မပါတဲ့ target="_blank"၊ inline handler / javascript: URL များ၊ cookie flag များပါ။ တခြား endpoint တွေကို မ probe ပါ၊ authentication/authorization ကို မစမ်းပါ၊ SQL injection / XSS execution ကိုလည်း မစမ်းပါ။ CSP တင်းကျပ်မှုကို <code>owasp-baseline</code> မှာသာ ဆုံးဖြတ်ပါတယ်။ သန့်ရှင်းတဲ့ လုံခြုံရေး အပိုင်းဆိုတာ "ဒီ passive ပြဿနာ ၁၁ မျိုး မရှိဘူး" လို့ ဆိုလိုတာပါ၊ "ဒီ app လုံခြုံတယ်" လို့ မဟုတ်ပါ။ Header သတိပေးချက်တွေက ပုံမှန်အားဖြင့် <span class="sev sev-warn">warn</span> ပါ။ CI ကို အဲဒါတွေပေါ် gate လုပ်ဖို့ <code>severityOverrides</code> ထဲမှာ <code>security-header</code> ကို <code>error</code> မြှင့်ပါ။ Header သတ်မှတ်မရတဲ့ host (GitHub Pages) တွေက သတိပေးပါမယ် — အဲဒါကို သိသိနဲ့ baseline လုပ်ပါ။</p>
+    </details>
+    <details>
+      <summary>Roadmap မှာ ဘာရှိလဲ?</summary>
+      <p>V0.2 (ရှုပ်ထွေးသော အက္ခရာစနစ် စစ်ဆေးမှုများ၊ စာအရှည် ချဲ့စမ်းသပ်မှု၊ GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy ထောက်ပံ့မှု၊ false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit render များ၊ Storybook mode), V1.0 (Flutter golden + semantics)၊ V1.1 (web လုံခြုံရေး စစ်ဆေးမှုများ)၊ V1.2 (focus-visible စစ်ဆေးမှု၊ font-scale render များ၊ CI ထဲမှာ baseline ဥပမာ၊ @itshussainsprojects က PR #5 မှာ ပံ့ပိုးထားတဲ့ သန့်ရှင်းတဲ့ Thai/Khmer fixture) နှင့် V1.3 (passive security QA — profile များ relaxed/balanced/strict/owasp-baseline၊ permissions-policy/coop/corp/sri/cache-control၊ --security-only + ပြင်ပ resource စာရင်း၊ reason လိုအပ်တဲ့ တွေ့ရှိချက်တစ်ခုချင်း ignore၊ confidence/source၊ SSRF network policy၊ init command၊ config JSON schema၊ စစ်ဆေးမှု ၂၇ မျိုး) ပြီးပါပြီ။</p>
+    </details>
+
+    <h3>ဖွံ့ဖြိုးတိုးတက်ရေး</h3>
+    <pre data-lang="bash"><code>npm install
+npx playwright install chromium
+npm run build
+npm test        # build လုပ်၊ fixture များကို local serve လုပ်၊ suite အပြည့်အစုံ run</code></pre>
+    <p>Fixture တွေက <code>fixtures/</code> (<code>broken-*.html</code>, <code>clean*.html</code>၊ <code>thai-khmer-clean.html</code>၊ <code>fixtures/storybook/</code> နှင့် <code>fixtures/storybook-v6/</code> ထဲက အတု Storybook များ၊ Flutter golden/semantics တွေကို test တွေထဲမှာ သန့်ရှင်းတာရော ပျက်တာရော generate လုပ်ပါတယ်) ထဲမှာ ရှိပါတယ်။ <code>test/</code> ထဲက test တွေက စစ်ဆေးမှုတိုင်း သူ့ ပျက်နေတဲ့ fixture ကို ဖမ်းမိပြီး သန့်ရှင်းတာတွေမှာ တိတ်နေကြောင်း သက်သေပြပြီး၊ Firefox/WebKit launch ဖြစ်ရင် တကယ် run ပါတယ်။ ဒီ documentation site က <code>docs/</code> ထဲက plain HTML/CSS/JS ပါ — build step သုည၊ ပြင်ပ CDN ဒါမှမဟုတ် font သုည — ပြီးတော့ English နဲ့ မြန်မာ နှစ်မျိုးလုံးမှာ ShotVerdict နဲ့ပဲ စစ်ဆေးထားပါတယ်။</p>
+  </section>
+
+<nav class="pager" aria-label="Pager"><a class="pager-prev" href="integrations.html">← MCP၊ plugin များနှင့် agent workflow</a></nav>
+  </main>
+</div>
+<footer>
+<div class="footer-inner">
+    <p><strong>ShotVerdict v3.0.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <nav class="footer-links" aria-label="အောက်ခြေ">
+      <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+      <a href="index.html">ထိပ်ဆုံးသို့ ပြန်သွားရန်</a>
+    </nav>
+  </div>
+</footer>
+<script src="../app.js"></script>
+</body>
+</html>

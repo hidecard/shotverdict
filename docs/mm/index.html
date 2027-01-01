@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ပင်မစာမျက်နှာ — ShotVerdict</title>
+<meta name="description" content="ShotVerdict က သင့် web app ကို ဖုန်းနှင့် desktop၊ light နှင့် dark mode တို့မှာ စစ်ဆေးပြီး layout bug များကို screenshot နှင့် ပြင်ဆင်ရန် အကြံပြုချက်တို့နှင့်အတူ အစီရင်ခံပါတယ်။ Command တစ်ခုတည်းပါ။ Cloud မလို၊ API key မလိုပါ။">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="alternate" hreflang="my" href="index.html">
+<script>/* Legacy single-page links: ?lang= and #section. */
+(function(){var q=new URLSearchParams(location.search).get('lang');
+if(q==='en'||false&&(q==='my')){location.replace('../index.html'+location.hash);return;}
+var map={'home':'index.html#home','problem':'index.html#problem','getting-started':'getting-started.html#getting-started','how-it-works':'getting-started.html#how-it-works','checks':'checks.html#checks','usage':'usage.html#usage','config':'usage.html#config','complex-scripts':'complex-scripts.html#complex-scripts','engines-storybook':'flutter.html#engines-storybook','flutter':'flutter.html#flutter','baseline':'ci.html#baseline','sarif':'ci.html#sarif','github-action':'ci.html#github-action','framework':'ci.html#framework','mcp':'integrations.html#mcp','plugins-vite':'integrations.html#plugins-vite','agent-skill':'integrations.html#agent-skill','showcase':'community.html#showcase','community':'community.html#community','faq':'community.html#faq'};var h=location.hash.slice(1).replace(/^mm-/,'');
+if(map[h]&&map[h].indexOf('index.html')!==0)location.replace(map[h]);})();
+</script>
+<link rel="stylesheet" href="../styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a6b4a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">အကြောင်းအရာသို့ ကျော်သွားရန်</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="ShotVerdict home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ShotVerdict
+    </a>
+    <span class="ver">v3.0.0</span>
+    <nav class="top-links" aria-label="External">
+      <a href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+    </nav>
+    <div class="lang-toggle" role="group" aria-label="Language / ဘာသာစကား">
+      <a class="lang-btn" href="../index.html" hreflang="en">EN</a>
+      <a class="lang-btn" href="index.html" hreflang="my" lang="my" aria-current="true">မြန်မာ</a>
+    </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">မီနူး</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="စာတမ်းများ">
+    <a href="index.html" aria-current="page">ပင်မစာမျက်နှာ</a>
+    <a href="getting-started.html">စတင်အသုံးပြုနည်း</a>
+    <a href="checks.html">စစ်ဆေးမှု ၂၈ မျိုး</a>
+    <a href="usage.html">အသုံးပြုနည်း နှင့် Configuration</a>
+    <a href="complex-scripts.html">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+    <a href="flutter.html">Engine များ၊ Storybook နှင့် Flutter</a>
+    <a href="ci.html">CI၊ baseline၊ SARIF နှင့် framework များ</a>
+    <a href="integrations.html">MCP၊ plugin များနှင့် agent workflow</a>
+    <a href="community.html">Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ</a>
+    <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+    <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>စာတမ်းများ</h2>
+    <nav aria-label="စာတမ်းများ">
+      <a href="index.html" aria-current="page" class="active">ပင်မစာမျက်နှာ</a>
+      <a href="getting-started.html">စတင်အသုံးပြုနည်း</a>
+      <a href="checks.html">စစ်ဆေးမှု ၂၈ မျိုး</a>
+      <a href="usage.html">အသုံးပြုနည်း နှင့် Configuration</a>
+      <a href="complex-scripts.html">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a>
+      <a href="flutter.html">Engine များ၊ Storybook နှင့် Flutter</a>
+      <a href="ci.html">CI၊ baseline၊ SARIF နှင့် framework များ</a>
+      <a href="integrations.html">MCP၊ plugin များနှင့် agent workflow</a>
+      <a href="community.html">Showcase၊ community နှင့် မေးလေ့ရှိသော မေးခွန်းများ</a>
+    </nav>
+  </aside>
+  <main id="main">
+<section id="home" class="hero">
+    <p class="eyebrow">AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA</p>
+    <h1>Screenshot တစ်ပုံတည်းနဲ့ မမြင်ရတဲ့ layout bug တွေကို ရှာပါ။</h1>
+    <p class="lede">ShotVerdict က သင့်ရဲ့ web app ကို ဖုန်းအရွယ်အစားနဲ့ desktop အရွယ်အစား၊ light mode နဲ့ dark mode နှစ်မျိုးစလုံးမှာ ဖွင့်ပြီး စာမျက်နှာတိုင်းမှာ layout bug နဲ့ လုံခြုံရေး ပြဿနာ ရှိ၊ မရှိ စစ်ဆေးပေးပါတယ်။ Command တစ်ခုတည်းပါ။ Cloud မလို၊ API key မလို၊ account မလိုပါ။</p>
+    <pre data-lang="bash"><code>npm install -D shotverdict
+npx playwright install chromium   # browser ကို တစ်ကြိမ်သာ download လုပ်ရန်
+npx shotverdict check http://localhost:3000</code></pre>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="getting-started.html#getting-started">စတင်အသုံးပြုရန်</a>
+      <a class="btn btn-ghost" href="checks.html#checks">စစ်ဆေးမှု ၂၈ မျိုးကို ကြည့်ရန်</a>
+      <a class="btn btn-ghost" href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a class="btn btn-ghost" href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code extension</a>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="num">28</div><div class="lbl">စစ်ဆေးမှု — overflow, clipping, contrast, tap target, focus အမှတ်အသား, reduced motion, ပုံများ, tofu အကွက်, bidi-overflow, လုံခြုံရေး header များ, mixed content, မလုံခြုံသော form များ, Flutter label နှင့် blank golden စသည်တို့ — တွေ့ရှိချက်တိုင်းတွင် suggestedFix ပါဝင်သည်</div></div>
+      <div class="tile"><div class="num">4</div><div class="lbl">route တိုင်းကို render လုပ်သည့်အကြိမ် — ဖုန်း + desktop, light + dark</div></div>
+      <div class="tile"><div class="num">10</div><div class="lbl">ပျောက်နေသော အက္ခရာနှင့် ပြတ်နေသော အမှတ်အသားများကို စစ်ဆေးသည့် ရှုပ်ထွေးသော အက္ခရာစနစ်</div></div>
+      <div class="tile"><div class="num">0</div><div class="lbl">cloud, API key, account — screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ</div></div>
+    </div>
+  </section>
+<section id="problem">
+    <div class="callout callout-tip">
+      <p class="callout-label">v3.0.0 အသစ်များ</p>
+      <p><strong>စာမျက်နှာခွဲထားသော docs + Tamil/Sinhala လွှမ်းခြုံမှုနှင့် SvelteKit/Nuxt recipe များ:</strong> ဒီ docs များက ယခု navigation ကိုယ်စီနှင့် စာမျက်နှာသီးသန့်များ ဖြစ်လာပါပြီ (မြန်မာက ဒီမှာ <code>mm/</code> အောက်မှာ၊ English က အပေါ်အဆင့်မှာ — ရောနှောထားတဲ့ စာမျက်နှာတစ်ခုတည်း မဟုတ်တော့ပါ၊ အဟောင်း <code>?lang=mm</code> နှင့် <code>#section</code> link များက အလိုအလျောက် လွှဲပေးပါတယ်)။ <code>tofu-glyph</code>/<code>line-clipping</code> က <strong>Tamil</strong> (U+0B80–U+0BFF) နှင့် <strong>Sinhala</strong> (U+0D80–U+0DFF) ကိုပါ လွှမ်းခြုံလာပြီး ရှုပ်ထွေးသော အက္ခရာစနစ် ဆယ်မျိုး ဖြစ်လာပါတယ် — သန့်ရှင်းသော Tamil သီးသန့်နှင့် Sinhala သီးသန့် fixture များနှင့်အတူ (Noto subset font ထည့်သွင်းထားပြီး ဖုန်း/desktop × light/dark တွင် တွေ့ရှိချက် လုံးဝ မရှိပါ)။ Form-state recipe အသစ်များ — SvelteKit form action (<code>examples/sveltekit/form-actions.config.json</code>) နှင့် Nuxt server-route form (<code>examples/nuxt/form-states.config.json</code>) ပါ။ စစ်ဆေးမှု ၂၈ မျိုး မပြောင်းပါ။</p>
+    </div>
+    <div class="callout callout-tip">
+      <p class="callout-label">v2.9.0 အသစ်များ</p>
+      <p><strong>Ethiopic/Bengali fixture များနှင့် Laravel/Next.js recipe များနှင့် monorepo changed-only:</strong> သန့်ရှင်းသော Ethiopic သီးသန့် (Amharic) နှင့် Bengali သီးသန့် fixture များ (Noto subset font ထည့်သွင်းထားပြီး မည်သည့်စက်တွင်မဆို အက္ခရာအစစ် ပေါ်ပါတယ်၊ ဖုန်း/desktop × light/dark တွင် တွေ့ရှိချက် လုံးဝ မရှိပါ)၊ <code>tofu-glyph</code>/<code>line-clipping</code> က <strong>Bengali</strong> ကိုပါ လွှမ်းခြုံလာပါတယ်၊ Laravel form-state recipe (<code>@error</code> က <code>.invalid-feedback</code> ကို စောင့်ခြင်း)၊ Next.js server-action form-state recipe (<code>[role=alert]</code> error summary ကို စောင့်ခြင်း) နှင့် changed-only က monorepo package prefix များ (<code>apps/&lt;name&gt;/</code>၊ <code>packages/&lt;name&gt;/</code> စသည်) ကို ဖယ်ပြီးမှ page ဖိုင်များကို route သို့ ညွှန်းပါတယ်။ စစ်ဆေးမှု ၂၈ မျိုး မပြောင်းပါ။</p>
+    </div>
+    <div class="callout callout-tip">
+      <p class="callout-label">v2.8.0 အသစ်များ</p>
+      <p><strong>Arabic/Devanagari fixture များနှင့် Django/Rails recipe များ:</strong> သန့်ရှင်းသော Arabic သီးသန့် RTL နှင့် Devanagari သီးသန့် fixture များ (Noto subset font ထည့်သွင်းထားပြီး မည်သည့်စက်တွင်မဆို အက္ခရာအစစ် ပေါ်ပါတယ်၊ ဖုန်း/desktop × light/dark တွင် တွေ့ရှိချက် လုံးဝ မရှိပါ၊ မှန်ကန်သော RTL နှင့် ပေါင်းစပ်အက္ခရာများတွင် tofu/clipping/bidi အမှား မပြပါ)၊ Django form-state scenario recipe (ဖြည့်ခြင်း၊ submit လုပ်ခြင်း၊ <code>.errorlist</code> စောင့်ခြင်း) နှင့် Rails Turbo form-state recipe (turbo-frame error အစားထိုးမှုကို စောင့်ခြင်း) ပါလာပါတယ်။ စစ်ဆေးမှု ၂၈ မျိုး မပြောင်းပါ။</p>
+    </div>
+    <div class="callout callout-tip">
+      <p class="callout-label">v2.7.0 အသစ်များ</p>
+      <p><strong>Community fixture များနှင့် recipe များ၊ VS Code 0.3.0:</strong> သန့်ရှင်းသော Vue/Nuxt-content၊ Svelte၊ Khmer သီးသန့်နှင့် Lao fixture များ (Khmer/Lao အတွက် Noto subset font ထည့်သွင်းထားပြီး မည်သည့်စက်တွင်မဆို အက္ခရာအစစ် ပေါ်ပါတယ်၊ ဖုန်း/desktop × light/dark တွင် တွေ့ရှိချက် လုံးဝ မရှိပါ)၊ Phoenix LiveView form-state scenario recipe (ဖြည့်ခြင်း၊ submit လုပ်ခြင်း၊ validation feedback စောင့်ခြင်း) နှင့် baseline-in-CI Action recipe (တွေ့ရှိချက် အသစ်များသာ fail ဖြစ်ပါတယ်) ပါလာပါတယ်။ VS Code extension 0.3.0 က CLI 2.7.0 ကို pin လုပ်ထားပါတယ်။ စစ်ဆေးမှု ၂၈ မျိုး မပြောင်းပါ။</p>
+    </div>
+    <div class="callout callout-tip">
+      <p class="callout-label">v2.6.0 အသစ်များ</p>
+      <p><strong>Angular + Ember + Phoenix adapter များ:</strong> <code>--framework angular</code> (<code>app.routes.ts</code> ထဲက Routes array၊ children အဆင့်ဆင့်၊ <code>loadChildren</code> လိုက်၍၊ guard/redirect/wildcard များကို အကြောင်းပြချက်နှင့်တကွ ကျော်၊ port 4200)၊ <code>--framework ember</code> (<code>app/router</code> <code>this.route()</code> အဆင့်ဆင့်၊ port 4200) နှင့် <code>--framework phoenix</code> (အတိုကောက် <code>liveview</code>၊ <code>router.ex</code> scope/pipe_through auth၊ <code>get</code>/<code>live</code>/<code>resources</code>၊ <code>mix phx.server</code> port 4000) — source ကနေသာ route ရှာပေးပြီး framework code မ run ပါ၊ start ကို အတည်ပြုမှသာ run ပါတယ်၊ တစ်ခုချင်းစီအတွက် example ပါပါတယ်။ စစ်ဆေးမှု ၂၈ မျိုး မပြောင်းပါ။</p>
+    </div>
+    <div class="callout callout-tip">
+      <p class="callout-label">v2.5.0 အသစ်များ</p>
+      <p><strong>Font-scale sweep + 100% နှင့် 200% နှိုင်းယှဉ်ချက် + space မပါတဲ့ စာကြောင်းရှည် စစ်ဆေးမှု</strong> (community အကြံပြုချက်မှ) — <code>--font-scale 130,150,200</code> ဒါမှမဟုတ် <code>--font-scale-sweep</code> က route တိုင်းကို အရွယ်တစ်ခုချင်းစီနဲ့ render လုပ်ပြီး အစီရင်ခံစာမှာ screen တစ်ခုတည်းကို 100% နှင့် 200% နှိုင်းယှဉ်ကာ 200% မှာ အသစ်ပေါ်လာတဲ့ တွေ့ရှိချက်တွေကို စာရင်းပြုပါတယ်။ <code>unbroken-overflow</code> စစ်ဆေးမှု အသစ် (warn) — space မပါတဲ့ token ရှည် (URL, email, space မခြားထားတဲ့ စာပိုဒ်) က သူ့ container မှာ ပြတ်နေတာ ဒါမှမဟုတ် လျှံထွက်နေတာကို ဖမ်းပါတယ်။ စစ်ဆေးမှု ၂၈ မျိုးပါ။ <a href="complex-scripts.html#font-scale">Font-scale mode</a> ကို ကြည့်ပါ။</p>
+    </div>
+    <div class="callout callout-tip">
+      <p class="callout-label">v2.4.0 အသစ်များ</p>
+      <p><strong>Remix + SolidStart + Qwik City adapter များ:</strong> <code>--framework remix</code> (အတိုကောက် <code>react-router</code>၊ <code>app/routes</code> flat file များ၊ port 5173)၊ <code>--framework solidstart</code> (အတိုကောက် <code>solid</code>၊ <code>src/routes</code>၊ port 3000) နှင့် <code>--framework qwik</code> (အတိုကောက် <code>qwik-city</code>၊ <code>src/routes</code> index file များ၊ port 5173) — file system ကနေ route ရှာပေးပြီး optional segment များက bare path ကို စစ်ပါတယ်၊ dynamic/destructive route များကို အကြောင်းပြချက်နှင့်တကွ ကျော်ပြီး start ကို အတည်ပြုမှသာ run ပါတယ်။ စစ်ဆေးမှု ၂၇ မျိုး မပြောင်းပါ။</p>
+    </div>
+    <div class="callout callout-tip">
+      <p class="callout-label">v2.3.0 အသစ်များ</p>
+      <p><strong>SvelteKit + Nuxt + Astro adapter များ:</strong> <code>--framework sveltekit</code> (အတိုကောက် <code>svelte</code>၊ <code>src/routes/+page.svelte</code>၊ port 5173)၊ <code>--framework nuxt</code> (<code>pages/*.vue</code>၊ port 3000) နှင့် <code>--framework astro</code> (<code>src/pages</code>၊ port 4321) — file system ကနေ route ရှာပေးပြီး route group များ ဖယ်ရှားကာ optional <code>[[param]]</code> က bare path ကို စစ်ပါတယ်၊ dynamic/destructive route များကို အကြောင်းပြချက်နှင့်တကွ ကျော်ပြီး start ကို အတည်ပြုမှသာ run ပါတယ်။ စစ်ဆေးမှု ၂၇ မျိုး မပြောင်းပါ။</p>
+    </div>
+    <div class="callout callout-tip">
+      <p class="callout-label">v2.2.0 အသစ်များ</p>
+      <p><strong>Live dogfood workflow:</strong> ShotVerdict က သူ့ရဲ့ live site များ (ဒီ docs site နှင့် atuthin.com) ကို GitHub Actions မှာ အပတ်စဉ်နှင့် လိုအပ်သလို စစ်ဆေးပါတယ် — report နှင့် evidence ကို artifact အဖြစ် တင်ပေးပြီး INCOMPLETE run ဖြစ်မှသာ job fail ဖြစ်ပါတယ်၊ တွေ့ရှိချက်များကို ရိုးသားစွာ ပြပါတယ်။ စစ်ဆေးမှု ၂၇ မျိုး၊ အပြုအမူ မပြောင်းပါ။</p>
+    </div>
+    <div class="callout callout-tip">
+      <p class="callout-label">v2.0.0 အသစ်များ</p>
+      <p><strong>Performance:</strong> route တစ်ခုအတွင်း <strong>render များကို တစ်ပြိုင်နက်</strong> run ခြင်း (<code>--render-workers</code>)၊ <strong>browser context ပြန်သုံးခြင်း</strong> (<code>--reuse-contexts</code>)၊ <strong>static asset cache</strong> (<code>--cache</code>) နှင့် <strong>timing budget</strong> (<code>--timing-budget &lt;ms&gt;</code> — ကျော်လွန်ရင် စစ်ဆေးမှု အောင်သော်လည်း run က fail ဖြစ်ပါတယ်) ပါလာပါတယ်။ အားလုံး opt-in ဖြစ်ပြီး default မပြောင်းပါ၊ output အစဉ်နှင့် route တစ်ခုလျှင် တစ်ကြိမ်သာ security/network ဖမ်းယူမှုက worker အရေအတွက် မည်မျှဖြစ်စေ တည်ငြိမ်ပါတယ်။</p>
+    </div>
+    <div class="callout callout-tip">
+      <p class="callout-label">v1.9.0 အသစ်များ</p>
+      <p><strong>Changed-only</strong> (<code>--changed-only</code>)၊ Laravel အပြင် <strong>Next.js / Django / Rails adapter</strong> များ၊ SARIF diagnostics နှင့် VS Code <strong>0.1.2</strong> Problems panel diagnostics ပါလာပါတယ်။ Framework adapter၊ evidence schema၊ secret URL redaction နှင့် timing summary လည်း ပါပါတယ်။</p>
+    </div>
+    <div class="callout callout-tip">
+      <p class="callout-label">v1.6.0 အသစ်များ</p>
+      <p><a href="integrations.html#plugins-vite"><strong>Custom-check plugin API</strong></a> (JavaScript config၊ JS API ဒါမှမဟုတ် Vite plugin ထဲမှာ <code>plugins: [{ name, check }]</code> — တွေ့ရှိချက်တွေက severity override၊ ignore rule၊ baseline၊ SARIF နဲ့ report ထဲကို စီးဝင်ပါတယ်၊ plugin က error တက်ရင် render ကို INCOMPLETE လို့ အမှတ်အသားပြုပြီး သန့်ရှင်းတယ်လို့ ဘယ်တော့မှ မပြောပါ)၊ <a href="integrations.html#plugins-vite"><strong>Vite plugin</strong></a> (<code>shotverdict/vite</code> — <code>vite build</code> ပြီးရင် production build ကို Vite preview နဲ့ စစ်ဆေးပြီး တွေ့ရှိချက်ရှိရင် build ကို fail လုပ်ပါတယ်) နှင့် Marketplace ပေါ်က <strong>VS Code extension</strong> (<a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">ArkarYan.shotverdict</a> — Run on URL၊ <code>evidence.json</code> ကနေ findings tree၊ Open Report) ပါဝင်လာပါတယ်။ Built-in စစ်ဆေးမှု စုစုပေါင်း ၂၇ မျိုး၊ အဲဒါအပြင် ကိုယ်ပိုင် စစ်ဆေးမှုတွေပါ ထည့်နိုင်ပါတယ်။</p>
+    </div>
+    <h2>ပြဿနာ</h2>
+    <p>AI coding tool တွေက မြန်ပါတယ်။ ဒါပေမဲ့ သူတို့အလုပ်ကို စစ်ဆေးတဲ့အခါ ပုံမှန်အားဖြင့် <strong>screenshot တစ်ပုံတည်း</strong> — desktop အရွယ်အစား၊ light mode — နဲ့ပဲ စစ်ပါတယ်။ အဲဒီ screenshot ထဲမှာ စာမျက်နှာက အဆင်ပြေနေပါတယ်။ ပြီးတော့ တကယ့် user က ဖုန်းနဲ့၊ dark mode နဲ့၊ တခြားဘာသာစကားနဲ့ ဖွင့်လိုက်တဲ့အခါ ပျက်နေပါတော့တယ်။</p>
+    <div class="compare">
+      <div class="compare-card compare-bad">
+        <p class="compare-label">Screenshot တစ်ပုံတည်းက ပြတာ</p>
+        <ul>
+          <li>Desktop အကျယ်၊ light mode — အကုန် ဆန့်ပါတယ်။</li>
+          <li>Agent က “ပြီးပြီ” လို့ ပြောပြီး ထုတ်လိုက်ပါတယ်။</li>
+        </ul>
+      </div>
+      <div class="compare-card compare-good">
+        <p class="compare-label">User တွေ တကယ်မြင်ရတာ</p>
+        <ul>
+          <li>ဖုန်းမှာ စာမျက်နှာက ဘေးတိုက် scroll ဖြစ်နေပါတယ်။</li>
+          <li>Dark mode မှာ အဖြူရောင်စာက အဖြူရောင် card ပေါ် ရောက်နေပါတယ်။</li>
+          <li>Button က 28px ပဲ မြင့်လို့ နှိပ်ရ ခက်ပါတယ်။</li>
+          <li>မြန်မာစာက □ အကွက်တွေ ဖြစ်နေတယ်၊ ဒါမှမဟုတ် ထပ်ဆင့်အမှတ်အသားတွေ ပြတ်နေပါတယ်။</li>
+        </ul>
+      </div>
+    </div>
+    <p>တခြား tool တွေက တစ်စိတ်တစ်ပိုင်းပဲ ကူညီနိုင်ပါတယ်။ Visual-regression tool တွေက screenshot အဟောင်းနဲ့ နှိုင်းယှဉ်ပါတယ် — ဒါပေမဲ့ ပထမဗားရှင်းကတည်းက ပျက်နေရင် ပျက်နေတဲ့ဗားရှင်းကပဲ “မှန်တယ်” ဖြစ်သွားပါတယ်။ Accessibility စစ်ဆေးတဲ့ tool တွေက contrast နဲ့ label တွေကို စစ်ပေမဲ့ overflow၊ overlap လို layout ပုံသဏ္ဌာန်ကို မစစ်ပါဘူး။</p>
+    <p><strong>ShotVerdict က screenshot အဟောင်း မလိုပါ။</strong> တကယ့် browser ထဲမှာ တကယ့်စာမျက်နှာကို တိုင်းတာပြီး bug တိုင်းကို အထောက်အထားနဲ့ အစီရင်ခံပါတယ် — ဘယ် element လဲ၊ ဘယ်မျက်နှာပြင်အရွယ်အစားမှာလဲ၊ ဘယ် theme မှာလဲ၊ pixel ဘယ်လောက် မှားနေလဲ၊ element ကို အကွက်ခတ်ပြထားတဲ့ screenshot၊ ပြင်ဆင်ရန် အကြံပြုချက်တို့ ပါပါတယ်။</p>
+    <div class="callout callout-tip">
+      <p class="callout-label">အကြံပြုချက်</p>
+      <p>သင့် AI က English နဲ့ ဆောက်ခဲ့တာပါ။ ShotVerdict က အက္ခရာစနစ်တိုင်းမှာ စစ်ဆေးပေးပါတယ် — English မှာ ဘယ်တော့မှ မဖြစ်တဲ့ ပုံစံတွေနဲ့ ပျက်တတ်တဲ့ မြန်မာ၊ ထိုင်း၊ အာရဗီ စတဲ့ စနစ်တွေ အပါအဝင်ပါ။ <a href="complex-scripts.html#complex-scripts">ရှုပ်ထွေးသော အက္ခရာစနစ်များ</a> ကို ကြည့်ပါ။</p>
+    </div>
+  </section>
+
+<nav class="pager" aria-label="Pager"><a class="pager-next" href="getting-started.html">စတင်အသုံးပြုနည်း →</a></nav>
+  </main>
+</div>
+<footer>
+<div class="footer-inner">
+    <p><strong>ShotVerdict v3.0.0</strong> — AI ဖြင့် ဆောက်ထားသော app များအတွက် Visual QA။ MIT license။ Cloud မလို၊ API key မလို၊ screenshot များသည် သင့်စက်မှ အပြင်သို့ လုံးဝ မထွက်ပါ။</p>
+    <nav class="footer-links" aria-label="အောက်ခြေ">
+      <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+      <a href="index.html">ထိပ်ဆုံးသို့ ပြန်သွားရန်</a>
+    </nav>
+  </div>
+</footer>
+<script src="../app.js"></script>
+</body>
+</html>

@@ -50,7 +50,7 @@ Badge for your README once your CI gate is green:
 
 ## Links
 
-- Docs (EN + မြန်မာ): https://hidecard.github.io/shotverdict/
+- Docs (EN): https://hidecard.github.io/shotverdict/ · မြန်မာ: https://hidecard.github.io/shotverdict/mm/
 - npm: https://www.npmjs.com/package/shotverdict
 - GitHub Marketplace Action: https://github.com/marketplace/actions/shotverdict
 - VS Code extension: https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict

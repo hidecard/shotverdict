@@ -1,5 +1,46 @@
 # Changelog
 
+## v3.0.0
+
+Multi-page docs + Tamil/Sinhala coverage + SvelteKit/Nuxt recipes.
+28 checks (unchanged).
+
+- **Docs split into pages**: the single mixed EN+MM page is now
+  nine English pages (`index`, `getting-started`, `checks`,
+  `usage`, `complex-scripts`, `flutter`, `ci`, `integrations`,
+  `community`) and the same nine Myanmar pages under `docs/mm/`,
+  each with its own sidebar/mobile navigation, prev/next pager
+  and a language link to the same page in the other language.
+  Responsive phone/tablet/desktop, light/dark follows the
+  system, zero CDN/fonts as before. Legacy links keep working:
+  `?lang=mm` redirects to `mm/`, old `#section` hashes redirect
+  to the page that now holds the section. The Myanmar checks
+  page also gains the missing `bidi-overflow` article (28/28).
+- **Tamil + Sinhala coverage**: `tofu-glyph` and `line-clipping`
+  now cover Tamil (U+0B80–U+0BFF) and Sinhala (U+0D80–U+0DFF)
+  alongside Myanmar, Thai, Khmer, Lao, Arabic, Devanagari,
+  Bengali and Ethiopic — ten complex scripts; the Flutter
+  text-width estimate counts Tamil/Sinhala base glyphs at 0.65.
+- **Clean fixtures** (good-first seeds landed):
+  `clean-tamil.html` (Tamil only, pulli/conjuncts, Tamil digits)
+  and `clean-sinhala.html` (Sinhala only, conjuncts) — both
+  embed Noto subset fonts (OFL; `scripts/make-fixture-fonts.py`
+  now also injects `tamil-subset` and `sinhala-subset`, and the
+  tofu-box font maps Tamil/Sinhala codepoints too). Both: zero
+  findings across phone/desktop x light/dark.
+- **Recipes**: SvelteKit form-action scenarios
+  (`examples/sveltekit/form-actions.config.json` — fill, submit
+  an invalid email, wait for the `[data-form-error]` summary
+  from `form?.error`, assert visible; never submits a valid
+  form) and Nuxt server-route form-state scenarios
+  (`examples/nuxt/form-states.config.json` — wait for the
+  `[role=alert]` error summary).
+- Community good-first seeds refreshed (Tamil/Sinhala fixtures
+  and SvelteKit/Nuxt recipes landed). Docs EN+MM, README, skill
+  and Product Hunt draft updated; version/Action/MCP pins swept
+  to 3.0.0. Showcase screenshots remain the labelled v2.1.0 run;
+  VS Code 0.3.0 still pins CLI 2.7.0.
+
 ## v2.9.0
 
 Ethiopic/Bengali fixtures + Laravel/Next.js recipes + monorepo

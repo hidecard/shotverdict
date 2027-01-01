@@ -328,3 +328,18 @@ ol.steps>li>h3{margin-top:6px}
 .showcase-grid img{width:100%;height:auto;border:1px solid var(--border,#8884);border-radius:10px;display:block}
 .showcase-grid .showcase-phone img{max-width:420px;margin:0 auto}
 @media (max-width:767px){.showcase-grid{gap:20px}.showcase-grid figure{padding:10px}}
+
+/* Multi-page docs (v3.0.0): language links + prev/next pager */
+.lang-toggle{display:flex;gap:4px}
+.lang-btn{display:inline-flex;align-items:center;min-height:44px;padding:6px 12px;border-radius:10px;
+  color:var(--text);text-decoration:none;font-weight:650;border:1px solid var(--border)}
+.lang-btn[aria-current="true"]{background:var(--accent);color:var(--on-accent)}
+.lang-btn:hover{background:var(--surface2)}
+.pager{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin:36px 0 8px;
+  padding-top:20px;border-top:1px solid var(--border)}
+.pager a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--border);
+  border-radius:10px;text-decoration:none;font-weight:650;background:var(--surface)}
+.pager-next{margin-left:auto}
+.sidebar nav a.active,.mobile-nav a[aria-current="page"]{background:var(--surface2);
+  color:var(--accent-strong);font-weight:750}
+@media (max-width:767px){.pager a{flex:1 1 100%;justify-content:center}.pager-next{margin-left:0}}

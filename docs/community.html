@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Showcase, community & FAQ — ShotVerdict</title>
+<meta name="description" content="ShotVerdict checks your web app on phone and desktop, in light and dark mode, and reports layout bugs with screenshots and fix hints. One command. No cloud, no API key.">
+<link rel="alternate" hreflang="en" href="community.html">
+<link rel="alternate" hreflang="my" href="mm/community.html">
+
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a6b4a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="ShotVerdict home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      ShotVerdict
+    </a>
+    <span class="ver">v3.0.0</span>
+    <nav class="top-links" aria-label="External">
+      <a href="https://github.com/hidecard/shotverdict">GitHub</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+    </nav>
+    <div class="lang-toggle" role="group" aria-label="Language / ဘာသာစကား">
+      <a class="lang-btn" href="community.html" hreflang="en" aria-current="true">EN</a>
+      <a class="lang-btn" href="mm/community.html" hreflang="my" lang="my">မြန်မာ</a>
+    </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Documentation">
+    <a href="index.html">Home</a>
+    <a href="getting-started.html">Getting started</a>
+    <a href="checks.html">The 28 checks</a>
+    <a href="usage.html">Usage & configuration</a>
+    <a href="complex-scripts.html">Complex scripts</a>
+    <a href="flutter.html">Engines, Storybook & Flutter</a>
+    <a href="ci.html">CI, baseline, SARIF & frameworks</a>
+    <a href="integrations.html">MCP, plugins & agent workflow</a>
+    <a href="community.html" aria-current="page">Showcase, community & FAQ</a>
+    <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+    <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+    <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>Documentation</h2>
+    <nav aria-label="Documentation">
+      <a href="index.html">Home</a>
+      <a href="getting-started.html">Getting started</a>
+      <a href="checks.html">The 28 checks</a>
+      <a href="usage.html">Usage & configuration</a>
+      <a href="complex-scripts.html">Complex scripts</a>
+      <a href="flutter.html">Engines, Storybook & Flutter</a>
+      <a href="ci.html">CI, baseline, SARIF & frameworks</a>
+      <a href="integrations.html">MCP, plugins & agent workflow</a>
+      <a href="community.html" aria-current="page" class="active">Showcase, community & FAQ</a>
+    </nav>
+  </aside>
+  <main id="main">
+<section id="showcase">
+    <h2>Showcase — real screenshots</h2>
+    <p>These are real screenshots from a real ShotVerdict v2.1.0 run on the intentionally broken <a href="https://github.com/hidecard/shotverdict/tree/main/examples/showcase">examples/showcase/demo.html</a> page (overflow, clipped Myanmar text, low contrast, tiny tap target, broken image): <strong>12 errors, 17 warnings, 4 renders</strong>. Not a user project, no fake users or metrics — reproduce it yourself from the example.</p>
+    <div class="showcase-grid">
+      <figure><figcaption><strong>1 · Tool report — desktop (1280px)</strong><span>12 errors, 17 warnings, 4 renders. Tap the image to open it full size.</span></figcaption><a href="showcase/report-desktop.png"><img src="showcase/report-desktop.png" alt="ShotVerdict tool report on desktop showing 12 errors, 17 warnings, 4 renders and passive security summary" loading="lazy"></a></figure>
+      <figure class="showcase-phone"><figcaption><strong>2 · Tool report — phone (390px)</strong><span>The same run on a phone screen. Tap the image to open it full size.</span></figcaption><a href="showcase/report-phone.png"><img src="showcase/report-phone.png" alt="ShotVerdict tool report on phone showing the same 12 errors and 17 warnings" loading="lazy"></a></figure>
+      <figure><figcaption><strong>3 · Annotated evidence — horizontal overflow (phone, light)</strong><span>The boxed element is the exact bug the tool measured. Tap the image to open it full size.</span></figcaption><a href="showcase/annotated-overflow-phone.png"><img src="showcase/annotated-overflow-phone.png" alt="Annotated phone crop highlighting the horizontal-overflow element" loading="lazy"></a></figure>
+    </div>
+  </section>
+<section id="community">
+    <h2>Community &amp; examples</h2>
+    <p>Copy-paste starting points for your stack live in the repository <a href="https://github.com/hidecard/shotverdict/tree/main/examples">examples/</a> folder: Next.js, Laravel, Django, Rails, SvelteKit, Nuxt, Astro, GitHub Action recipes (basic, changed-only, SARIF), MCP agent config, a custom-check plugin, Storybook and Flutter. Example configs and workflow pins are validated by the test suite, so they do not silently rot.</p>
+    <p>Ways to help, honest share templates, a real-projects showcase and seeded starter tasks live in <a href="https://github.com/hidecard/shotverdict/tree/main/community">community/</a>. Smallest first step: run ShotVerdict on your app and report a wrong or missing finding with the evidence values; or fix a broken example command — a perfect first PR. Native-speaker review of these Myanmar docs is an open good-first-issue.</p>
+    <pre data-lang="bash"><code>npx shotverdict check http://localhost:3000</code></pre>
+  </section>
+<section id="faq">
+    <h2>FAQ &amp; limits</h2>
+    <p>ShotVerdict is honest about what it cannot see. A clean report means “nothing checkable was wrong” — not “the UI is perfect”.</p>
+
+    <details>
+      <summary>Do I need a baseline, a cloud account, or an API key?</summary>
+      <p>No. No baseline to start, no cloud, no API key, no account. Screenshots never leave your machine. Baseline mode is optional, for apps with pre-existing findings.</p>
+    </details>
+    <details>
+      <summary>Can it check a screenshot or image file?</summary>
+      <p>Web mode needs a live page — a screenshot has no DOM to measure; it checks URLs (localhost or deployed) and does not start your dev server. Flutter mode is the exception: <code>shotverdict flutter &lt;dir&gt;</code> measures golden PNGs plus a semantics-tree export. See <a href="flutter.html#flutter">Flutter</a>.</p>
+    </details>
+    <details>
+      <summary>Which browsers does it use?</summary>
+      <p>Chromium by default, Firefox or WebKit with <code>--browser firefox|webkit</code> (via Playwright; install the engine first). One engine per run. Playwright WebKit is not Safari itself. Run <code>shotverdict doctor</code> to see which engines launch on your machine.</p>
+    </details>
+    <details>
+      <summary>What about canvas or WebGL apps?</summary>
+      <p>Elements drawn on canvas have no DOM geometry, so these checks cannot see them. A clean report there means “nothing checkable was wrong”.</p>
+    </details>
+    <details>
+      <summary>Why wasn't text over my hero photo flagged for contrast?</summary>
+      <p>Contrast over images and gradients is skipped, not guessed: if the background is not a solid colour, the element is not flagged. Check hero text over photos yourself.</p>
+    </details>
+    <details>
+      <summary>Why is my intentional design being flagged?</summary>
+      <p>Off-canvas drawers, floating buttons, avatar badges and open dropdowns can look like bugs to geometry checks. Exclude the exact subtree with <code>ignoreSelectors</code> and say why.</p>
+    </details>
+    <details>
+      <summary>Why is a 404 image reported twice?</summary>
+      <p>By design: once as <code>broken-image</code>, once as <code>console-error</code>, because the browser logs it. Turn <code>console-error</code> off in config if that is noise for you.</p>
+    </details>
+    <details>
+      <summary>Does it open menus, modals and hover states?</summary>
+      <p>Yes, when you configure <code>scenarios</code> (click/hover/fill actions in extra labelled renders per route/story). Without a scenario it checks the page as it loads (auto-scrolled once for lazy loading). A scenario action that cannot be applied is INCOMPLETE, never a silent pass. Drag, keyboard sequences and auth flows are not covered.</p>
+    </details>
+    <details>
+      <summary>My Myanmar text passed, but a user sees □. Why?</summary>
+      <p>The tofu check measures the checking machine's fonts. If that machine has full system fonts, a missing webfont is covered by fallback and passes — but a phone without those fonts shows □. Ship a real webfont; do not rely on fallback.</p>
+    </details>
+    <details>
+      <summary>What does --font-scale prove, and what does it not?</summary>
+      <p>It re-renders with the root font-size scaled to 100–300%, simulating a user who raised their browser font size: <code>rem</code>/<code>em</code> layout grows into fixed-px boxes. Text sized in <code>px</code> does not grow (true for a real font-size setting too), and it is not browser zoom — zoom shrinks the effective viewport, which a narrower <code>--viewport</code> simulates.</p>
+    </details>
+    <details>
+      <summary>Why was my focus style flagged when the background changes on focus?</summary>
+      <p>The <code>focus-visible</code> check judges the computed <code>outline</code> and <code>box-shadow</code> change when tabbing (real Tab presses, first 50 focusable elements, normal render only). A background-colour-only change is still flagged — give keyboard focus an outline or a box-shadow ring, e.g. <code>:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }</code>.</p>
+    </details>
+    <details>
+      <summary>Does --expand prove my translations fit?</summary>
+      <p>No. It pads text with its own words to the target length. It proves layout headroom, not that real translated strings fit.</p>
+    </details>
+    <details>
+      <summary>What are the baseline gotchas?</summary>
+      <p>Fingerprints are identity, not severity: a baselined bug that gets worse still passes, and renaming an id/class makes a known bug look new. Review baseline diffs like code, and shrink the file over time.</p>
+    </details>
+    <details>
+      <summary>Why don't SARIF alerts annotate my PR diff?</summary>
+      <p>Locations are routes, not source files. Alerts list in the Security tab but may not attach to a file in the diff.</p>
+    </details>
+    <details>
+      <summary>It says INCOMPLETE and exits 2. What happened?</summary>
+      <p>The page loaded, but it did not look like your app: no title, very few elements, and only a tiny amount of text — the shape of a proxy block page, captive-portal notice or gateway error. ShotVerdict refuses to call that clean: the render is marked INCOMPLETE, its checks are skipped, and the exit code is 2. Check the URL is reachable from this machine, any proxy (<code>--proxy</code> / <code>HTTPS_PROXY</code>) or access restriction in the way, then re-run. A normal small page with a title is checked normally. Honest limit: a styled block page with a title and real markup is not caught by this guard.</p>
+    </details>
+    <details>
+      <summary>Can it check a site behind a proxy?</summary>
+      <p>Yes: <code>--proxy http://proxy:3128</code> (or <code>socks5://…</code>), <code>"proxy"</code> in config, or the <code>HTTPS_PROXY</code>/<code>HTTP_PROXY</code> environment variables — in that precedence. <code>localhost</code>, <code>127.0.0.1</code> and <code>NO_PROXY</code> hosts always bypass the proxy, so local checks are never intercepted.</p>
+    </details>
+    <details>
+      <summary>Why did my MCP request wait?</summary>
+      <p>The MCP server handles one request at a time. A long check delays later requests until it finishes.</p>
+    </details>
+    <details>
+      <summary>What does Flutter mode not check?</summary>
+      <p>Contrast, tofu-glyph and line-clipping do not run there — the semantics export carries no colours or fonts. Text-overflow is a length estimate, not text layout. And it measures the export, not the running app: stale goldens or merged semantics bound what it can see. The Dart exporter snippet has not been run against a real Flutter SDK by this project; the PNG/JSON format it writes is what the tests cover.</p>
+    </details>
+    <details>
+      <summary>Is the security check a penetration test?</summary>
+      <p>No — honestly not. It is passive: it reads the main document's response headers, cookie flags and the rendered DOM (eleven checks: headers, Permissions-Policy, COOP, CORP, SRI, sensitive-route Cache-Control, mixed content, insecure forms, target="_blank" without noopener, inline handlers / javascript: URLs, cookie flags). It does not probe other endpoints, test authentication/authorization, or test SQL injection / XSS execution; CSP strictness is judged only under <code>owasp-baseline</code>. A clean security section means "none of these eleven passive problems", not "this app is secure". Header warnings are <span class="sev sev-warn">warn</span> by default; use <code>--security-profile strict</code> to gate CI on them. Hosts that cannot set headers (GitHub Pages) will warn — baseline that knowingly. The SSRF network policy (<code>--network-policy public-only</code>) refuses private targets and always blocks cloud metadata hosts, but DNS rebinding is not detected.</p>
+    </details>
+    <details>
+      <summary>What is on the roadmap?</summary>
+      <p>V0.2 (complex-script checks, text expansion, GitHub Action), V0.3 (MCP server, baseline mode, SARIF), V0.3.1 (proxy support, false-clean INCOMPLETE guard), V0.4 (Firefox/WebKit renders, Storybook mode), V1.0 (Flutter goldens + semantics), V1.1 (web security checks), V1.2 (focus-visible check, font-scale renders, baseline-in-CI example, clean Thai/Khmer fixture contributed by @itshussainsprojects in PR #5) and V1.3 (passive security QA: profiles relaxed/balanced/strict/owasp-baseline, permissions-policy/coop/corp/sri/cache-control, --security-only + external inventory, per-finding ignore with required reason, confidence/source, SSRF network policy, init command, config JSON schema) and V1.4 (auto-fix <code>suggestedFix</code>, interactive scenarios, <code>--stress-scripts</code> + <code>bidi-overflow</code>, MCP suggest-fix/security-summary/diff-baseline, third-party risk score, Action job-summary tables; 26 checks) V1.5 (reduced-motion check <code>--reduced-motion</code>, network inventory summary by type/domain/third-party, Next.js example in <code>examples/nextjs/</code>; 27 checks) and V1.6 (custom-check plugin API, Vite plugin <code>shotverdict/vite</code>, VS Code extension on the <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">Marketplace</a>) are done.</p>
+    </details>
+
+    <h3>Development</h3>
+    <pre data-lang="bash"><code>npm install
+npx playwright install chromium
+npm run build
+npm test        # builds, serves fixtures locally, runs the full suite</code></pre>
+    <p>Fixtures live in <code>fixtures/</code> (<code>broken-*.html</code>, <code>clean*.html</code>, <code>thai-khmer-clean.html</code>, <code>clean-arabic-hindi.html</code>, <code>broken-bidi.html</code>, <code>interactive-scenario.html</code>, fake Storybooks in <code>fixtures/storybook/</code> and <code>fixtures/storybook-v6/</code>; Flutter goldens/semantics are generated in the tests, clean and broken); tests in <code>test/</code> prove each check catches its broken fixture and stays silent on the clean ones, and run Firefox/WebKit for real when those engines launch. This documentation site is plain HTML/CSS/JS in <code>docs/</code> — zero build step, zero external CDN or fonts — and is itself checked with ShotVerdict, in English and Myanmar.</p>
+  </section>
+
+<nav class="pager" aria-label="Pager"><a class="pager-prev" href="integrations.html">← MCP, plugins & agent workflow</a></nav>
+  </main>
+</div>
+<footer>
+<div class="footer-inner">
+    <p><strong>ShotVerdict v3.0.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
+      <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
+      <a href="https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict">VS Code Marketplace</a>
+      <a href="https://github.com/hidecard/shotverdict/issues">Issues</a>
+      <a href="index.html">Back to top</a>
+    </nav>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
