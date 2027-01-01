@@ -1,0 +1,33 @@
+name: tmp-v280
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - name: Overlay tgz onto repo preserving workflows and contributor files
+        run: |
+          set -e
+          mkdir -p /tmp/keep/.github/workflows
+          for f in ci.yml dogfood.yml publish.yml; do cp ".github/workflows/$f" "/tmp/keep/.github/workflows/$f" 2>/dev/null || true; done
+          for f in CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md; do cp "$f" "/tmp/keep/$f" 2>/dev/null || true; done
+          mkdir -p /tmp/pkg
+          tar -xzf shotverdict-v280.tgz -C /tmp/pkg
+          ls -la /tmp/pkg
+          if [ -f /tmp/pkg/package.json ]; then SRC=/tmp/pkg; elif [ -f /tmp/pkg/package/package.json ]; then SRC=/tmp/pkg/package; else SRC=$(find /tmp/pkg -maxdepth 2 -name package.json | head -1 | xargs dirname); fi
+          echo "SRC=$SRC"
+          grep '"version"' "$SRC/package.json"
+          cp -a "$SRC"/. .
+          mkdir -p .github/workflows
+          cp -a /tmp/keep/. .
+          rm -f shotverdict-v280.tgz .github/workflows/tmp-v280.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "release: v2.8.0" || echo "nothing to commit"
+          git push origin HEAD:${{ github.ref_name }}
