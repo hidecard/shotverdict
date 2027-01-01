@@ -73,6 +73,18 @@ export function routesForChangedFile(
   const base = path.posix.basename(file);
 
 
+  // Angular/Ember/Phoenix route tables + source (v2.6.0): a route
+  // table or component/template change can affect any route, and
+  // Ember app/routes/*.js must not be read as Remix flat routes.
+  if (/^(angular\.json|ember-cli-build\.js|mix\.(exs|lock))$/.test(file) ||
+      /(^|\/)([\w-]+\.routes|app-routing\.module)\.ts$/.test(file) ||
+      /^app\/router\.[tj]s$/.test(file) ||
+      /\.(ex|heex|eex)$/.test(file) ||
+      /^app\/routes\/.+\.js$/.test(file) ||
+      /^app\/(templates|components)\//.test(file)) {
+    return { kind: 'all', reason: `${file}: Angular/Ember/Phoenix route table or source, all routes` };
+  }
+
   // Remix/React Router flat routes + SolidStart/Qwik src/routes (v2.4.0).
   const remix = file.match(/^app\/routes\/(.+)\.(tsx|jsx|ts|js|mdx)$/);
   if (remix) {

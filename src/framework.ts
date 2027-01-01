@@ -1038,6 +1038,402 @@ export const qwikAdapter: FrameworkAdapter = {
 };
 
 // ------------------------------------------------------------------
+// Angular + Ember + Phoenix (v2.6.0) — source-only route discovery,
+// same safety rules: no framework code executed, dynamic / guarded /
+// destructive routes skipped with reasons, start plan
+// confirm-before-run.
+// ------------------------------------------------------------------
+
+// --- Angular: parse the Routes array literal in *.routes.ts /
+// app-routing.module.ts (children nested, loadChildren followed to
+// the lazy file when it resolves inside the project).
+
+type JsValue = string | number | boolean | null | JsValue[] | { [k: string]: JsValue } | { __expr: string };
+
+function parseJsValue(src: string, pos: { i: number }): JsValue {
+  const skip = () => {
+    for (;;) {
+      while (pos.i < src.length && /\s/.test(src[pos.i])) pos.i++;
+      if (src.startsWith('//', pos.i)) { const e = src.indexOf('\n', pos.i); pos.i = e < 0 ? src.length : e; continue; }
+      if (src.startsWith('/*', pos.i)) { const e = src.indexOf('*/', pos.i + 2); pos.i = e < 0 ? src.length : e + 2; continue; }
+      break;
+    }
+  };
+  skip();
+  const ch = src[pos.i];
+  if (ch === "'" || ch === '"' || ch === '`') {
+    const quote = ch; pos.i++; let out = '';
+    while (pos.i < src.length && src[pos.i] !== quote) {
+      if (src[pos.i] === '\\') { out += src[pos.i + 1] || ''; pos.i += 2; }
+      else { out += src[pos.i]; pos.i++; }
+    }
+    pos.i++; return out;
+  }
+  if (ch === '[') {
+    pos.i++; const arr: JsValue[] = [];
+    for (;;) {
+      skip();
+      if (src[pos.i] === ']') { pos.i++; break; }
+      if (pos.i >= src.length) break;
+      arr.push(parseJsValue(src, pos));
+      skip();
+      if (src[pos.i] === ',') { pos.i++; continue; }
+      if (src[pos.i] === ']') { pos.i++; break; }
+      if (pos.i >= src.length) break;
+    }
+    return arr;
+  }
+  if (ch === '{') {
+    pos.i++; const obj: { [k: string]: JsValue } = {};
+    for (;;) {
+      skip();
+      if (src[pos.i] === '}') { pos.i++; break; }
+      if (pos.i >= src.length) break;
+      let key: string;
+      if (src[pos.i] === "'" || src[pos.i] === '"') key = String(parseJsValue(src, pos));
+      else {
+        const m = src.slice(pos.i).match(/^[A-Za-z_$][\w$]*/);
+        if (!m) { pos.i++; continue; }
+        key = m[0]; pos.i += m[0].length;
+      }
+      skip();
+      if (src[pos.i] === ':') { pos.i++; obj[key] = parseJsValue(src, pos); }
+      else obj[key] = { __expr: key };
+      skip();
+      if (src[pos.i] === ',') { pos.i++; continue; }
+      if (src[pos.i] === '}') { pos.i++; break; }
+      if (pos.i >= src.length) break;
+    }
+    return obj;
+  }
+  // Expression (identifier, arrow fn, call, number…): capture to the
+  // next top-level , } or ] without consuming the delimiter.
+  const start = pos.i; let depth = 0;
+  while (pos.i < src.length) {
+    const c = src[pos.i];
+    if (c === "'" || c === '"' || c === '`') { parseJsValue(src, pos); continue; }
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') { if (depth === 0) break; depth--; }
+    else if (c === ',' && depth === 0) break;
+    pos.i++;
+  }
+  const raw = src.slice(start, pos.i).trim();
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  if (/^-?\d+(\.\d+)?$/.test(raw)) return Number(raw);
+  return { __expr: raw };
+}
+
+function angularRouteFiles(root: string): string[] {
+  return walkFiles(root, root)
+    .filter((f) => /(^|\/)(app\.routes|app-routing\.module|[\w-]+\.routes)\.ts$/.test(f))
+    .sort((a, b) => {
+      const rank = (f: string) => (/(^|\/)app\.(routes|routing)/.test(f) || f.includes('app-routing') ? 0 : 1);
+      return rank(a) - rank(b) || a.split('/').length - b.split('/').length || a.localeCompare(b);
+    });
+}
+
+function parseAngularRoutesFile(root: string, rel: string): { [k: string]: JsValue }[] | undefined {
+  const src = readText(path.join(root, rel));
+  if (src === undefined) return undefined;
+  const m = src.match(/(?:\b[Rr]outes\s*(?::\s*Routes\s*)?=|provideRouter\s*\(|RouterModule\.for(?:Root|Child)\s*\()\s*\[/);
+  if (!m || m.index === undefined) return undefined;
+  const pos = { i: m.index + m[0].length - 1 };
+  const value = parseJsValue(src, pos);
+  if (!Array.isArray(value)) return undefined;
+  return value.filter((v): v is { [k: string]: JsValue } => Boolean(v) && typeof v === 'object' && !Array.isArray(v));
+}
+
+function joinRoutePath(prefix: string, segment: string): string {
+  const parts = [...prefix.split('/'), ...segment.split('/')].filter(Boolean);
+  return '/' + parts.join('/');
+}
+
+function walkAngularRoutes(
+  root: string, rel: string, nodes: { [k: string]: JsValue }[], prefix: string,
+  routes: DiscoveredRoute[], notes: string[], visited: Set<string>
+): void {
+  for (const node of nodes) {
+    const segment = typeof node.path === 'string' ? node.path : '';
+    const full = joinRoutePath(prefix, segment);
+    const params = [...full.matchAll(/:([A-Za-z_]\w*)/g)].map((x) => x[1]);
+    const children = Array.isArray(node.children)
+      ? (node.children.filter((v) => v && typeof v === 'object' && !Array.isArray(v)) as { [k: string]: JsValue }[])
+      : [];
+    const loadChildren = node.loadChildren && typeof node.loadChildren === 'object' && '__expr' in node.loadChildren
+      ? String((node.loadChildren as { __expr: string }).__expr) : undefined;
+    const hasComponent = 'component' in node || 'loadComponent' in node;
+    let extra: string | undefined;
+    if (segment === '**' || full.includes('**')) extra = 'wildcard (**) catch-all route; there is no concrete page to check';
+    else if (typeof node.redirectTo === 'string') extra = `redirect route (redirectTo: '${node.redirectTo}'); the target route is checked instead`;
+    else if ('canActivate' in node || 'canActivateChild' in node || 'canMatch' in node)
+      extra = 'behind a route guard (canActivate/canMatch); check it with config routes + auth.storageState instead';
+    const s = safetyFor(full, params, extra);
+    if (!s.safe || hasComponent || (children.length === 0 && !loadChildren)) {
+      routes.push({ path: full, method: 'GET', source: rel, parameters: params, safe: s.safe, reason: s.reason });
+    }
+    if (children.length && s.safe) walkAngularRoutes(root, rel, children, full === '/' ? '' : full, routes, notes, visited);
+    if (loadChildren && s.safe) {
+      const imp = loadChildren.match(/import\s*\(\s*(['"])((?:(?!\1).)*)\1\s*\)/);
+      let resolved: string | undefined;
+      if (imp && imp[2].startsWith('.')) {
+        const base = path.posix.normalize(path.posix.join(path.posix.dirname(rel), imp[2]));
+        resolved = [base + '.ts', base + '/index.ts'].find((c) => fs.existsSync(path.join(root, c)));
+      }
+      const key = `${resolved}|${full}`;
+      if (resolved && !visited.has(key)) {
+        visited.add(key);
+        const lazy = parseAngularRoutesFile(root, resolved);
+        if (lazy) walkAngularRoutes(root, resolved, lazy, full === '/' ? '' : full, routes, notes, visited);
+        else notes.push(`${rel}: loadChildren target ${resolved} has no parseable Routes array; its routes were not discovered.`);
+      } else if (!resolved) {
+        routes.push({ path: full, method: 'GET', source: rel, parameters: params, safe: false, reason: 'lazy loadChildren module could not be resolved inside the project; add concrete paths to config "routes" to check it' });
+      }
+    }
+  }
+}
+
+export const angularAdapter: FrameworkAdapter = {
+  name: 'angular',
+  detect(root) {
+    const { pkg, deps } = pkgDeps(root); const signals: string[] = []; let version: string | undefined;
+    if (typeof deps['@angular/core'] === 'string') { version = deps['@angular/core'] as string; signals.push(`package.json depends on @angular/core ${version}`); }
+    if (fs.existsSync(path.join(root, 'angular.json'))) signals.push('angular.json present');
+    const files = angularRouteFiles(root);
+    if (files.length) signals.push(`${files[0]} present`);
+    if (!version && !(signals.includes('angular.json present') && files.length)) return undefined;
+    return { framework: 'angular', root, confidence: version && signals.length > 1 ? 'high' : 'medium', signals, packageName: typeof pkg?.name === 'string' ? pkg.name : undefined, frameworkVersion: version };
+  },
+  startPlan(root, options = {}) {
+    return jsStartPlan('angular', root, options, 4200, ['npx', 'ng', 'serve', '--port', '4200'], ['Angular dev server (`ng serve`) default port 4200; a production build (`ng build`) behind your static host/SSR server is the release shape — point the URL there for release gating.']);
+  },
+  discoverRoutes(root) {
+    const files = angularRouteFiles(root);
+    if (!files.length) return { routes: [], notes: ['No app.routes.ts / app-routing.module.ts / *.routes.ts found; no routes discovered.'] };
+    const rel = files[0];
+    const nodes = parseAngularRoutesFile(root, rel);
+    if (!nodes) return { routes: [], notes: [`${rel} has no parseable Routes array literal (routes built in code are not applied); add concrete paths to config "routes".`] };
+    const routes: DiscoveredRoute[] = []; const notes: string[] = [];
+    walkAngularRoutes(root, rel, nodes, '', routes, notes, new Set());
+    notes.push('Angular route discovery parses the Routes array source only (children nested, loadChildren followed when it resolves; no TypeScript executed): functional guards not named canActivate/canMatch, resolvers and APP_BASE_HREF/locale prefixes are not applied — verify with `shotverdict routes --framework angular`.');
+    return dedupeRoutes(routes.sort((a, b) => a.path.localeCompare(b.path)), notes, 'No routes found in the Angular Routes array.');
+  },
+  doctor(root) { return jsDoctor(this, root, 'Angular', '@angular/core', '@angular/core', 'Routes array source'); },
+};
+
+// --- Ember: parse app/router.{ts,js} this.route() nesting.
+
+function balancedEnd(src: string, openIdx: number): number {
+  let depth = 0;
+  for (let i = openIdx; i < src.length; i++) {
+    const c = src[i];
+    if (c === "'" || c === '"' || c === '`') {
+      const q = c; i++;
+      while (i < src.length && src[i] !== q) { if (src[i] === '\\') i++; i++; }
+      continue;
+    }
+    if (c === '(' || c === '{' || c === '[') depth++;
+    else if (c === ')' || c === '}' || c === ']') { depth--; if (depth === 0) return i; }
+  }
+  return src.length - 1;
+}
+
+function walkEmberRoutes(src: string, start: number, end: number, prefix: string, rel: string, routes: DiscoveredRoute[], notes: string[]): void {
+  const re = /this\.(route|mount)\s*\(/g;
+  re.lastIndex = start;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src)) !== null && m.index < end) {
+    const openIdx = m.index + m[0].length - 1;
+    const closeIdx = balancedEnd(src, openIdx);
+    const call = src.slice(openIdx + 1, closeIdx);
+    const nameM = call.match(/^\s*(['"])((?:(?!\1).)*)\1/);
+    if (!nameM) { re.lastIndex = closeIdx + 1; continue; }
+    const name = nameM[2];
+    const fnIdx = call.search(/\bfunction\b|=>/);
+    const head = fnIdx >= 0 ? call.slice(0, fnIdx) : call;
+    const pathM = head.match(/\bpath\s*:\s*(['"])((?:(?!\1).)*)\1/);
+    const segment = pathM ? pathM[2] : name.split('.').join('/');
+    const full = joinRoutePath(prefix, segment);
+    if (m[1] === 'mount') {
+      routes.push({ path: full, name, method: 'GET', source: rel, parameters: [], safe: false, reason: 'Ember engine mount (this.mount); engine routes are not expanded — add concrete paths to config "routes"' });
+    } else {
+      const params = [...full.matchAll(/[:*]([A-Za-z_]\w*)/g)].map((x) => x[1]);
+      const extra = full.includes('*') ? 'wildcard (*segment) catch-all route; there is no concrete page to check' : undefined;
+      const s = safetyFor(full, extra ? [] : params, extra);
+      routes.push({ path: full, name, method: 'GET', source: rel, parameters: params, safe: s.safe, reason: s.reason });
+      if (fnIdx >= 0 && s.safe) {
+        const braceIdx = call.indexOf('{', fnIdx);
+        if (braceIdx >= 0) {
+          const bodyStart = openIdx + 1 + braceIdx;
+          const bodyEnd = balancedEnd(src, bodyStart);
+          walkEmberRoutes(src, bodyStart, bodyEnd, full === '/' ? '' : full, rel, routes, notes);
+        }
+      }
+    }
+    re.lastIndex = closeIdx + 1;
+  }
+}
+
+export const emberAdapter: FrameworkAdapter = {
+  name: 'ember',
+  detect(root) {
+    const { pkg, deps } = pkgDeps(root); const signals: string[] = []; let version: string | undefined;
+    if (typeof deps['ember-source'] === 'string') { version = deps['ember-source'] as string; signals.push(`package.json depends on ember-source ${version}`); }
+    if (fs.existsSync(path.join(root, 'ember-cli-build.js'))) signals.push('ember-cli-build.js present');
+    const router = configFile(root, ['app/router.ts', 'app/router.js']);
+    if (router) signals.push(`${router} present`);
+    if (!version && !(signals.includes('ember-cli-build.js present') && router)) return undefined;
+    return { framework: 'ember', root, confidence: version && signals.length > 1 ? 'high' : 'medium', signals, packageName: typeof pkg?.name === 'string' ? pkg.name : undefined, frameworkVersion: version };
+  },
+  startPlan(root, options = {}) {
+    return jsStartPlan('ember', root, options, 4200, ['npx', 'ember', 'serve'], ['Ember dev server (`ember serve`) default port 4200; a production build (`ember build --environment=production`) behind your host is the release shape — point the URL there for release gating.']);
+  },
+  discoverRoutes(root) {
+    const rel = configFile(root, ['app/router.ts', 'app/router.js']);
+    if (!rel) return { routes: [], notes: ['app/router.ts|js not found; no routes discovered.'] };
+    const src = readText(path.join(root, rel)) || '';
+    const routes: DiscoveredRoute[] = [
+      { path: '/', name: 'index', method: 'GET', source: rel, parameters: [], safe: true },
+    ];
+    const notes: string[] = [];
+    walkEmberRoutes(src, 0, src.length, '', rel, routes, notes);
+    notes.push('Ember route discovery parses app/router source only (this.route nesting; no JavaScript executed): route model hooks, beforeModel auth redirects and rootURL config are not applied — verify with `shotverdict routes --framework ember`.');
+    return dedupeRoutes(routes.sort((a, b) => a.path.localeCompare(b.path)), notes, 'No this.route() calls found in app/router.');
+  },
+  doctor(root) { return jsDoctor(this, root, 'Ember', 'ember-source', 'ember-source', 'app/router this.route'); },
+};
+
+// --- Phoenix: parse lib/*_web/router.ex scope/pipe_through/get/live/
+// resources source only. No Elixir executed, `mix phx.routes` never run.
+
+function phoenixRouterFile(root: string): string | undefined {
+  const files = walkFiles(root, root).filter((f) => /(^|\/)router\.ex$/.test(f) && /(^|\/)lib\//.test(f));
+  return files.sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b))[0];
+}
+
+function parsePhoenixRoutes(src: string): RouteDiscovery {
+  const routes: DiscoveredRoute[] = []; const notes: string[] = [];
+  const authPipelines = new Set<string>();
+  // First pass: pipeline blocks whose plugs require authentication.
+  {
+    const lines = src.split('\n'); let current: string | undefined; let depth = 0;
+    for (const raw of lines) {
+      const line = raw.replace(/#.*$/, '');
+      const pm = line.match(/^\s*pipeline\s+:(\w+)\s+do\b/);
+      if (pm && !current) { current = pm[1]; depth = 1; continue; }
+      if (current) {
+        if (/\bdo\b/.test(line) && !/^\s*end\b/.test(line)) depth++;
+        if (/plug\s+.*(require_authenticated|ensure_authenticated|authenticate)/.test(line)) authPipelines.add(current);
+        if (/^\s*end\b/.test(line)) { depth--; if (depth <= 0) current = undefined; }
+      }
+    }
+  }
+  interface Frame { prefix: string; pipes: string[]; auth: boolean }
+  const stack: Frame[] = [];
+  const prefix = () => stack.map((f) => f.prefix).filter(Boolean).join('/');
+  const inAuth = () => stack.some((f) => f.auth || f.pipes.some((p) => authPipelines.has(p) || /authenticated|authenticate/.test(p)));
+  const push = (rawPath: string, name: string | undefined, extra?: string) => {
+    const full = joinRoutePath(prefix(), rawPath);
+    const params = [...full.matchAll(/[:*]([a-zA-Z_]\w*)/g)].map((x) => x[1]);
+    const e = extra || (inAuth() ? 'behind an authenticated pipeline/live_session in router.ex; check it with config routes + auth.storageState instead' : undefined);
+    const s = safetyFor(full, params, e);
+    routes.push({ path: full, name, method: 'GET', source: 'router.ex', parameters: params, safe: s.safe, reason: s.reason });
+  };
+  for (const rawLine of src.split('\n')) {
+    const line = rawLine.replace(/#.*$/, '').trim();
+    if (!line) continue;
+    let m: RegExpMatchArray | null;
+    if ((m = line.match(/^scope\s+(?:(['"])((?:(?!\1).)*)\1\s*,?\s*)?(?:[\w.]+\s*,?\s*)?(?:alias:\s*[\w.]+\s*,?\s*)?do\b/))) {
+      stack.push({ prefix: (m[2] || '').replace(/^\/+|\/+$/g, ''), pipes: [], auth: false });
+      continue;
+    }
+    if (/^live_session\s+/.test(line) && /\bdo\b/.test(line)) {
+      stack.push({ prefix: '', pipes: [], auth: /(EnsureAuthenticated|require_authenticated|ensure_authenticated)/.test(line) });
+      continue;
+    }
+    if (/^(pipeline|defmodule|def|if|case|cond|with|for)\b.*\bdo\b/.test(line) || /\bdo\s*$/.test(line) && /^(pipeline|defmodule)\b/.test(line)) {
+      stack.push({ prefix: '', pipes: [], auth: false });
+      continue;
+    }
+    if (line === 'end') { stack.pop(); continue; }
+    if ((m = line.match(/^pipe_through\s+(.+)$/))) {
+      const pipes = [...m[1].matchAll(/:(\w+)/g)].map((x) => x[1]);
+      if (stack.length) stack[stack.length - 1].pipes.push(...pipes);
+      continue;
+    }
+    if ((m = line.match(/^live_dashboard\s+(['"])((?:(?!\1).)*)\1/))) {
+      push(m[2], 'live_dashboard', 'Phoenix LiveDashboard; behind admin auth in most apps, not auto-checked');
+      continue;
+    }
+    if ((m = line.match(/^(get|live)\s+(['"])((?:(?!\2).)*)\2\s*,\s*([\w.]+)(?:\s*,\s*:(\w+))?(.*)$/))) {
+      const nameM = (m[6] || '').match(/\bas:\s*:(\w+)/);
+      push(m[3], nameM ? nameM[1] : m[5]);
+      continue;
+    }
+    if ((m = line.match(/^resources\s+(['"])((?:(?!\1).)*)\1\s*,\s*([\w.]+)(.*)$/))) {
+      const res = m[2].replace(/^\/+/, ''); const rest = m[4] || '';
+      const only = rest.match(/only:\s*\[([^\]]*)\]/); const except = rest.match(/except:\s*\[([^\]]*)\]/);
+      const allowed = (a: string) => only ? new RegExp(`:${a}\\b`).test(only[1]) : except ? !new RegExp(`:${a}\\b`).test(except[1]) : true;
+      if (allowed('index')) push(res, 'index');
+      if (allowed('new')) push(`${res}/new`, 'new');
+      if (allowed('show')) push(`${res}/:id`, 'show');
+      if (allowed('edit')) push(`${res}/:id/edit`, 'edit');
+      continue;
+    }
+    if ((m = line.match(/^forward\s+(['"])((?:(?!\1).)*)\1/))) {
+      push(m[2], undefined, 'forwarded plug/app; its routes are not expanded — add concrete paths to config "routes"');
+      continue;
+    }
+    // post/put/patch/delete: non-GET, never checked or listed.
+  }
+  notes.push('Phoenix route discovery parses router.ex source only (scope prefixes + pipe_through/live_session auth applied; no Elixir executed, `mix phx.routes` never run): plugs in pipelines that redirect anonymous users without an auth-named plug are not detected — verify with `shotverdict routes --framework phoenix`.');
+  return dedupeRoutes(routes, notes, 'No get/live/resources routes found in router.ex.');
+}
+
+export const phoenixAdapter: FrameworkAdapter = {
+  name: 'phoenix',
+  detect(root) {
+    const signals: string[] = []; let version: string | undefined;
+    const mix = readText(path.join(root, 'mix.exs'));
+    if (mix && /\{:phoenix\s*,/.test(mix)) {
+      signals.push('mix.exs depends on :phoenix');
+      const vm = mix.match(/\{:phoenix\s*,\s*"[^"]*?([\d]+\.[\d]+(?:\.[\d]+)?)/);
+      if (vm) version = vm[1];
+    }
+    const router = phoenixRouterFile(root);
+    if (router) signals.push(`${router} present`);
+    if (fs.existsSync(path.join(root, 'config', 'dev.exs'))) signals.push('config/dev.exs present');
+    if (!signals.some((s) => /mix\.exs/.test(s))) return undefined;
+    return { framework: 'phoenix', root, confidence: signals.length >= 2 ? 'high' : 'medium', signals, frameworkVersion: version };
+  },
+  startPlan(root, options = {}) {
+    const port = options.port || 4000;
+    const url = options.url || `http://127.0.0.1:${port}`;
+    const command = ['mix', 'phx.server'];
+    return { framework: 'phoenix', command, displayCommand: redactText(command.join(' ')), cwd: root, url, waitUrl: url, requiresConfirmation: true, notes: ['Start plan only — ShotVerdict runs it solely with the explicit --start confirm flag.', 'Needs Elixir + `mix deps.get` done by you; ShotVerdict does not fetch deps. Dev port comes from config/dev.exs (default 4000) — if yours differs, pass the URL or config "start.command" with PORT set.'] };
+  },
+  discoverRoutes(root) {
+    const rel = phoenixRouterFile(root);
+    if (!rel) return { routes: [], notes: ['No lib/**/router.ex found; no routes discovered.'] };
+    const result = parsePhoenixRoutes(fs.readFileSync(path.join(root, rel), 'utf8'));
+    for (const r of result.routes) r.source = rel;
+    return result;
+  },
+  doctor(root) {
+    const checks: DoctorCheck[] = []; const d = this.detect(root);
+    checks.push({ label: 'Phoenix detection', ok: Boolean(d), detail: d ? `${d.confidence} confidence — ${d.signals.join('; ')}` : 'no :phoenix dependency in mix.exs' });
+    const elixir = commandAvailable('elixir', ['--version']);
+    checks.push({ label: 'Elixir', ok: Boolean(elixir), detail: elixir || 'elixir not found on PATH (needed for mix phx.server)' });
+    checks.push({ label: 'mix.exs', ok: fs.existsSync(path.join(root, 'mix.exs')), detail: fs.existsSync(path.join(root, 'mix.exs')) ? 'mix.exs present' : 'mix.exs missing — run from the Phoenix app root' });
+    const disc = this.discoverRoutes(root); const safe = disc.routes.filter((r) => r.safe).length;
+    checks.push({ label: 'Route discovery (router.ex)', ok: safe > 0, detail: `${safe} safe GET route(s), ${disc.routes.length - safe} skipped (params/auth/forward)` });
+    const plan = this.startPlan(root);
+    checks.push({ label: 'Start plan (not run)', ok: true, detail: `${plan.displayCommand}  →  ${plan.url} (runs only with --start)` });
+    return checks;
+  },
+};
+
+// ------------------------------------------------------------------
 // Generic
 // ------------------------------------------------------------------
 
@@ -1160,23 +1556,27 @@ export const FRAMEWORK_ADAPTERS: Record<FrameworkName, FrameworkAdapter> = {
   remix: remixAdapter,
   solidstart: solidstartAdapter,
   qwik: qwikAdapter,
+  angular: angularAdapter,
+  ember: emberAdapter,
+  phoenix: phoenixAdapter,
 };
 
 export function parseFrameworkName(value: unknown, source: string): FrameworkName {
-  if (value === 'generic' || value === 'laravel' || value === 'nextjs' || value === 'django' || value === 'rails' || value === 'sveltekit' || value === 'nuxt' || value === 'astro' || value === 'remix' || value === 'solidstart' || value === 'qwik') return value;
+  if (value === 'generic' || value === 'laravel' || value === 'nextjs' || value === 'django' || value === 'rails' || value === 'sveltekit' || value === 'nuxt' || value === 'astro' || value === 'remix' || value === 'solidstart' || value === 'qwik' || value === 'angular' || value === 'ember' || value === 'phoenix') return value;
   if (value === 'next') return 'nextjs';
   if (value === 'svelte' || value === 'svelte-kit') return 'sveltekit';
   if (value === 'react-router' || value === 'reactrouter') return 'remix';
   if (value === 'solid' || value === 'solid-start') return 'solidstart';
   if (value === 'qwik-city' || value === 'qwikcity') return 'qwik';
+  if (value === 'phoenix-liveview' || value === 'liveview') return 'phoenix';
   throw new Error(
-    `Invalid ${source} "${String(value)}": expected "generic", "laravel", "nextjs", "django", "rails", "sveltekit", "nuxt", "astro", "remix", "solidstart" or "qwik".`
+    `Invalid ${source} "${String(value)}": expected "generic", "laravel", "nextjs", "django", "rails", "sveltekit", "nuxt", "astro", "remix", "solidstart", "qwik", "angular", "ember" or "phoenix".`
   );
 }
 
-/** Auto-detect: Laravel, Next.js, SvelteKit, Nuxt, Astro, Remix, SolidStart, Qwik, Django, Rails, then generic. */
+/** Auto-detect: Laravel, Next.js, SvelteKit, Nuxt, Astro, Remix, SolidStart, Qwik, Angular, Ember, Phoenix, Django, Rails, then generic. */
 export function detectFramework(root: string): FrameworkDetection | undefined {
-  return laravelAdapter.detect(root) || nextjsAdapter.detect(root) || sveltekitAdapter.detect(root) || nuxtAdapter.detect(root) || astroAdapter.detect(root) || remixAdapter.detect(root) || solidstartAdapter.detect(root) || qwikAdapter.detect(root) || djangoAdapter.detect(root) || railsAdapter.detect(root) || genericAdapter.detect(root);
+  return laravelAdapter.detect(root) || nextjsAdapter.detect(root) || sveltekitAdapter.detect(root) || nuxtAdapter.detect(root) || astroAdapter.detect(root) || remixAdapter.detect(root) || solidstartAdapter.detect(root) || qwikAdapter.detect(root) || angularAdapter.detect(root) || emberAdapter.detect(root) || phoenixAdapter.detect(root) || djangoAdapter.detect(root) || railsAdapter.detect(root) || genericAdapter.detect(root);
 }
 
 // ------------------------------------------------------------------

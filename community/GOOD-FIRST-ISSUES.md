@@ -7,11 +7,12 @@ land with a test or a docs/example change the suite can verify.
 
 1. **Myanmar docs review** (already issue #12) — native-speaker pass
    over the MM half of `docs/index.html`.
-2. **Example: Angular** — `examples/angular/` README + config,
-   following `examples/laravel/` shape.
-   (Remix/SolidStart/Qwik examples landed in v2.4.0.)
-3. **Example: Ember** — same shape; note dev start command.
-4. **Example: Phoenix LiveView** — same shape; note dev port.
+2. **Fixture: clean Vue/Nuxt-content page** — like the Thai/Khmer
+   fixture, proving no false positives on a typical Nuxt page.
+   (Angular/Ember/Phoenix examples landed in v2.6.0.)
+3. **Fixture: clean Svelte page** — same, SvelteKit-shaped markup.
+4. **Recipe: Phoenix LiveView form states** — scenario example
+   (fill + assertVisible) for a LiveView form, screenshot-free.
 5. **Fixture: clean Khmer-only page** — like the Thai/Khmer fixture,
    proving no false tofu/clipping on correct Khmer text.
 6. **Fixture: clean Lao page** — same, for Lao stacked marks.

@@ -18,6 +18,9 @@ release.
 | [`remix/`](remix/README.md) | Remix/React Router adapter: `app/routes` flat-file discovery |
 | [`solidstart/`](solidstart/README.md) | SolidStart adapter: `src/routes` discovery |
 | [`qwik/`](qwik/README.md) | Qwik City adapter: `src/routes` index-file discovery |
+| [`angular/`](angular/README.md) | Angular adapter: Routes-array source discovery |
+| [`ember/`](ember/README.md) | Ember adapter: `app/router` this.route discovery |
+| [`phoenix/`](phoenix/README.md) | Phoenix adapter: `router.ex` source-only discovery |
 | [`github-action/`](github-action/README.md) | Action recipes: basic gate, changed-only PRs, SARIF to code scanning |
 | [`mcp/`](mcp/README.md) | MCP server config for coding agents (`.mcp.json` shape) |
 | [`plugin/`](plugin/README.md) | Custom-check plugin in a JavaScript config |

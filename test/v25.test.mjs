@@ -169,10 +169,10 @@ test('MCP: fontScale array + fontScaleSweep in schema, compare in result', async
 
 test('v2.5.0 surfaces: version, 28 checks EN/MM, docs/README/skill/schema/PH', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '2.5.0');
+  assert.equal(pkg.version, '2.6.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '2.5.0');
-  assert.equal(lock.packages[''].version, '2.5.0');
+  assert.equal(lock.version, '2.6.0');
+  assert.equal(lock.packages[''].version, '2.6.0');
   const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
   const docs = read('docs/index.html');
   const readme = read('README.md');

@@ -49,5 +49,5 @@ export { CONFIG_FILE_CANDIDATES } from './config';
 export { redactUrl, redactText, redactDeep, isSensitiveKey, REDACTED } from './redact';
 export { buildEvidence, validateEvidence, EVIDENCE_SCHEMA_VERSION, EVIDENCE_SCHEMA_FILE, EVIDENCE_SCHEMA_URL } from './evidence';
 export type { EvidenceMeta } from './evidence';
-export { FRAMEWORK_ADAPTERS, genericAdapter, laravelAdapter, nextjsAdapter, djangoAdapter, railsAdapter, sveltekitAdapter, nuxtAdapter, astroAdapter, remixAdapter, solidstartAdapter, qwikAdapter, detectFramework, parseFrameworkName, waitForUrl, urlAnswers, startApp } from './framework';
+export { FRAMEWORK_ADAPTERS, genericAdapter, laravelAdapter, nextjsAdapter, djangoAdapter, railsAdapter, sveltekitAdapter, nuxtAdapter, astroAdapter, remixAdapter, solidstartAdapter, qwikAdapter, angularAdapter, emberAdapter, phoenixAdapter, detectFramework, parseFrameworkName, waitForUrl, urlAnswers, startApp } from './framework';
 export type { FrameworkAdapter, FrameworkDetection, StartPlan, DiscoveredRoute, RouteDiscovery, DoctorCheck, StartedApp } from './framework';

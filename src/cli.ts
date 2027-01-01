@@ -211,7 +211,12 @@ Options:
                       solidstart (src/routes, dev plan port
                       3000; alias "solid"), qwik (src/routes
                       index files, dev plan port 5173; alias
-                      "qwik-city"), or generic (package.json
+                      "qwik-city"), angular (Routes array in
+                      app.routes.ts, dev plan port 4200),
+                      ember (app/router this.route, dev plan
+                      port 4200), phoenix (lib router.ex
+                      get/live/resources, mix phx.server plan
+                      port 4000; alias "liveview"), or generic (package.json
                       dev/start script plan, config routes).
                       Config: "framework": "nextjs". With no URL
                       and no config routes, discovered safe routes
@@ -841,7 +846,7 @@ async function main(argv: string[]): Promise<number> {
         console.log(`    ${check.ok ? 'OK' : '!!'} ${check.label}: ${redactText(check.detail)}`);
       }
     } else {
-      console.log('  Framework: none detected (no Laravel/Next.js/SvelteKit/Nuxt/Astro/Remix/SolidStart/Qwik/Django/Rails signals, no package.json dev/start script). Use --framework generic|laravel|nextjs|django|rails|sveltekit|nuxt|astro|remix|solidstart|qwik to force.');
+      console.log('  Framework: none detected (no Laravel/Next.js/SvelteKit/Nuxt/Astro/Remix/SolidStart/Qwik/Angular/Ember/Phoenix/Django/Rails signals, no package.json dev/start script). Use --framework generic|laravel|nextjs|django|rails|sveltekit|nuxt|astro|remix|solidstart|qwik|angular|ember|phoenix to force.');
     }
     return engines.chromium && engines.chromium.ok ? 0 : 2;
   }
@@ -917,8 +922,8 @@ async function main(argv: string[]): Promise<number> {
     const frameworkName = routesFramework || detection?.framework;
     if (!frameworkName) {
       console.error(
-        'No framework detected in this directory (no Laravel/Next.js/SvelteKit/Nuxt/Astro/Remix/SolidStart/Qwik/Django/Rails signals, no package.json dev/start script). ' +
-          'Pass --framework laravel|nextjs|django|rails|sveltekit|nuxt|astro|remix|solidstart|qwik|generic (and --dir <path> for another project).'
+        'No framework detected in this directory (no Laravel/Next.js/SvelteKit/Nuxt/Astro/Remix/SolidStart/Qwik/Angular/Ember/Phoenix/Django/Rails signals, no package.json dev/start script). ' +
+          'Pass --framework laravel|nextjs|django|rails|sveltekit|nuxt|astro|remix|solidstart|qwik|angular|ember|phoenix|generic (and --dir <path> for another project).'
       );
       return 2;
     }
@@ -1170,7 +1175,7 @@ async function main(argv: string[]): Promise<number> {
     if (args.start) {
       if (!startPlan && !options.start) {
         throw new Error(
-          '--start needs a start plan: pass --framework laravel|nextjs|django|rails|sveltekit|nuxt|astro|remix|solidstart|qwik|generic, --start-command "<cmd>", ' +
+          '--start needs a start plan: pass --framework laravel|nextjs|django|rails|sveltekit|nuxt|astro|remix|solidstart|qwik|angular|ember|phoenix|generic, --start-command "<cmd>", ' +
             'or set config "start": { "command": "..." }.'
         );
       }
