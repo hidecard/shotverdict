@@ -1,0 +1,95 @@
+name: Extract v2.2.0 archive
+
+on:
+  push:
+    branches: [main]
+    paths: [shotverdict-v220.tgz]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Overlay archive onto main, preserving CI, publish and contributor files
+        run: |
+          set -euo pipefail
+          test -f shotverdict-v220.tgz
+          mkdir -p /tmp/extract /tmp/preserve
+          cp .github/workflows/ci.yml /tmp/preserve/ci.yml
+          cp .github/workflows/publish.yml /tmp/preserve/publish.yml
+          if [ -d community ]; then cp -a community /tmp/preserve/community; fi
+          tar -tzf shotverdict-v220.tgz > /tmp/archive-list.txt
+          echo "Archive entries: $(wc -l < /tmp/archive-list.txt)"
+          grep -iE 'dogfood|product[-_ ]?hunt|community' /tmp/archive-list.txt || true
+          tar -xzf shotverdict-v220.tgz -C /tmp/extract
+          if [ -f /tmp/extract/package.json ]; then
+            SRC=/tmp/extract
+          else
+            PKG=$(find /tmp/extract -maxdepth 2 -name package.json | head -n 1)
+            test -n "$PKG"
+            SRC=$(dirname "$PKG")
+          fi
+          echo "Archive root: $SRC"
+          VERSION=$(node -p "require('$SRC/package.json').version")
+          echo "Archive version: $VERSION"
+          test "$VERSION" = "2.2.0"
+          rm -rf "$SRC/.git" "$SRC/node_modules"
+          rm -f "$SRC/.github/workflows/ci.yml" "$SRC/.github/workflows/publish.yml" "$SRC/.github/workflows/extract-v220.yml" "$SRC/shotverdict-v220.tgz"
+          cp -a "$SRC"/. ./
+          cp /tmp/preserve/ci.yml .github/workflows/ci.yml
+          cp /tmp/preserve/publish.yml .github/workflows/publish.yml
+          if [ -d /tmp/preserve/community ]; then mkdir -p community && cp -a /tmp/preserve/community/. community/; fi
+          if [ ! -f .github/workflows/dogfood.yml ]; then
+            printf '%s\n' \
+              'name: Dogfood' \
+              '' \
+              'on:' \
+              '  workflow_dispatch:' \
+              '  schedule:' \
+              "    - cron: '17 3 * * 1'" \
+              '' \
+              'permissions:' \
+              '  contents: read' \
+              '' \
+              'jobs:' \
+              '  dogfood:' \
+              '    name: ShotVerdict on its own site' \
+              '    runs-on: ubuntu-latest' \
+              '    steps:' \
+              '      - uses: actions/checkout@v4' \
+              '      - name: Run ShotVerdict against the project site' \
+              '        id: shotverdict' \
+              '        uses: ./' \
+              '        with:' \
+              '          url: https://hidecard.github.io/shotverdict/' \
+              '          out-dir: shotverdict-out' \
+              '          upload-artifact: true' \
+              '          artifact-name: shotverdict-dogfood' \
+              '          fail-on: never' \
+              '      - name: Report verdict' \
+              '        if: always()' \
+              '        run: echo "Verdict ${{ steps.shotverdict.outputs.verdict }} (errors ${{ steps.shotverdict.outputs.errors }}, warnings ${{ steps.shotverdict.outputs.warnings }})" >> "$GITHUB_STEP_SUMMARY"' \
+              > .github/workflows/dogfood.yml
+          fi
+          rm -f shotverdict-v220.tgz .github/workflows/extract-v220.yml
+          ls -la .github/workflows/
+          npm ci
+          npm test
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo 'No changes to commit'; exit 0; fi
+          git commit -m 'Release v2.2.0: overlay archive onto main, add dogfood workflow, preserve CI/publish and contributor files'
+          git push origin HEAD:main
