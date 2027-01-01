@@ -19,7 +19,7 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v3.0.0</span>
+    <span class="ver">v3.1.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -136,7 +136,7 @@ shotverdict flutter ./shotverdict-goldens --write-baseline shotverdict-baseline.
     <p>A golden <strong>without</strong> a semantics file still gets the blank-image check and is counted and reported as semantics-less — never silently treated as fully checked. A semantics file with no PNG, a malformed semantics file, or an undecodable PNG makes that render <strong>INCOMPLETE</strong> (exit 2), the same false-clean rule as web mode. An empty or missing directory is a usage error, not a clean pass. Annotated evidence is a copy of the golden with the finding boxed; <code>--baseline</code>, <code>--sarif</code>, <code>--fail-on</code>, <code>--out</code>, <code>--no-screenshots</code> and config <code>severityOverrides</code> all work as in web mode.</p>
 
     <h3>Text-overflow is an estimate — here is the formula</h3>
-    <p>Estimated width is the sum of per-glyph advances × font size (node <code>fontSize</code>, else 14). Advances as a fraction of font size: combining marks 0 (they stack on their base — Myanmar kinzi and vowel signs cost no width), spaces and narrow glyphs 0.3, wide Latin (<code>M W @ %</code>) 0.8, CJK/fullwidth 1.0, Myanmar/Thai/Lao/Khmer/Arabic/Devanagari/Bengali/Tamil/Sinhala/Ethiopic base glyphs 0.65, everything else 0.5. Available width is the rect width (minus 16px padding for tappables) times the assumed lines: tappables 1 line unless <code>maxLines</code> says more; plain text wraps into the lines its height allows. Visible <code>text</code> is preferred; the <code>label</code> counts as text only for non-tappable nodes and wide tappables — a square icon button's label is an accessibility name, not visible text, and is never estimated. Flagged above 1.15× (warn) and at 2× or more (error). It is not a text layout: verify against the golden, and export <code>text</code>/<code>fontSize</code>/<code>maxLines</code> to sharpen it.</p>
+    <p>Estimated width is the sum of per-glyph advances × font size (node <code>fontSize</code>, else 14). Advances as a fraction of font size: combining marks 0 (they stack on their base — Myanmar kinzi and vowel signs cost no width), spaces and narrow glyphs 0.3, wide Latin (<code>M W @ %</code>) 0.8, CJK/fullwidth 1.0, Myanmar/Thai/Lao/Khmer/Arabic/Devanagari/Bengali/Tamil/Telugu/Malayalam/Sinhala/Ethiopic base glyphs 0.65, everything else 0.5. Available width is the rect width (minus 16px padding for tappables) times the assumed lines: tappables 1 line unless <code>maxLines</code> says more; plain text wraps into the lines its height allows. Visible <code>text</code> is preferred; the <code>label</code> counts as text only for non-tappable nodes and wide tappables — a square icon button's label is an accessibility name, not visible text, and is never estimated. Flagged above 1.15× (warn) and at 2× or more (error). It is not a text layout: verify against the golden, and export <code>text</code>/<code>fontSize</code>/<code>maxLines</code> to sharpen it.</p>
 
     <h3>Exporting from <code>flutter test</code></h3>
     <p>Drop this helper into your test folder, wrap the app in a <code>RepaintBoundary</code>, and export each screen. Existing <code>matchesGoldenFile</code> goldens also work if a matching <code>.semantics.json</code> sits beside each PNG. Honest limit: this snippet has not been run against a real Flutter SDK by this project — the PNG/JSON format it writes is what the tests cover. On newer Flutter versions <code>data.hasFlag(...)</code> is deprecated in favour of <code>data.flags.…</code>; adapt those lines if your analyzer says so. File writes need a non-web test target.</p>
@@ -241,7 +241,7 @@ npx shotverdict flutter ./shotverdict-goldens</code></pre>
 </div>
 <footer>
 <div class="footer-inner">
-    <p><strong>ShotVerdict v3.0.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v3.1.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

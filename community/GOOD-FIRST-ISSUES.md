@@ -7,21 +7,22 @@ land with a test or a docs/example change the suite can verify.
 
 1. **Myanmar docs review** (already issue #12) — native-speaker pass
    over the Myanmar pages under `docs/mm/`.
-2. **Fixture: clean Malayalam page** — like the Tamil/Sinhala
+2. **Fixture: clean Kannada page** — like the Malayalam/Telugu
    fixtures, embedded subset font, proving no false
-   tofu/clipping findings on correct Malayalam text (needs
-   Malayalam added to the probe script ranges first, like Tamil
-   and Sinhala were in v3.0.0).
-   (Multi-page docs, Tamil/Sinhala fixtures and the
-   SvelteKit/Nuxt form recipes landed in v3.0.0;
-   monorepo changed-only docs, Ethiopic/Bengali fixtures and the
+   tofu/clipping findings on correct Kannada text (needs
+   Kannada added to the probe script ranges first, like Telugu
+   and Malayalam were in v3.1.0).
+   (Malayalam/Telugu fixtures and the Astro/Remix form recipes
+   landed in v3.1.0; multi-page docs, Tamil/Sinhala fixtures and
+   the SvelteKit/Nuxt form recipes landed in v3.0.0; monorepo
+   changed-only docs, Ethiopic/Bengali fixtures and the
    Laravel/Next.js form recipes landed in v2.9.0.)
-3. **Recipe: Astro form states** — scenario example (fill +
-   assertVisible) for an Astro Actions / endpoint form with an
-   error summary, matching the SvelteKit/Nuxt recipes.
-4. **Recipe: Remix form states** — same for a Remix/React Router
-   action form (`useActionData` error summary).
-5. **Fixture: clean Telugu page** — embedded subset font,
+3. **Recipe: SolidStart form states** — scenario example (fill +
+   assertVisible) for a SolidStart action form with an error
+   summary, matching the Astro/Remix recipes.
+4. **Recipe: Qwik City form states** — same for a Qwik City
+   `routeAction$` form (error summary).
+5. **Fixture: clean Gujarati page** — embedded subset font,
    conjuncts and stacked marks, zero findings.
 6. **Flutter exporter on a real SDK** — run the README Dart snippet
    against a real Flutter project and report/fix what differs.

@@ -178,15 +178,15 @@ test('CLI routes/init/doctor angular+ember+phoenix',async()=>{
 });
 test('v2.6.0 surfaces: version, docs EN/MM, examples, schema, community',()=>{
  const pkgj=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
- assert.equal(pkgj.version,'3.0.0');
+ assert.equal(pkgj.version,'3.1.0');
  const lock=JSON.parse(fs.readFileSync(path.join(root,'package-lock.json'),'utf8'));
- assert.equal(lock.version,'3.0.0'); assert.equal(lock.packages[''].version,'3.0.0');
+ assert.equal(lock.version,'3.1.0'); assert.equal(lock.packages[''].version,'3.1.0');
  const schema=JSON.parse(fs.readFileSync(path.join(root,'shotverdict.config.schema.json'),'utf8'));
  for(const fw of ['angular','ember','phoenix']) assert.ok(schema.properties.framework.enum.includes(fw),fw);
  const docs=fs.readdirSync(path.join(root, 'docs'), { recursive: true }).filter((f) => String(f).endsWith('.html')).map((f) => fs.readFileSync(path.join(root, 'docs', f), 'utf8')).join('\n');
  assert.match(docs,/New in v2\.6\.0/); assert.match(docs,/v2\.6\.0 အသစ်များ/);
  assert.match(docs,/Angular \+ Ember \+ Phoenix \(v2\.6\.0\)/);
- assert.match(docs,/<span class="ver">v3\.0\.0<\/span>/);
+ assert.match(docs,/<span class="ver">v3\.1\.0<\/span>/);
  for(const f of ['README.md','CHANGELOG.md','skills/shotverdict/SKILL.md','community/PRODUCT-HUNT.md'])
    assert.ok(fs.readFileSync(path.join(root,f),'utf8').includes('2.6.0'),f);
  for(const fw of ['angular','ember','phoenix']){

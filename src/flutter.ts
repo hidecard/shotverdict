@@ -252,7 +252,7 @@ function displayName(node: SemanticsNode): string {
  * advance as a fraction of font size — combining marks 0 (they stack
  * on their base), spaces and narrow glyphs (i l j . , : ; ' | !) 0.3,
  * wide Latin (M W @ %) 0.8, CJK/fullwidth 1.0, Myanmar/Thai/Khmer/
- * Lao/Arabic/Devanagari/Bengali/Tamil/Sinhala/Ethiopic base glyphs 0.65, everything else 0.5.
+ * Lao/Arabic/Devanagari/Bengali/Tamil/Telugu/Malayalam/Sinhala/Ethiopic base glyphs 0.65, everything else 0.5.
  * It is an estimate, not a text layout: proportional fonts, letter
  * spacing, bold weight and real shaping all move the true width,
  * which is why the check allows 15% slack before warning and only
@@ -275,6 +275,8 @@ export function estimateTextWidthPx(text: string, fontSize: number): number {
       (cp >= 0x0900 && cp <= 0x097f) || // Devanagari
       (cp >= 0x0980 && cp <= 0x09ff) || // Bengali
       (cp >= 0x0b80 && cp <= 0x0bff) || // Tamil
+      (cp >= 0x0c00 && cp <= 0x0c7f) || // Telugu
+      (cp >= 0x0d00 && cp <= 0x0d7f) || // Malayalam
       (cp >= 0x0d80 && cp <= 0x0dff) || // Sinhala
       (cp >= 0x0e00 && cp <= 0x0e7f) || // Thai
       (cp >= 0x0e80 && cp <= 0x0eff) || // Lao
