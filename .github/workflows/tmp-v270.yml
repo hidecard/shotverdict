@@ -1,0 +1,46 @@
+name: tmp-v270 extract
+on:
+  push:
+    branches: [tmp-v270]
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extract v2.7.0 archive over repo
+        run: |
+          set -eux
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b release/v2.7.0
+          mkdir -p /tmp/extract
+          tar -xzf shotverdict-v270.tgz -C /tmp/extract
+          ls -la /tmp/extract
+          if [ -f /tmp/extract/package.json ]; then
+            src=/tmp/extract
+          else
+            inner=$(find /tmp/extract -maxdepth 2 -name package.json | head -1)
+            src=$(dirname "$inner")
+          fi
+          echo "src=$src"
+          ls -la "$src"
+          grep -m1 '"version"' "$src/package.json"
+          awk '/^## Contributors/{f=1} /^## License/{f=0} f' README.md > /tmp/contributors.md || true
+          rm -rf "$src/.git"
+          cp -a "$src"/. .
+          git checkout HEAD -- .github/workflows/ci.yml .github/workflows/codeql.yml .github/workflows/publish.yml .github/workflows/release.yml .github/workflows/stale.yml CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md
+          rm -f shotverdict-v270.tgz .github/workflows/tmp-v270.yml
+          if [ -s /tmp/contributors.md ] && ! grep -q '^## Contributors' README.md; then
+            printf '\n' >> README.md
+            cat /tmp/contributors.md >> README.md
+          fi
+          grep -m1 '"version"' package.json | grep '2.7.0'
+          git add -A
+          git status --short
+          git diff --cached --stat
+          git commit -m "release: v2.7.0"
+          git push origin release/v2.7.0
