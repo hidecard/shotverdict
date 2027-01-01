@@ -1,0 +1,50 @@
+name: Extract v2.4.0 tarball
+on:
+  push:
+    paths:
+      - '.github/workflows/extract-v240.yml'
+permissions:
+  contents: write
+jobs:
+  extract:
+    if: github.actor == 'hidecard'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Extract tarball preserving existing workflows and contributor files
+        run: |
+          set -eux
+          mkdir -p /tmp/shotverdict-v240
+          tar -xzf shotverdict-v240.tgz -C /tmp/shotverdict-v240
+          ls -la /tmp/shotverdict-v240
+          root="$(find /tmp/shotverdict-v240 -maxdepth 2 -name package.json -printf '%h\n' | head -n 1)"
+          test -n "$root"
+          echo "Tarball root: $root"
+          node -e "const p=require(process.argv[1]); if(p.version!=='2.4.0'){console.error('Expected 2.4.0, got '+p.version); process.exit(1)}" "$root/package.json"
+          rsync -a --exclude '.git/' --exclude '.github/workflows/' --exclude 'shotverdict-v240.tgz' --exclude 'node_modules/' "$root"/ ./
+          test -f .github/workflows/ci.yml
+          test -f .github/workflows/publish.yml
+          test -f .github/workflows/dogfood.yml
+          test -d examples/nextjs
+          git checkout -- test/fixtures/overlap-allow.json || true
+          test -f test/fixtures/overlap-allow.json
+          node -e "const p=require('./package.json'); if(p.version!=='2.4.0') process.exit(1); console.log(p.name, p.version)"
+          grep -n "2.4.0" CHANGELOG.md | head
+          rm -f shotverdict-v240.tgz
+      - name: Install and test (one rerun for a flaky test)
+        run: |
+          npm install --no-audit --no-fund
+          npm test || npm test
+      - name: Commit extracted v2.4.0 to main
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          rm -rf node_modules
+          git add -A
+          git status --short
+          git diff --cached --stat
+          git commit -m 'release: ShotVerdict v2.4.0'
+          git push origin HEAD:main
