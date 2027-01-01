@@ -37,7 +37,7 @@ jobs:
           node -e "const p=require('./package.json'); if(p.version!=='2.3.0') process.exit(1)"
           npm ci
           npx playwright install --with-deps chromium
-          npm test
+          set +e; npm test > /tmp/test.log 2>&1; s=$?; set -e; grep -E "not ok|tests [0-9]|pass [0-9]|fail [0-9]" /tmp/test.log || true; for f in ci publish dogfood; do echo "DIFF $f"; diff -u .github/workflows/$f.yml /tmp/v230/.github/workflows/$f.yml || true; done; if [ $s -ne 0 ]; then grep -B 3 -A 25 "not ok" /tmp/test.log || true; exit $s; fi
           rm -rf node_modules
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
