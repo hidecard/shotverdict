@@ -6,15 +6,15 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 test('v2.5.0 version swept everywhere current (v2.2.0 dogfood kept)', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '3.2.0');
+  assert.equal(pkg.version, '3.3.0');
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(lock.version, '3.2.0');
-  assert.equal(lock.packages[''].version, '3.2.0');
-  assert.match(read('src/branding.ts'), /VERSION = '3\.2\.0'/);
+  assert.equal(lock.version, '3.3.0');
+  assert.equal(lock.packages[''].version, '3.3.0');
+  assert.match(read('src/branding.ts'), /VERSION = '3\.3\.0'/);
   assert.match(read('README.md'), /New in v2\.3\.0/);
-  assert.match(read('README.md'), /hidecard\/shotverdict@v3\.2\.0/);
+  assert.match(read('README.md'), /hidecard\/shotverdict@v3\.3\.0/);
   const docs = ['index','getting-started','checks','usage','complex-scripts','flutter','ci','integrations','community'].flatMap((p) => [read(`docs/${p}.html`), read(`docs/mm/${p}.html`)]).join('\n');
-  assert.match(docs, /<span class="ver">v3\.2\.0<\/span>/);
+  assert.match(docs, /<span class="ver">v3\.3\.0<\/span>/);
   assert.match(docs, /New in v2\.3\.0/);
   assert.match(docs, /v2\.3\.0 အသစ်များ/);
   assert.match(read('CHANGELOG.md'), /## v2\.3\.0/);

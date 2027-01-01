@@ -25,6 +25,18 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v3.3.0:** **Punjabi (Gurmukhi)/Odia coverage +
+Angular/Ember recipes** — `tofu-glyph` / `line-clipping` now
+cover **Gurmukhi** (U+0A00–U+0A7F) and **Odia**
+(U+0B00–U+0B7F) — sixteen complex scripts — with clean
+Punjabi-only and Odia-only fixtures (embedded Noto subset
+fonts, zero findings across phone/desktop × light/dark), an
+Angular reactive form-state recipe
+(`examples/angular/form-states.config.json`) and an Ember
+form-state recipe (`examples/ember/form-states.config.json`),
+each waiting for the `[role=alert]` error summary. 28
+built-in checks (unchanged). See [CHANGELOG.md](CHANGELOG.md).
+
 **New in v3.2.0:** **Kannada/Gujarati coverage + SolidStart/Qwik
 recipes** — `tofu-glyph` / `line-clipping` now cover **Kannada**
 (U+0C80–U+0CFF) and **Gujarati** (U+0A80–U+0AFF) — fourteen
@@ -473,7 +485,7 @@ error count 0. Agents can fetch one fix on demand with the MCP
 Your AI built it in English. ShotVerdict checks it in every script.
 
 - **`tofu-glyph`** covers Myanmar, Thai, Khmer, Lao, Arabic, Devanagari,
-  Bengali, Tamil, Telugu, Malayalam, Kannada, Gujarati, Sinhala and Ethiopic. For each distinct character it renders the glyph on a canvas in
+  Bengali, Tamil, Telugu, Malayalam, Kannada, Gujarati, Gurmukhi, Odia, Sinhala and Ethiopic. For each distinct character it renders the glyph on a canvas in
   the element's own font stack and compares the pixels with U+FFFF (which no
   font has, so it draws the `.notdef` box). Pixel-identical means no font in
   the fallback chain has that character and users see □. If any fallback font
@@ -1246,7 +1258,7 @@ advances × font size (node `fontSize`, else 14). Advances as a fraction
 of font size: combining marks 0 (they stack on their base), spaces and
 narrow glyphs (`i l j . , : ; ' | ! ( ) [ ]`) 0.3, wide Latin
 (`M W @ %`) 0.8, CJK/fullwidth 1.0, Myanmar/Thai/Lao/Khmer/Arabic/
-Devanagari/Bengali/Tamil/Telugu/Malayalam/Kannada/Gujarati/Sinhala/Ethiopic base glyphs 0.65, everything else 0.5. Available
+Devanagari/Bengali/Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Odia/Sinhala/Ethiopic base glyphs 0.65, everything else 0.5. Available
 width = rect width (minus 16px padding for tappables wider than 32px),
 times the assumed lines: tappables 1 line unless `maxLines` says more;
 plain text wraps into the lines its rect height allows at 1.4×
@@ -1528,7 +1540,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v3.2.0
+      - uses: hidecard/shotverdict@v3.3.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1569,7 +1581,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v3.2.0
+      - uses: hidecard/shotverdict@v3.3.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1598,7 +1610,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v3.2.0
+      - uses: hidecard/shotverdict@v3.3.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -2071,6 +2083,8 @@ evidence only.
 
 ## Roadmap
 
+- **V3.3** ✅ — Punjabi (Gurmukhi)/Odia tofu/line-clipping
+  coverage and clean fixtures + Angular/Ember form-state recipes.
 - **V3.2** ✅ — Kannada/Gujarati tofu/line-clipping coverage
   and clean fixtures + SolidStart/Qwik form-state recipes.
 - **V3.1** ✅ — Malayalam/Telugu tofu/line-clipping coverage
