@@ -41,20 +41,18 @@ jobs:
           old = pathlib.Path('/tmp/keep/README-old.md').read_text()
           p = pathlib.Path('README.md')
           new = p.read_text()
-          print('credits in new:', 'itshussainsprojects' in new.lower(), 'simran611' in new.lower(), 'contributors heading:', '## Contributors' in new)
+          print('credits in new:', 'itshussainprojects' in new.lower(), 'simran611' in new.lower())
           if '## Contributors' not in new:
               section = '## Contributors' + old.split('## Contributors', 1)[1].split('## License', 1)[0]
-              print('section chars', len(section))
               nl = chr(10)
               if '## License' in new:
                   new = new.replace('## License', section.rstrip() + nl + nl + '## License', 1)
               else:
                   new = new.rstrip() + nl + nl + section
               p.write_text(new)
-          print('credits after:', 'itshussainsprojects' in p.read_text().lower())
           PY
           grep -q '"version": "3.0.0"' package.json
-          grep -qi 'itshussainsprojects' README.md
+          grep -qi 'itshussainprojects' README.md
           grep -qi 'simran611' README.md
           test -d examples/nextjs-app
           find docs -print
