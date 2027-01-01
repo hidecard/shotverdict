@@ -1,0 +1,39 @@
+name: tmp-v330
+on:
+  push:
+    branches: [release-v3.3.0]
+    paths: ['.github/workflows/tmp-v330.yml']
+permissions:
+  contents: write
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release-v3.3.0
+      - name: extract overlay, preserve ci/publish/dogfood + contributor
+        run: |
+          set -e
+          mkdir -p /tmp/keep
+          cp .github/workflows/ci.yml /tmp/keep/ci.yml
+          cp .github/workflows/publish.yml /tmp/keep/publish.yml
+          
+          cp .github/workflows/dogfood.yml /tmp/keep/dogfood.yml
+          awk '/^## Contributors/{f=1} f' README.md > /tmp/keep/contrib.md || true
+          tar -tzf shotverdict-v330.tgz | head -20
+          tar -xzf shotverdict-v330.tgz --strip-components=0
+          ls -la | head -30
+          grep '"version"' package.json
+          mkdir -p .github/workflows
+          cp /tmp/keep/ci.yml .github/workflows/ci.yml
+          cp /tmp/keep/publish.yml .github/workflows/publish.yml
+          cp /tmp/keep/dogfood.yml .github/workflows/dogfood.yml
+          if [ -s /tmp/keep/contrib.md ] && ! grep -q '^## Contributors' README.md; then printf '\n' >> README.md; cat /tmp/keep/contrib.md >> README.md; fi
+          rm -f shotverdict-v330.tgz .github/workflows/tmp-v330.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          git commit -m 'release: v3.3.0'
+          git push origin HEAD:release-v3.3.0
