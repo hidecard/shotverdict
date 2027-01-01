@@ -7,17 +7,19 @@ land with a test or a docs/example change the suite can verify.
 
 1. **Myanmar docs review** (already issue #12) — native-speaker pass
    over the MM half of `docs/index.html`.
-2. **Fixture: clean Vue/Nuxt-content page** — like the Thai/Khmer
-   fixture, proving no false positives on a typical Nuxt page.
-   (Angular/Ember/Phoenix examples landed in v2.6.0.)
-3. **Fixture: clean Svelte page** — same, SvelteKit-shaped markup.
-4. **Recipe: Phoenix LiveView form states** — scenario example
-   (fill + assertVisible) for a LiveView form, screenshot-free.
-5. **Fixture: clean Khmer-only page** — like the Thai/Khmer fixture,
-   proving no false tofu/clipping on correct Khmer text.
-6. **Fixture: clean Lao page** — same, for Lao stacked marks.
-7. **Docs: baseline-in-CI walkthrough screenshot-free recipe** —
-   expand the Action recipes with a baseline example.
+2. **Fixture: clean Arabic-only page** — like the Khmer/Lao
+   fixtures, embedded subset font, proving no false
+   tofu/clipping/bidi findings on correct RTL text.
+   (Vue/Svelte/Khmer/Lao fixtures and the LiveView + baseline
+   recipes landed in v2.7.0.)
+3. **Fixture: clean Devanagari page** — same, for conjuncts and
+   stacked marks.
+4. **Recipe: Django form states** — scenario example (fill +
+   assertVisible) for a Django form with errorlist markup.
+5. **Recipe: Rails Turbo form states** — same for a Turbo-driven
+   form (waitForSelector on the turbo-frame response).
+6. **Docs: changed-only in a monorepo** — screenshot-free recipe
+   for mapping package paths to routes.
 8. **Flutter exporter on a real SDK** — run the README Dart snippet
    against a real Flutter project and report/fix what differs.
 9. **Windows path audit** — grep tests/docs for POSIX-only path

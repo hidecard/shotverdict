@@ -1,5 +1,34 @@
 # Changelog
 
+## v2.7.0
+
+Community fixtures + recipes; VS Code 0.3.0. 28 checks (unchanged),
+no CLI behaviour changes.
+
+- **Clean fixtures** (good-first seeds landed): `clean-vue.html`
+  (Nuxt-content shaped, scoped `data-v-` attributes),
+  `clean-svelte.html` (Svelte scoped hash classes),
+  `clean-khmer.html` (Khmer only) and `clean-lao.html` (Lao stacked
+  marks) — Khmer/Lao embed Noto subset fonts (OFL;
+  `scripts/make-fixture-fonts.py` now also injects `lao-subset`) so
+  they render real glyphs on machines with no Khmer/Lao system
+  font. All four: zero findings across phone/desktop x light/dark.
+- **Recipes**: Phoenix LiveView form-state scenarios
+  (`examples/phoenix/liveview-form.config.json` — fill, submit,
+  wait for `.invalid-feedback`, assert visible; never submits a
+  valid form) and baseline-in-CI
+  (`examples/github-action/baseline.yml` — only NEW findings fail,
+  shrink the committed baseline as findings are fixed).
+- **VS Code 0.3.0**: pinned CLI fallback bumped to
+  `shotverdict@2.7.0` (was 2.0.0; gains font-scale sweep,
+  unbroken-overflow and the SvelteKit/Nuxt/Astro/Remix/SolidStart/
+  Qwik/Angular/Ember/Phoenix adapters in the npx fallback).
+- Community good-first seeds refreshed (Vue/Svelte/Khmer/Lao
+  fixtures + LiveView/baseline recipes landed). Docs EN+MM, README,
+  skill and Product Hunt draft updated; version/Action/MCP pins
+  swept to 2.7.0. Showcase screenshots remain the labelled v2.1.0
+  run.
+
 ## v2.6.0
 
 Angular + Ember + Phoenix adapters. 28 checks (unchanged).

@@ -25,6 +25,18 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v2.7.0:** **community fixtures + recipes, VS Code 0.3.0**
+— clean Vue/Nuxt-content, Svelte, Khmer-only and Lao fixtures
+(embedded Noto subset fonts for Khmer/Lao, so they render real
+glyphs on any machine; zero findings across phone/desktop ×
+light/dark, proving no false tofu/clipping on correct text), a
+Phoenix LiveView form-state scenario recipe
+(`examples/phoenix/liveview-form.config.json`: fill, submit, wait
+for validation feedback) and a baseline-in-CI Action recipe
+(`examples/github-action/baseline.yml`). VS Code extension 0.3.0
+pins CLI 2.7.0. 28 built-in checks (unchanged). See
+[CHANGELOG.md](CHANGELOG.md).
+
 **New in v2.6.0:** **Angular + Ember + Phoenix adapters**
 (`--framework angular`: `@angular/core` detection, safe routes
 parsed from the Routes array in `app.routes.ts` /
@@ -1439,7 +1451,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.6.0
+      - uses: hidecard/shotverdict@v2.7.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1480,7 +1492,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v2.6.0
+      - uses: hidecard/shotverdict@v2.7.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1509,7 +1521,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.6.0
+      - uses: hidecard/shotverdict@v2.7.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1822,8 +1834,7 @@ finding details with measured values and suggested fixes, and
 **Open Report** for the annotated `report.html`. It shells out to
 the CLI — preferring the workspace-local
 `node_modules/.bin/shotverdict`, else **pinned** `npx
-shotverdict@1.9.0` (the extension's current pin, until its next
-release; never `@latest`; `shotverdict.command` /
+shotverdict@2.7.0` (extension 0.3.0's pin; never `@latest`; `shotverdict.command` /
 `cliVersion` / `preferLocalBinary` settings) — so config files,
 scenarios and custom-check plugins in your workspace apply exactly
 as on the command line. A **status bar** item shows PASS / error
@@ -1974,14 +1985,18 @@ element is the exact bug the tool measured.
 ## Community & examples
 
 Copy-paste starting points live in [`examples/`](examples/README.md)
-(Next.js, Laravel, Django, Rails, SvelteKit, Nuxt, Astro, GitHub Action
-recipes, MCP, plugin,
+(Next.js, Laravel, Django, Rails, SvelteKit, Nuxt, Astro, Remix,
+SolidStart, Qwik, Angular, Ember, Phoenix, GitHub Action recipes
+incl. baseline, MCP, plugin,
 Storybook, Flutter). Ways to help, share templates and the showcase
 live in [`community/`](community/README.md) — real projects and real
 evidence only.
 
 ## Roadmap
 
+- **V2.7** ✅ — Community fixtures (Vue/Svelte/Khmer/Lao clean
+  pages) + LiveView form-state and baseline-in-CI recipes,
+  VS Code 0.3.0 (CLI pin 2.7.0).
 - **V2.6** ✅ — Angular + Ember + Phoenix adapters (source-only
   route discovery, confirm-before-start), examples.
 - **V2.5** ✅ — Font-scale sweep + 100%-vs-200% compare +
