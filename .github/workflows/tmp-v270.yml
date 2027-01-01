@@ -32,7 +32,7 @@ jobs:
           awk '/^## Contributors/{f=1} /^## License/{f=0} f' README.md > /tmp/contributors.md || true
           rm -rf "$src/.git"
           cp -a "$src"/. .
-          git checkout HEAD -- .github/workflows/ci.yml .github/workflows/codeql.yml .github/workflows/publish.yml .github/workflows/release.yml .github/workflows/stale.yml CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md
+          git checkout HEAD -- .github/workflows/ci.yml .github/workflows/dogfood.yml .github/workflows/publish.yml CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md
           rm -f shotverdict-v270.tgz .github/workflows/tmp-v270.yml
           if [ -s /tmp/contributors.md ] && ! grep -q '^## Contributors' README.md; then
             printf '\n' >> README.md
