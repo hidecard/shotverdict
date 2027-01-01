@@ -503,7 +503,7 @@ test('v1.6.0 documented: version stamps, plugin/Vite/VS Code docs EN+MM, Marketp
 
 test('action.yml description is the short Marketplace-safe line (<125 chars)', () => {
   const action = fs.readFileSync(path.join(root, 'action.yml'), 'utf8');
-  const match = action.match(/^description: (.+)$/m);
+  const match = action.match(/^description: '?(.+?)'?$/m);
   assert.ok(match, 'single-line description');
   assert.equal(match[1],
     'Visual QA for AI-built apps: deterministic layout, accessibility and security checks. No cloud, no API key.');
