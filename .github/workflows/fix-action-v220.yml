@@ -39,20 +39,14 @@ jobs:
               "\n  artifact-name:\n    description: 'Name of the uploaded report artifact'\n    required: false\n    default: 'shotverdict-report'\n"
           )
           rep('\noutputs:\n', add + 'outputs:\n')
-          rep('outputs:\n', "outputs:\n  verdict:\n    description: 'Overall verdict: PASS, WARN, FAIL or INCOMPLETE'\n    value: ${{ steps.run.outputs.verdict }}\n  report-path:\n    description: 'Path to the HTML report'\n    value: ${{ steps.run.outputs.report-path }}\n")
-          rep('SV_REPORT_DIR: ${{ inputs.report-dir }}', 'SV_REPORT_DIR: ${{ inputs.report-dir }}\n          SV_OUT_DIR: ${{ inputs.out-dir }}')
-          rep('mkdir -p "$SV_REPORT_DIR"', 'REPORT_DIR="${SV_OUT_DIR:-$SV_REPORT_DIR}"\n          mkdir -p "$REPORT_DIR"')
-          rep('--out "$SV_REPORT_DIR"', '--out "$REPORT_DIR"')
+          rep('outputs:\n', "outputs:\n  verdict:\n    description: 'Overall verdict: PASS, WARN, FAIL or INCOMPLETE'\n    value: ${{ steps.summary.outputs.verdict }}\n  report-path:\n    description: 'Path to the HTML report'\n    value: ${{ steps.summary.outputs.report-path }}\n")
+          rep('value: ${{ inputs.report-dir }}', 'value: ${{ inputs.out-dir || inputs.report-dir }}')
+          rep('SV_REPORT_DIR: ${{ inputs.report-dir }}', 'SV_REPORT_DIR: ${{ inputs.out-dir || inputs.report-dir }}', count=2)
           rep('--fail-on "$SV_FAIL_ON"', '--fail-on "$CLI_FAIL_ON"')
-          rep('args=(check', 'if [ "$SV_FAIL_ON" = "incomplete" ]; then CLI_FAIL_ON=never; else CLI_FAIL_ON="$SV_FAIL_ON"; fi\n          args=(check')
-          rep('echo "report-dir=$SV_REPORT_DIR"', 'echo "report-dir=$REPORT_DIR"\n            echo "report-path=$REPORT_DIR/report.html"')
-          verdict = (
-              'if [ "${incomplete:-0}" -gt 0 ]; then verdict=INCOMPLETE; elif [ "${errors:-0}" -gt 0 ]; then verdict=FAIL; elif [ "${warnings:-0}" -gt 0 ]; then verdict=WARN; else verdict=PASS; fi\n'
-              '          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"\n'
-              '          if [ "$SV_FAIL_ON" = "incomplete" ] && [ "${incomplete:-0}" -gt 0 ]; then code=2; fi\n'
-              '          exit "$code"'
-          )
-          rep('exit "$code"', verdict)
+          rep('if [ -n "$SV_FLUTTER_DIR" ]; then', 'if [ "$SV_FAIL_ON" = "incomplete" ]; then CLI_FAIL_ON=never; else CLI_FAIL_ON="$SV_FAIL_ON"; fi\n          if [ -n "$SV_FLUTTER_DIR" ]; then')
+          rep('let errors = 0, warnings = 0,', 'let errors = 0, warnings = 0, incomplete = 0,')
+          rep('warnings = evidence.baseline ? evidence.baseline.newWarnings : evidence.summary.warnings;', 'warnings = evidence.baseline ? evidence.baseline.newWarnings : evidence.summary.warnings;\n            incomplete = evidence.summary.incomplete || 0;')
+          rep('fs.appendFileSync(process.env.GITHUB_OUTPUT,', "const verdict = incomplete > 0 ? 'INCOMPLETE' : errors > 0 ? 'FAIL' : warnings > 0 ? 'WARN' : 'PASS'; fs.appendFileSync(process.env.GITHUB_OUTPUT, `verdict=${verdict}\\nreport-path=${path.join(process.env.SV_REPORT_DIR, 'report.html')}\\n`); fs.appendFileSync(process.env.GITHUB_OUTPUT,")
           rep("if: always()\n        uses: actions/upload-artifact@v4", "if: always() && inputs.upload-artifact == 'true'\n        uses: actions/upload-artifact@v4")
           rep('name: shotverdict-report', 'name: ${{ inputs.artifact-name }}')
           rep('path: ${{ inputs.report-dir }}', 'path: ${{ inputs.out-dir || inputs.report-dir }}')
