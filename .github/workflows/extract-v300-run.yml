@@ -37,19 +37,21 @@ jobs:
           rm -f shotverdict-v300.tgz .github/workflows/extract-v300-run.yml
           rm -rf .github/workflows/extract-v300.yml
           python3 - <<'PY'
-          import re, pathlib
+          import pathlib
           old = pathlib.Path('/tmp/keep/README-old.md').read_text()
           p = pathlib.Path('README.md')
           new = p.read_text()
-          if 'itshussainsprojects' not in new.lower() or 'simran611' not in new.lower():
-              m = re.search(r'(## Contributors\n.*?)(?=\n## License)', old, re.S)
-              section = m.group(1).rstrip() + '\n' if m else ''
-              print('Restoring contributor section:', bool(section))
-              if section and '## License' in new:
-                  new = new.replace('## License', section + '\n## License', 1)
-              elif section:
-                  new = new.rstrip() + '\n\n' + section
+          print('credits in new:', 'itshussainsprojects' in new.lower(), 'simran611' in new.lower(), 'contributors heading:', '## Contributors' in new)
+          if '## Contributors' not in new:
+              section = '## Contributors' + old.split('## Contributors', 1)[1].split('## License', 1)[0]
+              print('section chars', len(section))
+              nl = chr(10)
+              if '## License' in new:
+                  new = new.replace('## License', section.rstrip() + nl + nl + '## License', 1)
+              else:
+                  new = new.rstrip() + nl + nl + section
               p.write_text(new)
+          print('credits after:', 'itshussainsprojects' in p.read_text().lower())
           PY
           grep -q '"version": "3.0.0"' package.json
           grep -qi 'itshussainsprojects' README.md
