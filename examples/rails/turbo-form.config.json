@@ -1,0 +1,31 @@
+{
+  "$schema": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.config.schema.json",
+  "framework": "rails",
+  "baseUrl": "http://127.0.0.1:3000",
+  "routes": ["/", "/contacts/new"],
+  "themes": ["light", "dark"],
+  "scenarios": [
+    {
+      "name": "turbo form error state",
+      "routes": ["/contacts/new"],
+      "actions": [
+        { "type": "fill", "selector": "#contact_email", "value": "not-an-email" },
+        { "type": "click", "selector": "input[type=submit]" },
+        { "type": "waitForSelector", "selector": "turbo-frame#contact_form .field_with_errors" },
+        { "type": "assertVisible", "selector": "#error_explanation" }
+      ]
+    },
+    {
+      "name": "turbo form filled state",
+      "routes": ["/contacts/new"],
+      "actions": [
+        { "type": "fill", "selector": "#contact_name", "value": "Aye Chan" },
+        { "type": "fill", "selector": "#contact_email", "value": "aye@example.com" },
+        { "type": "fill", "selector": "#contact_message", "value": "Hello from the ShotVerdict recipe." },
+        { "type": "assertVisible", "selector": "input[type=submit]" }
+      ]
+    }
+  ],
+  "security": { "profile": "balanced" },
+  "failOn": "error"
+}

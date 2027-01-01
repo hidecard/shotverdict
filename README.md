@@ -25,6 +25,18 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v2.8.0:** **Arabic/Devanagari fixtures + Django/Rails
+recipes** — clean Arabic-only RTL and Devanagari-only fixtures
+(embedded Noto subset fonts, so they render real glyphs on any
+machine; zero findings across phone/desktop × light/dark, proving
+no false tofu/clipping/bidi on correct RTL and conjunct text), a
+Django form-state scenario recipe
+(`examples/django/form-states.config.json`: fill, submit, wait for
+`.errorlist`) and a Rails Turbo form-state recipe
+(`examples/rails/turbo-form.config.json`: wait for the turbo-frame
+error swap). 28 built-in checks (unchanged). See
+[CHANGELOG.md](CHANGELOG.md).
+
 **New in v2.7.0:** **community fixtures + recipes, VS Code 0.3.0**
 — clean Vue/Nuxt-content, Svelte, Khmer-only and Lao fixtures
 (embedded Noto subset fonts for Khmer/Lao, so they render real
@@ -1451,7 +1463,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.7.0
+      - uses: hidecard/shotverdict@v2.8.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1492,7 +1504,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v2.7.0
+      - uses: hidecard/shotverdict@v2.8.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1521,7 +1533,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v2.7.0
+      - uses: hidecard/shotverdict@v2.8.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1994,6 +2006,8 @@ evidence only.
 
 ## Roadmap
 
+- **V2.8** ✅ — Arabic/Devanagari clean fixtures (embedded Noto
+  subsets) + Django form-state and Rails Turbo form-state recipes.
 - **V2.7** ✅ — Community fixtures (Vue/Svelte/Khmer/Lao clean
   pages) + LiveView form-state and baseline-in-CI recipes,
   VS Code 0.3.0 (CLI pin 2.7.0).

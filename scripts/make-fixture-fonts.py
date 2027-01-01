@@ -22,9 +22,9 @@ with no Myanmar/Thai/Arabic system fonts):
 
 Requires: pip install fonttools brotli, a Padauk-Regular.ttf and a
 DejaVuSans.ttf (paths below, override with PADAUK_TTF / DEJAVU_TTF),
-plus NotoSansThai/Khmer/Lao-Regular.ttf for the
-Thai/Khmer/Lao subsets (override with THAI_TTF / KHMER_TTF /
-LAO_TTF; skipped with
+plus NotoSansThai/Khmer/Lao/Arabic/Devanagari-Regular.ttf for the
+Thai/Khmer/Lao/Arabic/Devanagari subsets (override with THAI_TTF /
+KHMER_TTF / LAO_TTF / ARABIC_TTF / DEVANAGARI_TTF; skipped with
 a warning when missing).
 
 Usage: python3 scripts/make-fixture-fonts.py
@@ -57,6 +57,13 @@ KHMER = os.environ.get(
 )
 LAO = os.environ.get(
     "LAO_TTF", "/usr/share/fonts/truetype/noto/NotoSansLao-Regular.ttf"
+)
+ARABIC = os.environ.get(
+    "ARABIC_TTF", "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf"
+)
+DEVANAGARI = os.environ.get(
+    "DEVANAGARI_TTF",
+    "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
 )
 
 LATIN = (
@@ -133,7 +140,9 @@ def script_subset_b64(font_path: str, ranges) -> str:
         font,
         text,
         ["abvm", "blwm", "dist", "kern", "mark", "mkmk",
-         "pref", "pres", "pstf", "psts", "ccmp", "locl", "liga"],
+         "pref", "pres", "pstf", "psts", "ccmp", "locl", "liga",
+         "init", "medi", "fina", "isol", "rlig", "calt", "akhn",
+         "rphf", "blwf", "half", "vatu", "cjct"],
     )
 
 
@@ -204,6 +213,11 @@ def main() -> int:
         ("thai-subset", THAI, "Noto Sans Thai", [(0x0E00, 0x0E7F)]),
         ("khmer-subset", KHMER, "Noto Sans Khmer", [(0x1780, 0x17FF)]),
         ("lao-subset", LAO, "Noto Sans Lao", [(0x0E80, 0x0EFF)]),
+        ("arabic-subset", ARABIC, "Noto Sans Arabic",
+         [(0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF),
+          (0xFB50, 0xFDFF), (0xFE70, 0xFEFF)]),
+        ("devanagari-subset", DEVANAGARI, "Noto Sans Devanagari",
+         [(0x0900, 0x097F), (0xA8E0, 0xA8FF)]),
     ]:
         if Path(font_path).exists():
             inject(marker, script_subset_b64(font_path, ranges))

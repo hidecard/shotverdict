@@ -7,22 +7,24 @@ land with a test or a docs/example change the suite can verify.
 
 1. **Myanmar docs review** (already issue #12) — native-speaker pass
    over the MM half of `docs/index.html`.
-2. **Fixture: clean Arabic-only page** — like the Khmer/Lao
-   fixtures, embedded subset font, proving no false
-   tofu/clipping/bidi findings on correct RTL text.
-   (Vue/Svelte/Khmer/Lao fixtures and the LiveView + baseline
-   recipes landed in v2.7.0.)
-3. **Fixture: clean Devanagari page** — same, for conjuncts and
-   stacked marks.
-4. **Recipe: Django form states** — scenario example (fill +
-   assertVisible) for a Django form with errorlist markup.
-5. **Recipe: Rails Turbo form states** — same for a Turbo-driven
-   form (waitForSelector on the turbo-frame response).
-6. **Docs: changed-only in a monorepo** — screenshot-free recipe
+2. **Docs: changed-only in a monorepo** — screenshot-free recipe
    for mapping package paths to routes.
-8. **Flutter exporter on a real SDK** — run the README Dart snippet
+   (Arabic/Devanagari fixtures and the Django/Rails form recipes
+   landed in v2.8.0; Vue/Svelte/Khmer/Lao fixtures and the
+   LiveView + baseline recipes landed in v2.7.0.)
+3. **Fixture: clean Ethiopic page** — like the Khmer/Lao/Arabic/
+   Devanagari fixtures, embedded subset font, proving no false
+   tofu/clipping findings on correct Amharic text.
+4. **Recipe: Laravel form states** — scenario example (fill +
+   assertVisible) for a Laravel form with `@error` markup,
+   matching the Django/Rails/Phoenix recipes.
+5. **Recipe: Next.js server-action form states** — same for a
+   server-action form (waitForSelector on the error summary).
+6. **Fixture: clean Bengali page** — embedded subset font,
+   conjuncts and stacked marks, zero findings.
+7. **Flutter exporter on a real SDK** — run the README Dart snippet
    against a real Flutter project and report/fix what differs.
-9. **Windows path audit** — grep tests/docs for POSIX-only path
+8. **Windows path audit** — grep tests/docs for POSIX-only path
    assumptions; fix one, with a Windows-safe assertion.
-10. **Showcase first entry** — add your own real project to
+9. **Showcase first entry** — add your own real project to
     `SHOWCASE.md` (maintainer merges after a quick link check).
