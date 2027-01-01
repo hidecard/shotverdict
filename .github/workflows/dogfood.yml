@@ -1,6 +1,6 @@
 name: Dogfood
 
-# Run ShotVerdict against its own live site and a couple of public pages,
+# Run ShotVerdict against its own live site and a real production site,
 # so a regression in the checker shows up as a failed run with the
 # annotated evidence attached as an artifact.
 #
@@ -43,38 +43,39 @@ jobs:
         include:
           - name: project site
             url: ${{ inputs.url || 'https://hidecard.github.io/shotverdict/' }}
-          - name: example.com
-            url: https://example.com/
-          - name: wikipedia
-            url: https://en.wikipedia.org/wiki/Main_Page
+          - name: atuthin.com
+            url: https://www.atuthin.com/
     steps:
       - uses: actions/checkout@v4
-
-      - name: Run ShotVerdict on ${{ matrix.url }}
-        id: shotverdict
-        uses: ./
+      - uses: actions/setup-node@v4
         with:
-          url: ${{ matrix.url }}
-          out-dir: shotverdict-out
-          upload-artifact: true
-          artifact-name: shotverdict-dogfood-${{ strategy.job-index }}
-          # Only an INCOMPLETE run (a page that could not be captured)
-          # fails the job. Findings on third-party pages are expected and
-          # are reported in the summary and the artifact instead of
-          # turning this workflow permanently red.
-          fail-on: incomplete
-
-      - name: Summarise the verdict
-        if: always()
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Run ShotVerdict on ${{ matrix.url }}
         run: |
+          set +e
+          node dist/cli.js check "${{ matrix.url }}" --out shotverdict-out --network-policy public-only --fail-on never
+          code=$?
           {
-            echo "### ${{ matrix.name }} — ${{ steps.shotverdict.outputs.verdict }}"
+            echo "### ${{ matrix.name }}"
             echo ""
             echo "- URL: ${{ matrix.url }}"
-            echo "- Errors: ${{ steps.shotverdict.outputs.errors }}"
-            echo "- Warnings: ${{ steps.shotverdict.outputs.warnings }}"
-            echo "- Report: \`${{ steps.shotverdict.outputs.report-path }}\`"
-            echo ""
-            echo "Annotated screenshots and the HTML report are in the"
-            echo "\`shotverdict-dogfood-${{ strategy.job-index }}\` artifact."
+            echo "- Exit code: $code (0 clean, 1 findings, 2 incomplete)"
+            echo "- Annotated screenshots and the HTML report are in the shotverdict-dogfood-${{ strategy.job-index }} artifact."
           } >> "$GITHUB_STEP_SUMMARY"
+          # Findings on a live site are reported, not fatal. Only an
+          # INCOMPLETE run (a page that could not be captured) fails.
+          if [ "$code" = "2" ]; then
+            echo "::error::ShotVerdict run was INCOMPLETE for ${{ matrix.url }}"
+            exit 2
+          fi
+      - name: Upload ShotVerdict report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shotverdict-dogfood-${{ strategy.job-index }}
+          path: shotverdict-out
+          if-no-files-found: warn
