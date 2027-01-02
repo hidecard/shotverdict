@@ -20,7 +20,9 @@ jobs:
           mkdir -p /tmp/pkg /tmp/keep
           for f in ci publish dogfood; do cp ".github/workflows/$f.yml" "/tmp/keep/$f.yml"; done
           cp README.md /tmp/keep/README.old.md
-          tar -tzf shotverdict-v340.tgz | head -50
+          tar -tzf shotverdict-v340.tgz > /tmp/list.txt
+          head -50 /tmp/list.txt
+          wc -l /tmp/list.txt
           tar -xzf shotverdict-v340.tgz -C /tmp/pkg
           if [ ! -f /tmp/pkg/package.json ]; then echo 'package.json not at tgz root'; ls -la /tmp/pkg; exit 1; fi
           node -e "const v=require('/tmp/pkg/package.json').version; console.log('version',v); if(v!=='3.4.0') process.exit(1)"
