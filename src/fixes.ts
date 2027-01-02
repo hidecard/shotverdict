@@ -222,7 +222,7 @@ export function suggestFix(input: FixInput): SuggestedFix | undefined {
       return cssFix(
         selector,
         [`line-height: ${lineHeight.toFixed(2)};`, 'overflow: visible;'],
-        `Stacked marks need about ${needed || 1.7}x the font size; 1.7 is the safe floor for Myanmar/Thai/Arabic/Devanagari/Bengali/Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Odia/Sinhala text. ` +
+        `Stacked marks need about ${needed || 1.7}x the font size; 1.7 is the safe floor for Myanmar/Thai/Arabic/Devanagari/Bengali/Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Odia/Sinhala/Hebrew/Armenian text. ` +
           'Apply it to the complex-script text (or a :lang() rule), not necessarily the whole page.'
       );
     }

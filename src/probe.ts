@@ -167,6 +167,8 @@ export function probe(options: ProbeOptions): RawFinding[] {
     { name: 'Gurmukhi', ranges: [[0x0a00, 0x0a7f]] },
     { name: 'Odia', ranges: [[0x0b00, 0x0b7f]] },
     { name: 'Sinhala', ranges: [[0x0d80, 0x0dff]] },
+    { name: 'Hebrew', ranges: [[0x0590, 0x05ff], [0xfb1d, 0xfb4f]] },
+    { name: 'Armenian', ranges: [[0x0530, 0x058f], [0xfb13, 0xfb17]] },
     {
       name: 'Ethiopic',
       ranges: [[0x1200, 0x137f], [0x1380, 0x139f], [0x2d80, 0x2ddf], [0xab00, 0xab2f]],
@@ -201,7 +203,7 @@ export function probe(options: ProbeOptions): RawFinding[] {
   }
   function hasStackedMarks(text: string): boolean {
     // A combining mark on a complex-script base: kinzi, Thai tone marks,
-    // Khmer subscripts, Devanagari/Bengali/Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Odia/Sinhala matras, Arabic harakat...
+    // Khmer subscripts, Devanagari/Bengali/Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Odia/Sinhala matras, Arabic harakat, Hebrew niqqud...
     let hasMark = false;
     let hasScript = false;
     for (const ch of text) {

@@ -13,7 +13,7 @@ with no Myanmar/Thai/Arabic system fonts):
    fixtures/thai-khmer-clean.html (contributed in PR #5), so the
    clean Thai/Khmer page renders real glyphs everywhere.
 3. TofuBox — a DejaVu Sans subset (permissive license) whose cmap maps
-   Myanmar/Thai/Arabic/Devanagari/Bengali/Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Odia/Sinhala/Ethiopic/Khmer/Lao codepoints (and
+   Myanmar/Thai/Arabic/Devanagari/Bengali/Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Odia/Sinhala/Hebrew/Armenian/Ethiopic/Khmer/Lao codepoints (and
    U+FFFF) to the hollow-box glyph. On a machine with full system-font
    coverage a Latin-only stack does NOT produce tofu (the browser
    falls back per-glyph), so this synthetic font reproduces the
@@ -23,9 +23,9 @@ with no Myanmar/Thai/Arabic system fonts):
 Requires: pip install fonttools brotli, a Padauk-Regular.ttf and a
 DejaVuSans.ttf (paths below, override with PADAUK_TTF / DEJAVU_TTF),
 plus NotoSansThai/Khmer/Lao/Arabic/Devanagari/Ethiopic/Bengali/
-Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Oriya/Sinhala-Regular.ttf for those subsets (override with THAI_TTF /
+Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Oriya/Sinhala/Hebrew/Armenian-Regular.ttf for those subsets (override with THAI_TTF /
 KHMER_TTF / LAO_TTF / ARABIC_TTF / DEVANAGARI_TTF / ETHIOPIC_TTF /
-BENGALI_TTF / TAMIL_TTF / TELUGU_TTF / MALAYALAM_TTF / KANNADA_TTF / GUJARATI_TTF / GURMUKHI_TTF / ORIYA_TTF / SINHALA_TTF; skipped with a warning when missing).
+BENGALI_TTF / TAMIL_TTF / TELUGU_TTF / MALAYALAM_TTF / KANNADA_TTF / GUJARATI_TTF / GURMUKHI_TTF / ORIYA_TTF / SINHALA_TTF / HEBREW_TTF / ARMENIAN_TTF; skipped with a warning when missing).
 
 Usage: python3 scripts/make-fixture-fonts.py
 """
@@ -77,6 +77,12 @@ TAMIL = os.environ.get(
 SINHALA = os.environ.get(
     "SINHALA_TTF", "/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf"
 )
+HEBREW = os.environ.get(
+    "HEBREW_TTF", "/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf"
+)
+ARMENIAN = os.environ.get(
+    "ARMENIAN_TTF", "/usr/share/fonts/truetype/noto/NotoSansArmenian-Regular.ttf"
+)
 TELUGU = os.environ.get(
     "TELUGU_TTF", "/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf"
 )
@@ -120,6 +126,8 @@ SCRIPT_RANGES = [
     (0x0A00, 0x0A7F),                                      # Gurmukhi
     (0x0B00, 0x0B7F),                                      # Odia
     (0x0D80, 0x0DFF),                                      # Sinhala
+    (0x0590, 0x05FF), (0xFB1D, 0xFB4F),                    # Hebrew
+    (0x0530, 0x058F), (0xFB13, 0xFB17),                    # Armenian
     (0x1200, 0x137F), (0x1380, 0x139F),                    # Ethiopic
     (0x2D80, 0x2DDF), (0xAB00, 0xAB2F),
 ]
@@ -279,6 +287,10 @@ def main() -> int:
          [(0x0B00, 0x0B7F)]),
         ("sinhala-subset", SINHALA, "Noto Sans Sinhala",
          [(0x0D80, 0x0DFF)]),
+        ("hebrew-subset", HEBREW, "Noto Sans Hebrew",
+         [(0x0590, 0x05FF), (0xFB1D, 0xFB4F)]),
+        ("armenian-subset", ARMENIAN, "Noto Sans Armenian",
+         [(0x0530, 0x058F), (0xFB13, 0xFB17)]),
     ]:
         if Path(font_path).exists():
             inject(marker, script_subset_b64(font_path, ranges))

@@ -14,3 +14,9 @@ config (`click`/`hover`/`fill`/…) apply per story in extra labelled
 renders — see `shotverdict.config.json` here for a menu-open
 scenario shape; adjust selectors to your components. In CI use the
 Action input `storybook: http://localhost:6006`.
+
+Interaction-state recipe: `interaction-states.config.json` opens a
+menu (`#menu-button` -> `[role=menu]`) and a dialog
+(`#open-dialog` -> `[role=dialog]`, then Escape) as labelled
+renders, waiting for each state before asserting it visible —
+adjust the selectors to your components. It never submits a form.

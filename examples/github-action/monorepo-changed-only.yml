@@ -16,7 +16,7 @@ jobs:
         with:
           fetch-depth: 0
       # - run: <install + build + start apps/web on :3000>
-      - uses: hidecard/shotverdict@v3.3.0
+      - uses: hidecard/shotverdict@v3.4.0
         with:
           url: http://localhost:3000
           config: apps/web/shotverdict.config.json
@@ -30,7 +30,7 @@ jobs:
         with:
           fetch-depth: 0
       # - run: <install + build + start apps/docs on :3001>
-      - uses: hidecard/shotverdict@v3.3.0
+      - uses: hidecard/shotverdict@v3.4.0
         with:
           url: http://localhost:3001
           config: apps/docs/shotverdict.config.json
