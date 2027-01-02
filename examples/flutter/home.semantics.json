@@ -1,0 +1,48 @@
+{
+  "name": "Home",
+  "theme": "light",
+  "width": 390,
+  "height": 844,
+  "nodes": [
+    {
+      "label": "Free lessons for every student",
+      "text": "Free lessons for every student",
+      "fontSize": 17,
+      "rect": {
+        "x": 20,
+        "y": 120,
+        "width": 350,
+        "height": 48
+      },
+      "flags": []
+    },
+    {
+      "label": "Start learning",
+      "text": "Start learning",
+      "fontSize": 17,
+      "rect": {
+        "x": 20,
+        "y": 700,
+        "width": 350,
+        "height": 52
+      },
+      "flags": [
+        "isButton",
+        "hasTapAction"
+      ]
+    },
+    {
+      "label": "Settings",
+      "rect": {
+        "x": 330,
+        "y": 16,
+        "width": 44,
+        "height": 44
+      },
+      "flags": [
+        "isButton",
+        "hasTapAction"
+      ]
+    }
+  ]
+}

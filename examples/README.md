@@ -24,8 +24,8 @@ release.
 | [`github-action/`](github-action/README.md) | Action recipes: basic gate, changed-only PRs, monorepo changed-only (one job per app), SARIF to code scanning, baseline-in-CI |
 | [`mcp/`](mcp/README.md) | MCP server config for coding agents (`.mcp.json` shape) |
 | [`plugin/`](plugin/README.md) | Custom-check plugin in a JavaScript config |
-| [`storybook/`](storybook/README.md) | Storybook mode config + command |
-| [`flutter/`](flutter/README.md) | Flutter golden + semantics mode |
+| [`storybook/`](storybook/README.md) | Storybook mode config + command + interaction-state recipe |
+| [`flutter/`](flutter/README.md) | Flutter golden + semantics mode + semantics export recipe |
 | [`showcase/`](showcase/README.md) | Intentionally broken demo page behind the docs showcase screenshots |
 | [`shotverdict.config.example.json`](shotverdict.config.example.json) | Annotated JSON config |
 | [`shotverdict.config.example.cjs`](shotverdict.config.example.cjs) | JavaScript config with a plugin |

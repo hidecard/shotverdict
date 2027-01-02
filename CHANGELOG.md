@@ -1,5 +1,41 @@
 # Changelog
 
+## v3.4.0
+
+Hebrew/Armenian coverage + Storybook/Flutter recipes. 28
+checks (unchanged).
+
+- **Hebrew + Armenian coverage**: `tofu-glyph` and
+  `line-clipping` now cover Hebrew (U+0590–U+05FF plus
+  presentation forms, incl. niqqud stacked marks) and
+  Armenian (U+0530–U+058F plus ligatures) alongside Myanmar,
+  Thai, Khmer, Lao, Arabic, Devanagari, Bengali, Tamil,
+  Telugu, Malayalam, Kannada, Gujarati, Gurmukhi, Odia,
+  Sinhala and Ethiopic — eighteen complex scripts; the
+  Flutter text-width estimate counts Hebrew/Armenian base
+  glyphs at 0.65.
+- **Clean fixtures** (good-first seeds landed):
+  `clean-hebrew.html` (Hebrew only, RTL, niqqud) and
+  `clean-armenian.html` (Armenian only, ligature forms) —
+  both embed Noto subset fonts (OFL;
+  `scripts/make-fixture-fonts.py` now also injects
+  `hebrew-subset` and `armenian-subset`, and the tofu-box
+  font maps Hebrew/Armenian codepoints too). Both: zero
+  findings across phone/desktop x light/dark.
+- **Recipes**: Storybook interaction states
+  (`examples/storybook/interaction-states.config.json` —
+  menu and dialog open states as labelled renders, wait +
+  assertVisible, Escape closes the dialog; never submits a
+  form) and a Flutter semantics export example
+  (`examples/flutter/home.semantics.json` — worked export
+  shape; a format example, not a real-SDK capture).
+- Community good-first seeds refreshed (Hebrew/Armenian
+  fixtures and Storybook/Flutter recipes landed). Docs
+  EN+MM, README, skill and Product Hunt draft updated;
+  version/Action/MCP pins swept to 3.4.0. Showcase
+  screenshots remain the labelled v2.1.0 run; VS Code 0.4.0
+  pins CLI 3.0.0.
+
 ## v3.3.0
 
 Punjabi (Gurmukhi)/Odia coverage + Angular/Ember recipes. 28

@@ -13,7 +13,7 @@ Copy `shotverdict.config.json` to your project root and adjust
 `baseUrl`. Limits: dev plan port 4200 (`ng serve`); functional guards not named canActivate/canMatch, resolvers and APP_BASE_HREF/locale prefixes are not applied — verify with `routes` before trusting
 the list.
 
-## Form-state recipe (v3.3.0)
+## Form-state recipe (v3.4.0)
 
 `form-states.config.json` checks an Angular reactive form's error
 state: fill an invalid email, submit, wait for the `[role=alert]`

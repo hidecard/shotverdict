@@ -25,6 +25,18 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v3.4.0:** **Hebrew/Armenian coverage +
+Storybook/Flutter recipes** — `tofu-glyph` / `line-clipping`
+now cover **Hebrew** (U+0590–U+05FF, incl. niqqud) and
+**Armenian** (U+0530–U+058F) — eighteen complex scripts —
+with clean Hebrew-only RTL and Armenian-only fixtures
+(embedded Noto subset fonts, zero findings across
+phone/desktop × light/dark), a Storybook interaction-state
+recipe (`examples/storybook/interaction-states.config.json`
+— menu/dialog open states) and a Flutter semantics export
+example (`examples/flutter/home.semantics.json`). 28
+built-in checks (unchanged). See [CHANGELOG.md](CHANGELOG.md).
+
 **New in v3.3.0:** **Punjabi (Gurmukhi)/Odia coverage +
 Angular/Ember recipes** — `tofu-glyph` / `line-clipping` now
 cover **Gurmukhi** (U+0A00–U+0A7F) and **Odia**
@@ -1540,7 +1552,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v3.3.0
+      - uses: hidecard/shotverdict@v3.4.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1581,7 +1593,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v3.3.0
+      - uses: hidecard/shotverdict@v3.4.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1610,7 +1622,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v3.3.0
+      - uses: hidecard/shotverdict@v3.4.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -2083,6 +2095,9 @@ evidence only.
 
 ## Roadmap
 
+- **V3.4** ✅ — Hebrew/Armenian tofu/line-clipping
+  coverage and clean fixtures + Storybook interaction-state
+  and Flutter semantics recipes.
 - **V3.3** ✅ — Punjabi (Gurmukhi)/Odia tofu/line-clipping
   coverage and clean fixtures + Angular/Ember form-state recipes.
 - **V3.2** ✅ — Kannada/Gujarati tofu/line-clipping coverage
