@@ -1,0 +1,36 @@
+name: extract-release
+on:
+  push:
+    branches: [release/v3.8.0]
+    paths: ['.github/workflows/extract.yml']
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release/v3.8.0
+      - name: Extract overlay
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/keep/.github/workflows
+          for f in ci.yml publish.yml dogfood.yml; do cp ".github/workflows/$f" "/tmp/keep/.github/workflows/$f"; done
+          cp CONTRIBUTING.md /tmp/keep/CONTRIBUTING.md
+          tar -tzf shotverdict-v380.tgz | head -20
+          test "$(tar -tzf shotverdict-v380.tgz | grep -c '^package.json$')" = 1
+          tar -xzf shotverdict-v380.tgz
+          for f in ci.yml publish.yml dogfood.yml; do cp "/tmp/keep/.github/workflows/$f" ".github/workflows/$f"; done
+          cp /tmp/keep/CONTRIBUTING.md CONTRIBUTING.md
+          rm -f shotverdict-v380.tgz .github/workflows/extract.yml
+          node -e "const p=require('./package.json'); if(p.version!=='3.8.0') throw new Error('version '+p.version)"
+          grep -n '3.8.0' CHANGELOG.md | head -5
+      - name: Commit extracted tree
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          git commit -m 'release: v3.8.0'
+          git push origin HEAD:release/v3.8.0
