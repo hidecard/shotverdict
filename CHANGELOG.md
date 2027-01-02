@@ -1,5 +1,45 @@
 # Changelog
 
+## v3.6.0
+
+Cyrillic/Cherokee coverage + scenario upload action + Phoenix
+LiveView file-upload recipe. 28 checks (unchanged).
+
+- **Cyrillic + Cherokee coverage**: `tofu-glyph` and
+  `line-clipping` now cover Cyrillic (U+0400–U+04FF plus
+  supplement and extensions) and Cherokee (U+13A0–U+13FF
+  plus supplement) alongside Myanmar, Thai, Khmer, Lao,
+  Arabic, Devanagari, Bengali, Tamil, Telugu, Malayalam,
+  Kannada, Gujarati, Gurmukhi, Odia, Sinhala, Hebrew,
+  Armenian, Georgian, Greek and Ethiopic — twenty-two
+  complex scripts; the Flutter text-width estimate counts
+  Cyrillic/Cherokee base glyphs at 0.65.
+- **Clean fixtures** (good-first seeds landed):
+  `clean-cyrillic.html` (Cyrillic only) and
+  `clean-cherokee.html` (Cherokee only) — both embed Noto
+  subset fonts (OFL; `scripts/make-fixture-fonts.py` now
+  also injects `cyrillic-subset` and `cherokee-subset`, and
+  the tofu-box font maps Cyrillic/Cherokee codepoints too).
+  Both: zero findings across phone/desktop x light/dark.
+- **Scenario `upload` action**: `{ "type": "upload",
+  "selector": "input[type=file]", "value": "<local path>" }`
+  sets a local test file on a file input before checks
+  (config, MCP and schema updated). The file is sent to the
+  target app exactly as a user picking it would — use a
+  throwaway test file against dev/test only.
+- **Recipe**: Phoenix LiveView file-upload states
+  (`examples/phoenix/liveview-upload.config.json` — upload
+  selected and progress states as labelled renders, with a
+  bundled throwaway `upload-sample.txt`; never submits the
+  form).
+- Community good-first seeds refreshed (Cyrillic/Cherokee
+  fixtures and LiveView file-upload recipe landed). Docs
+  EN+MM (all pages: version badge, footer, script lists,
+  index callout), README, skill and Product Hunt draft
+  updated; version/Action/MCP pins swept to 3.6.0.
+  Showcase screenshots remain the labelled v2.1.0 run;
+  VS Code 0.4.0 pins CLI 3.0.0.
+
 ## v3.5.0
 
 Georgian/Greek coverage + Phoenix LiveView interaction recipe.

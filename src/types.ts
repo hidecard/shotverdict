@@ -144,18 +144,19 @@ export type ScenarioActionType =
   | 'waitForSelector'
   | 'waitForText'
   | 'pressKey'
-  | 'assertVisible';
+  | 'assertVisible'
+  | 'upload';
 
 export interface ScenarioAction {
   type: ScenarioActionType;
   /**
    * CSS selector (Playwright locator; first match is used). Required
-   * for click/hover/fill/waitForSelector; optional scope for
+   * for click/hover/fill/waitForSelector/upload; optional scope for
    * waitForText/pressKey/assertVisible (assertVisible needs a
    * selector or a text).
    */
   selector?: string;
-  /** Text to type for `fill` (required there, ignored otherwise). */
+  /** Text to type for `fill`; local file path for `upload` (required there). */
   value?: string;
   /** Visible text for `waitForText` / `assertVisible` (substring). */
   text?: string;
@@ -167,7 +168,7 @@ export interface ScenarioAction {
 
 /**
  * Interactive-state scenario (v1.4.0; waitForSelector/waitForText/
- * pressKey/assertVisible added v1.7.0): actions applied after load,
+ * pressKey/assertVisible added v1.7.0; upload added v3.6.0): actions applied after load,
  * before checks, in ADDITIONAL renders labelled with the scenario
  * name (base renders are unchanged). Applies to every route/story
  * unless `routes` limits it (substring/glob matched against the

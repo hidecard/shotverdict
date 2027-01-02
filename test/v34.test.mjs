@@ -62,26 +62,26 @@ test('v3.4.0 recipes: Storybook interaction config + Flutter semantics example',
 
 test('v3.4.0 surfaces: version, docs EN/MM, community, embedded fonts', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '3.5.0');
+  assert.equal(pkg.version, '3.6.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '3.5.0'); assert.equal(lock.packages[''].version, '3.5.0');
+  assert.equal(lock.version, '3.6.0'); assert.equal(lock.packages[''].version, '3.6.0');
   for (const f of ['README.md', 'CHANGELOG.md', 'skills/shotverdict/SKILL.md', 'community/PRODUCT-HUNT.md'])
-    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('3.5.0'), f);
+    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('3.6.0'), f);
   const en = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
   const mm = fs.readFileSync(path.join(root, 'docs/mm/index.html'), 'utf8');
-  assert.match(en, /New in v3\.5\.0/); assert.match(mm, /v3\.5\.0 အသစ်များ/);
+  assert.match(en, /New in v3\.6\.0/); assert.match(mm, /v3\.6\.0 အသစ်များ/);
   assert.match(en, /Georgian/); assert.match(mm, /Greek/);
-  assert.match(en, /<div class="tile"><div class="num">20<\/div>/);
-  assert.match(mm, /<div class="tile"><div class="num">20<\/div>/);
+  assert.match(en, /<div class="tile"><div class="num">22<\/div>/);
+  assert.match(mm, /<div class="tile"><div class="num">22<\/div>/);
   for (const lang of ['', 'mm/']) {
     for (const page of ['index', 'getting-started', 'checks', 'usage', 'complex-scripts', 'flutter', 'ci', 'integrations', 'community']) {
       const html = fs.readFileSync(path.join(root, 'docs', lang, `${page}.html`), 'utf8');
-      assert.ok(html.includes('<span class="ver">v3.5.0</span>'), `${lang}${page}`);
-      assert.ok(html.includes('ShotVerdict v3.5.0'), `${lang}${page} footer`);
+      assert.ok(html.includes('<span class="ver">v3.6.0</span>'), `${lang}${page}`);
+      assert.ok(html.includes('ShotVerdict v3.6.0'), `${lang}${page} footer`);
     }
   }
   const seeds = fs.readFileSync(path.join(root, 'community/GOOD-FIRST-ISSUES.md'), 'utf8');
-  assert.match(seeds, /landed in v3\.5\.0/);
+  assert.match(seeds, /landed in v3\.6\.0/);
   assert.ok(!/clean Hebrew page/.test(seeds), 'landed seed removed');
   assert.ok(!/clean Armenian page/.test(seeds), 'landed seed removed');
   assert.ok(!/Storybook interaction states/.test(seeds), 'landed seed removed');

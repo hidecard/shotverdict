@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="chr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean fixture: Cherokee-only page with a real Cherokee font</title>
+<style>  /* Embedded subset of Noto Sans Cherokee (OFL) covering exactly the
+     text on this page, so the fixture renders real glyphs on
+     any machine. Regenerate with scripts/make-fixture-fonts.py. */
+  @font-face { font-family: 'NotoSub'; src: /*cherokee-subset*/url(data:font/woff2;base64,d09GMgABAAAAABAsAA4AAAAAHDAAAA/ZAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbjEQcKgZgAIE0EQgKpASeGgE2AiQDgSQLVAAEIAUGByAb/RezERFsHACUkTEU/4cDbgyFmmJ/YSi0kUG6UiOTSLKmd6ZlXr0xO7HxEPlkfFMotY6K42B9zn/uwbVwC477tWvORkZIMuuH099LeknbS8eaEoRBToeRKIFUKPmFx0imp239W1hvZRe8FrtQ1woqDcRdFkSMikujOb0G47LmjIsslB+ddxB4S6uyUItEsFlnJAhmJrF9+P126cGeP9jedhp9kYgiDgV2Kw3AQwjEAi4/MuECH2nJr373CCDjCXw+/gLFvfJxuVwOjMLlcBKSUr0VqIdg/t9aaveH+BIV15MnT8i+ClXnsn9m4e/vBHiyIdrL5b0cFHhaFhrZGCBQjLZOVijR+KoK6ao6RSUQtQeUos6zMjfHt/f+tO4VF8aYUETA2HdflwABADxATAIoDAKqe3AGfkRBE//SCOBQ/C9tAg4ABgD4afjVZ7oO2ANQ1ghgQIvTAGq3iNUel1r3mBrauOwDaAnkaO/g+JdzQ9fuO11oJT4MpkfRE+iaOjKnyz3vDwqD4+DclW3NLq7s0CqGjBFlgMKiVKVtundiphRlwyMzpmq2kWPJXsOvhFGExRBPkopa6fRdoY8GbCnARqet7KDApLrl0VbjYxsNJHOR8SiGsEyv5Be6yggEW/DR13Yl3JrAIGaNEUIyA3wIKQKJCoB0ZkQzNKDCUULgHSiGKK3BjYWA4oRzFNDFb1RidJxNYRrgAvaZKEgZ7QMaHmyPRsAEMCNRWiG+Aw5lk3aYFVEzpevqHXEBEVYsCEVOCh89yTwGSbJpAwfzICGlQMVDt7gGK2UNR4M/zRBfsDW+Gxy6RjxSgdZd6dnFCh1dYdcAiSPNCuRJcg5Hj5HQPGhJYUUr0A50OJ2SDig+YEcWIBKPsCOOklYFYdc3JC0k2kpnulF2oCEX7QahI0q0iSMcjfF0mSi7chrW4KIo7QEPmngAbBhI2bzgQjHFQAug7HpqSy0UUZl/SzaFiaVJucPAynaA+AqjG0XR7lp8lYe2IQP8VLMFAy8QUFgYCwQyzKaUJQqGA7DWrpdearIj8AJgB+WQqtKGCH1M2zWBNL1VVdkGFN8VnimwRLAr1DG78ICAIERJ31kE/PidXa6HXY7j3/2dUvE+2CWsEhjY2o0UwCm2CCHKaJtmCe9C8EguZvgCiUJlsjtINsaIYVh8PinYMSGJCUWMTPLnX3hqB0gIqDr3wTYtZdWAZLiFiqlcvoEekqw/ksUPV2llPFI0H0LANeRRB/h0Hkhsz0MAcilJiqQkABlHxwd6zcyUQYzw8Xq/wZzX7wLEgfyBjZJNe9gyIUxZACDbCScGgz20SV8GBjDwesdZXpRV3TBt1+OFf/l/E2B6exhOkKANyyn6fo+7KqIAIxqyUKFEhhQJfLg8x6iAwCNXAOhNwhK+V/BlvZTpFdWOYsgBgH8hpee0QDuv1NiZS4CYXoNOEX1FGGYx/BlLQpnnT47ZC75Mt5AlDBefcEZ4IMs3yMfBnbEimrmE4RsdGOjo7sJAA5yYCbGYgwMT42DRKxiM/A/MzB/L7jYxiLLTQizTPOiyolrMZIO6F1C0duSmh3ZBi9JIwGxGo/2SBDgz701OHMVMFrb3tgNl0PSGbgYGmosSKLQYoC8tuL0Wuqa0Rx77Xej8bq3oyALUbbNhJv9Lz265QloIAwSYb7CkqN+sESvomi9sbHefbAJNDjoCADpZYRcw1Nxwq1Vrovcun9br8keOXQozHQVdR3Ihio7RSFCo+S+dp6vaYya6wmTyUQgz+UNPI6TmX4Au1L8rcDJ2HokBdCQuqYHCkQW8WNZKPIHA1hHCR61Bwms3iR1sRTflMCZhgKBRe+evtFMS2r6WrkYCcuQp1H0cVe6K7ZjpVXQOfFX9xKwzNnXK1VB2VrHuhNVqxSAqHzNyfmotkyBBDqZd8EDHrdcGxNKzmAmi9xl0tZQlBDLB5GBC1KVE+1AUJFF8MRecs9komw0itkZ96+HpWANiWrMaWAt0r8nK00IsQOj3emNT+10NLsjLd+4s2n8DIhfN2bXgge6wRurIkYFLu2OTuyCui+fr43c9nSC7rNrxVs+Za6aDW6wpdbsfNkQ/jQRbAZwNBqj2mGRCWP0SJYLJLhwTlwFidI8TdqpdPgAkQCFKRzkkwKBqpkbHK1gUFhw3IUlhZpOj5i/E9laNHYtBGIkZm7B6ISm37MuFi8oxCR9fOYrVEEQcpsWNdIXFWpgZh7jcsXXNn+4aX4Gaj645UwEQRh6MipnXrXyoV1SxGynzxrxifv6GO++wpsDCa8G2LdnuDl/o3g6TLQ/J5opaG+P3WywFLw1lBBNaKNm9aaGop4/6Ytaa+FBzmg0CwCJaby3D/OeRW2p6ZYMg5gzghWv3lowh7Z4BbZBbqbsxegkzXRGcyUmKGw5WnNOtOdgbhtsB6Dox4RGfguRrItatQWz7xPwiJJ6ZYmPbxpt3PwvtEfsP+OlsUCyUM8K1UrYmN1T7N3mpeFvpM56DWboBZyAwnclGMbXojpZNv5qBAyJJZeNn3xuxYIGMss48cunlUPeVnV86Gm8+9nB7UtDlhk1ngvmrd2bgbjRHh83w55/K+GDq4VSUuSS2BEijNfYajX10zN7Zc4dnzl+cbkutHxm1bBkb3N69DtTAcQMdLPXK9QqH4zQ9gkO4BtFpEDzI7oJKaZQ6wKNRKstSncrMZlyfZv8f5tVje8aSzmcvT2kCT/BSJPsh0sCbbpvmIQ0Ps0sQHPjiXfI5mt/futapf8XOKxEFXFFUiSGeW1DTVCqJpxTHXeEb+VRNzyQQ/G+cQPx9NRafbRsblYLmDmm9PEVEqpRCTWoyWMq/tmzQxJadl87M7Lu6/dOU35epdFSqUlpYNqZNq/RK9vITS9N5aZrKovU1Y0XxmcHvM45MnBwWvRsW9tZHYdvqLeCo0fmaW3Ks80k3t2vbjDiBTKmnCAQHXDQ2z2My1ONXF+fzbK+Ul7IVnCxdSkKUSqXx/iVBFDsHN0eowrM6C8pj870ehQoTnc87ej/ZKmNHSpRxMTFCCeH3OoHk+NiJQnB5BNVXCIbQQrOcHMyVRpTrEpKzjEY1Ubqm0PtkBbU6U2DKyRF3d0ty/NKXiN17iw71hylbD5G63Q1N+qP7jUm7FI7ZlZLYH4LjU/TqUHY6kI7EfPQ3rkaWXmy8wVaW+wRFCJjSM1hZZoGyJqh/jABqGwevRKV6Ob3vxh5cwaQSWB73vv73BwGCv8Z1iEV8qHiQbhk4sp2nR/Cv8MN3x424IVmVEQbscTXyo6oPN6kRfBGuR6IPeCUe0CM46von72lQ7yRMulKOIvCRWIP3+jD/v9ycz6/0x6rzzE9HqT5yspCB4ZYNWGH28X/FVUhzvPVUelV2CSdvGb8/oM4llVwbLy4Vt29ZuyHpjfi8QD757HZlP3FcNsdmxAYQy/rs0tDhuD0l4gylISGybNkoeSh7Rg+0Lr+j5ysxrzEH5aJsfx5KBo+kqQcbkgCV9/GVwjhBklc3YJ/flIXgANcgq979rgeu/GrDwAOcz1N/4ATSarPsyIfX/z620aZF8H9wNWJTTOm3s8s64H4nnWs5AX6WU7m2WhFTZ0zlRokDPoKBYocUF9fqotIDwiQcMtXpgqNv5srEkLg4iYj+Y43milShvNIglZHJ4TNualwjNIB4XIOs29C7ea20Oi6lkMcNKVDG4+4pTuyLjj5bnngo4uVajYqg6it7WPhiPejU0csnmjIPm3Orww0rVX7SDpEdVaJzilq1fnL7ptWWNm1ZOp9r4dKM/J/5NPIG/ahYXtARZYi7gHAdctJ76TJ4c0W8qL6yddVVnayShVyY23j5/bFBSUXxLqdVTEmy/yxvs88GTa5l56XTk+gKQ+OHGLv3FdOWEaGZnGBN3dpBtFRdqIiT8x3FrRK4Is3So9YLL4sDnHaQm9d9pzLudBvoSs4wm/FwUQN/GryWzyzO7A9PVFBMzSjXjbCP/Cky3X5aE6yMEEhGevZOHzuUWu6uCX9gfm2MW+WjGLxSUHy6a7JtuoLIKiyXmWSLcmuqqJTkST+WnZIidEzKT6pH/qjYNlxQ/ipCm1pSWSxTpRm4deWggpurB8YGNfL+x9Ygmx5uUGQYqeqUePVilkMya/ESMVeZIBDptQ0dPcAD9Utnidh5fXw76pqIFaw18FIC9xKBX5rVkSGyhIQkbXmk8JbzWC/v3pLkTIFSpObHBjer/GMETlrO34Z13HX26SMUMDFjHvu70p2dz61krmufWxaVm5CZl9ri3+m/n0LwN3gWostC8MNdAZDKAfYhy7vWSz0fLL40jjDwmwNWB+/6G1nLu/w/t3IDsaur7xpuj39/UgLyve7+q+OJxI543T79tx7B/8MzkR+BVp7YdXauNfOwWV/B0a2U+0n7ZHbF5gzH8FVrJsxBnyvzRFcVi3JGqsE/akrb1mn9vjgVxcnIDIvWkHmGkuUOWZb5RTTI4Obq3s7RyMo2A2d1RMsWVeJzdq4wcXlaSaoOdLBl/+XpOtXhrcaq5PJgSYbuT/zLSI29hy5R9mPQaPt4/R6/+rkIJ5arlypIqMzpjABfSsmJxvP4JbWtBo7EMwJGWEE39Plvom+odmMlP1Wsy0wSKpJEgmyRRJIJynl0x+XjjZojE8ZqTTUnVhboYXVz/tbR6/UDg1fimt6dW01NU2Xp5YqrXC0S+WdkFhJhJoK7VnpyGdgSXnqaIEkcEiEoAd/Jy60qXOrmJluEOShS5ImBH63lKaTXqhrz24lsQ1Md33Mgfq2GJyzbomqSJytnqoxkjTwrs6o+wXEwZlDf0Cc2iKsCLbJM+elQRfgh3V5jeDShKcZ3Meg051yH4hBNgCIskKMUJbhUR+pBD2Pq6NXplvQDW6iyqSNXp5vTD26mErk32OzlWzrGW7TNOU7af50P6VsKHQ3QkmNXvdw3d04AFlJ+hN/ZLjhYsqF9tJAqW1vdnD9HpJYrettnDAXH2p50R16ICG0UiyW0DFIew8lQh8UoDJKw9jQiZm9jz6mM8YtpfNH2Qk2cNpbHr6o4MPu8strtwxNDkmyPp28iz9vuzu84+jFlCwVhxoK6UvdoHzjPGCutq2ruHM2VjOHZjbOP6r99GSB9ykN0eQjuu2VInZ8q1fJRWI2p9LKyTcXbO7ZsJdOSRMLchOrajM7qInGamBDkjIOH83/EK7S9a0t++jDld3uE/hUAeLjLHwOAvzy1NfZv3rJbDAA0oPkq8I+BX66UAXt5NR+ZtzryDl6RH5D63vpxLuJTLYnLhHvZcLyJrhiQ7GOk/oTR77CnqXGyGWk0sGKxgElfDMI9TLw34GYHpK4mauUldcqx29yTUJu08mOyfYSrPzQMRpfF6Uo8/RjKTC+rI2FxICokOwAIg0A8MoF99iYDOrVNPpSGnBT/KeoI) format('woff2'); }
+  body { font-family: 'NotoSub', sans-serif; line-height: 1.9; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ffffff; color: #111827; line-height: 1.9; font-size: 17px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 20px; border-bottom: 1px solid #cbd5e1; }
+  .brand { font-weight: 700; font-size: 20px; margin-inline-end: auto; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 14px; color: #1d4ed8; text-decoration: none; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 48px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; border-radius: 10px; border: 2px solid #1d4ed8; background: #1d4ed8; color: #ffffff; font-size: 17px; font-family: inherit; cursor: pointer; text-decoration: none; white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+  .card { border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; margin: 16px 0; }
+  footer { padding: 20px; border-top: 1px solid #cbd5e1; color: #334155; }
+  a:focus-visible, button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f172a; color: #f1f5f9; }
+    header, footer, .card { border-color: #334155; }
+    nav a { color: #93c5fd; }
+    .btn { background: #2563eb; border-color: #2563eb; }
+    footer { color: #cbd5e1; }
+    a:focus-visible, button:focus-visible { outline-color: #93c5fd; }
+  }
+</style></head>
+<body>
+<header><span class="brand">ᏗᏕᎶᏆᏍᏗ</span>
+<nav><a href="#lessons">ᏗᏕᎶᏆᏍᏗ</a><a href="#about">ᎠᏴᏫ</a></nav></header>
+<main>
+<h1>ᏣᎳᎩ ᏗᏕᎶᏆᏍᏗ ᏂᎦᏓ</h1>
+<p>ᎣᏏᏲ, ᏗᏂᏠᎮᏗ ᏗᏕᎶᏆᏍᏗ ᎠᎴ ᏗᏟᏃᎮᏗ ᏧᏬᏪᎳᏅᎯ. 1 2 3</p>
+<p>ᏣᎳᎩ ᏗᎪᏪᎵ ᏗᏓᏘᏅᏍᏗ: Ꭰ, Ꭱ, Ꭲ, Ꭳ, Ꭴ, Ꭵ, Ꭶ, Ꭷ, Ꭸ, Ꭹ, Ꭺ, Ꭻ.</p>
+<div class="actions"><button class="btn" type="button">ᏗᏕᎶᏆᏍᏗ ᎠᏓᏅᏙ</button></div>
+<section id="lessons">
+<article class="card"><h2>ᏗᎪᏪᎵ</h2><p>ᏗᏕᎶᏆᏍᏗ ᎠᎴ ᏗᏟᏃᎮᏗ, ᏩᏙ ᏗᏂᏠᎮᏗ.</p></article>
+<article class="card"><h2>ᎠᏓᏅᏙ</h2><p>ᎠᏓᏅᏙ ᏗᏕᎶᏆᏍᏗ, ᎤᏬᏪᎳᏅᎯ ᎠᎴ ᏗᎪᏪᎵ.</p></article>
+</section>
+<p id="about">ᏂᎦᏓ ᏗᏂᏠᎮᏗ, ᏗᏟᏃᎮᏗ ᎠᎴ ᎠᏴᏫ.</p>
+</main>
+<footer><p>ᏣᎳᎩ ᏗᎪᏪᎵ. ᏩᏙ.</p></footer>
+</body>
+</html>

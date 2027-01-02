@@ -281,7 +281,7 @@
       "type": "string"
     },
     "scenarios": {
-      "description": "Interactive-state scenarios: extra labelled renders per route/story with click/hover/fill/waitForSelector/waitForText/pressKey/assertVisible actions applied before checks. A failed action marks that render INCOMPLETE. routes limits a scenario (substring/glob vs route URL or story name).",
+      "description": "Interactive-state scenarios: extra labelled renders per route/story with click/hover/fill/waitForSelector/waitForText/pressKey/assertVisible/upload actions applied before checks. A failed action marks that render INCOMPLETE. routes limits a scenario (substring/glob vs route URL or story name).",
       "type": "array",
       "maxItems": 20,
       "items": {
@@ -322,13 +322,14 @@
                     "waitForSelector",
                     "waitForText",
                     "pressKey",
-                    "assertVisible"
+                    "assertVisible",
+                    "upload"
                   ]
                 },
                 "selector": {
                   "type": "string",
                   "minLength": 1,
-                  "description": "CSS selector. Required for click/hover/fill/waitForSelector; optional scope for waitForText/pressKey/assertVisible."
+                  "description": "CSS selector. Required for click/hover/fill/waitForSelector/upload; optional scope for waitForText/pressKey/assertVisible."
                 },
                 "value": {
                   "type": "string",

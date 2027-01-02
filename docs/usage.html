@@ -19,7 +19,7 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v3.5.0</span>
+    <span class="ver">v3.6.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -239,7 +239,7 @@ console.log(flutterResult.flutter, flutterResult.findings);</code></pre>
         <tr><td><code>browser</code></td><td>string</td><td><code>"chromium"</code> (default), <code>"firefox"</code> or <code>"webkit"</code>. Same as <code>--browser</code>.</td></tr>
         <tr><td><code>storybook</code></td><td>string</td><td>Storybook base URL. When set, stories are checked instead of <code>baseUrl</code>/<code>routes</code>. Same as <code>--storybook</code>.</td></tr>
         <tr><td><code>maxStories</code></td><td>number</td><td>Cap stories checked in Storybook mode. Default 50. Same as <code>--max-stories</code>.</td></tr>
-        <tr><td><code>scenarios</code></td><td>object[]</td><td>Interactive states: <code>{name, actions: [{type: click|hover|fill, selector, value?}], routes?}</code> — extra labelled renders per route/story with actions applied before checks. A failed action is INCOMPLETE. See <a href="flutter.html#engines-storybook">scenarios</a>.</td></tr>
+        <tr><td><code>scenarios</code></td><td>object[]</td><td>Interactive states: <code>{name, actions: [{type: click|hover|fill|waitForSelector|waitForText|pressKey|assertVisible|upload, selector, value?}], routes?}</code> — extra labelled renders per route/story with actions applied before checks. A failed action is INCOMPLETE. See <a href="flutter.html#engines-storybook">scenarios</a>.</td></tr>
         <tr><td><code>stressScripts</code></td><td>boolean</td><td>Arabic-RTL + Devanagari sample-text renders. Same as <code>--stress-scripts</code>.</td></tr>
         <tr><td><code>reducedMotion</code></td><td>boolean</td><td>Prefers-reduced-motion renders + <code>reduced-motion</code> check. Same as <code>--reduced-motion</code>.</td></tr>
         <tr><td><code>workers</code> / <code>renderWorkers</code></td><td>number</td><td>Route parallelism / within-route render parallelism (1–16, default 1). Same as <code>--workers</code> / <code>--render-workers</code>.</td></tr>
@@ -262,7 +262,7 @@ console.log(flutterResult.flutter, flutterResult.findings);</code></pre>
 </div>
 <footer>
 <div class="footer-inner">
-    <p><strong>ShotVerdict v3.5.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v3.6.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

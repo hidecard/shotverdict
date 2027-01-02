@@ -83,25 +83,25 @@ test('v3.0.0 monorepo changed-only: prefixes stripped, shared widens', () => {
   assert.deepEqual(sel.routes, ['/pricing']);
   assert.equal(sel.allRoutes, false);
   const yml = fs.readFileSync(path.join(root, 'examples/github-action/monorepo-changed-only.yml'), 'utf8');
-  assert.match(yml, /hidecard\/shotverdict@v3\.5\.0/);
+  assert.match(yml, /hidecard\/shotverdict@v3\.6\.0/);
   assert.match(yml, /apps\/web\/shotverdict\.config\.json/);
   assert.match(yml, /fetch-depth: 0/);
 });
 
 test('v3.0.0 surfaces: version, docs EN/MM, community, embedded fonts', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '3.5.0');
+  assert.equal(pkg.version, '3.6.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '3.5.0'); assert.equal(lock.packages[''].version, '3.5.0');
+  assert.equal(lock.version, '3.6.0'); assert.equal(lock.packages[''].version, '3.6.0');
   const docs = fs.readdirSync(path.join(root, 'docs'), { recursive: true }).filter((f) => String(f).endsWith('.html')).map((f) => fs.readFileSync(path.join(root, 'docs', f), 'utf8')).join('\n');
   assert.match(docs, /New in v2\.9\.0/); assert.match(docs, /v2\.9\.0 အသစ်များ/);
-  assert.match(docs, /<span class="ver">v3\.5\.0<\/span>/);
-  assert.match(docs, /ShotVerdict v3\.5\.0/);
+  assert.match(docs, /<span class="ver">v3\.6\.0<\/span>/);
+  assert.match(docs, /ShotVerdict v3\.6\.0/);
   assert.match(docs, /Monorepos \(v2\.9\.0\)/);
   assert.match(docs, /Monorepo များ \(v2\.9\.0\)/);
-  assert.match(docs, /Bengali, Tamil, Telugu, Malayalam, Kannada, Gujarati, Gurmukhi, Odia, Sinhala, Hebrew, Armenian, Georgian, Greek and Ethiopic/);
+  assert.match(docs, /Bengali, Tamil, Telugu, Malayalam, Kannada, Gujarati, Gurmukhi, Odia, Sinhala, Hebrew, Armenian, Georgian, Greek, Cyrillic, Cherokee and Ethiopic/);
   for (const f of ['README.md', 'CHANGELOG.md', 'skills/shotverdict/SKILL.md', 'community/PRODUCT-HUNT.md'])
-    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('3.5.0'), f);
+    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('3.6.0'), f);
   const seeds = fs.readFileSync(path.join(root, 'community/GOOD-FIRST-ISSUES.md'), 'utf8');
   assert.match(seeds, /landed in v3\.0\.0/);
   assert.ok(!/clean Ethiopic page/.test(seeds), 'landed seed removed');
