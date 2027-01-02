@@ -1,4 +1,4 @@
-# Reddit update post — ShotVerdict v3.7.0 (draft, not posted)
+# Reddit update post — ShotVerdict v3.8.0 (draft, not posted)
 
 Draft only — the maker approves before anything is posted, and
 only to a subreddit whose rules allow maker updates. Honest
@@ -6,7 +6,7 @@ maker disclosure included in the post body.
 
 ---
 
-Title: ShotVerdict v3.7.0 — visual QA for AI-built apps, now checking Mongolian + Tibetan text (24 complex scripts)
+Title: ShotVerdict v3.8.0 — visual QA for AI-built apps, now checking Thaana + Syriac text (26 complex scripts)
 
 Hi all — maker here, posting about my own open-source project
 (so this is a maker update, not an independent review).
@@ -22,17 +22,14 @@ command, no cloud, no API key:
 
 `npx shotverdict@latest check http://localhost:3000`
 
-New in v3.7.0:
+New in v3.8.0:
 
-- Mongolian (U+1800–U+18AF) and Tibetan (U+0F00–U+0FFF,
-  incl. stacked subjoined consonants) tofu/line-clipping
-  coverage with clean fixtures — 24 complex scripts total.
-  Honest note: traditional Mongolian is vertical; the fixture
-  renders horizontally with generous line-height just to prove
-  no false findings on correct glyphs.
-- Laravel Livewire file-upload recipe: upload selected and
-  progress states as labelled renders, form never submitted
-  (throwaway file, dev/test only).
+- Thaana (U+0780–U+07BF, Dhivehi) and Syriac (U+0700–U+074F
+  plus supplement) tofu/line-clipping coverage with clean RTL
+  fixtures — 26 complex scripts total.
+- Laravel Livewire interaction recipe: modal open and
+  live-search results states as labelled renders, form never
+  submitted (dev/test only).
 
 Links:
 

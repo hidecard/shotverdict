@@ -1,0 +1,64 @@
+{
+  "$schema": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.config.schema.json",
+  "framework": "laravel",
+  "baseUrl": "http://127.0.0.1:8000",
+  "routes": [
+    "/",
+    "/dashboard"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "scenarios": [
+    {
+      "name": "modal open state",
+      "routes": [
+        "/dashboard"
+      ],
+      "actions": [
+        {
+          "type": "click",
+          "selector": "#open-modal"
+        },
+        {
+          "type": "waitForSelector",
+          "selector": "[role=dialog]"
+        },
+        {
+          "type": "assertVisible",
+          "selector": "[role=dialog]"
+        },
+        {
+          "type": "pressKey",
+          "key": "Escape"
+        }
+      ]
+    },
+    {
+      "name": "live search results state",
+      "routes": [
+        "/dashboard"
+      ],
+      "actions": [
+        {
+          "type": "fill",
+          "selector": "#search",
+          "value": "lesson"
+        },
+        {
+          "type": "waitForSelector",
+          "selector": "#search-results li"
+        },
+        {
+          "type": "assertVisible",
+          "selector": "#search-results"
+        }
+      ]
+    }
+  ],
+  "security": {
+    "profile": "balanced"
+  },
+  "failOn": "error"
+}

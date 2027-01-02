@@ -25,6 +25,18 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v3.8.0:** **Thaana/Syriac coverage + Livewire
+interaction recipe** — `tofu-glyph` / `line-clipping` now
+cover **Thaana** (U+0780–U+07BF, Dhivehi vowel marks) and
+**Syriac** (U+0700–U+074F plus supplement, vowel points) —
+twenty-six complex scripts — with clean Thaana-only and
+Syriac-only RTL fixtures (embedded Noto subset fonts, zero
+findings across phone/desktop × light/dark), and a Laravel
+Livewire interaction recipe
+(`examples/laravel/livewire-interaction.config.json` — modal
+open and live-search results states, form never submitted).
+28 built-in checks (unchanged). See [CHANGELOG.md](CHANGELOG.md).
+
 **New in v3.7.0:** **Mongolian/Tibetan coverage + Livewire
 file-upload recipe** — `tofu-glyph` / `line-clipping` now
 cover **Mongolian** (U+1800–U+18AF) and **Tibetan**
@@ -1592,7 +1604,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v3.7.0
+      - uses: hidecard/shotverdict@v3.8.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1633,7 +1645,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v3.7.0
+      - uses: hidecard/shotverdict@v3.8.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1662,7 +1674,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v3.7.0
+      - uses: hidecard/shotverdict@v3.8.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -2135,6 +2147,9 @@ evidence only.
 
 ## Roadmap
 
+- **V3.8** ✅ — Thaana/Syriac tofu/line-clipping
+  coverage and clean fixtures + Laravel Livewire
+  interaction recipe.
 - **V3.7** ✅ — Mongolian/Tibetan tofu/line-clipping
   coverage and clean fixtures + Laravel Livewire
   file-upload recipe.

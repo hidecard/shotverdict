@@ -7,12 +7,14 @@ land with a test or a docs/example change the suite can verify.
 
 1. **Myanmar docs review** (already issue #12) — native-speaker pass
    over the Myanmar pages under `docs/mm/`.
-2. **Fixture: clean Thaana page** — like the Mongolian/Tibetan
+2. **Fixture: clean Nko page** — like the Thaana/Syriac
    fixtures, embedded subset font, proving no false
-   tofu/clipping findings on correct Thaana text (needs
-   Thaana added to the probe script ranges first, like
-   Mongolian and Tibetan were in v3.7.0).
-   (Mongolian/Tibetan fixtures and the Laravel Livewire
+   tofu/clipping findings on correct Nko text (needs
+   Nko added to the probe script ranges first, like
+   Thaana and Syriac were in v3.8.0).
+   (Thaana/Syriac fixtures and the Laravel Livewire
+   interaction recipe landed in v3.8.0; Mongolian/Tibetan
+   fixtures and the Laravel Livewire
    file-upload recipe landed in v3.7.0; Cyrillic/Cherokee
    fixtures, the scenario upload action
    and the Phoenix LiveView file-upload recipe
@@ -27,12 +29,11 @@ land with a test or a docs/example change the suite can verify.
    fixtures and SvelteKit/Nuxt recipes landed in v3.0.0;
    monorepo changed-only docs, Ethiopic/Bengali fixtures
    and Laravel/Next.js recipes landed in v2.9.0.)
-3. **Fixture: clean Syriac page** — embedded subset font,
+3. **Fixture: clean Samaritan page** — embedded subset font,
    zero findings.
-4. **Recipe: Laravel Livewire interaction states** — scenario
-   example beyond the file-upload recipe (modal open and
-   live-search results states, wait + assertVisible, never
-   submits a form).
+4. **Recipe: Laravel Inertia interaction states** — scenario
+   example (modal open and live-search results states, wait +
+   assertVisible, never submits a form).
 5. **Flutter exporter on a real SDK** — run the README Dart snippet
    against a real Flutter project and report/fix what differs.
 6. **Windows path audit** — grep tests/docs for POSIX-only path

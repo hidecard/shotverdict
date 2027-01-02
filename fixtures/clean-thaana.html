@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="dv" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean fixture: Thaana-only RTL page with a real Thaana font</title>
+<style>  /* Embedded subset of Noto Sans Thaana (OFL) covering exactly the
+     text on this page, so the fixture renders real glyphs on
+     any machine. Regenerate with scripts/make-fixture-fonts.py. */
+  @font-face { font-family: 'NotoSub'; src: /*thaana-subset*/url(data:font/woff2;base64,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) format('woff2'); }
+  body { font-family: 'NotoSub', sans-serif; line-height: 2.2; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ffffff; color: #111827; line-height: 2.2; font-size: 17px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 20px; border-bottom: 1px solid #cbd5e1; }
+  .brand { font-weight: 700; font-size: 20px; margin-inline-end: auto; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 14px; color: #1d4ed8; text-decoration: none; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 48px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; border-radius: 10px; border: 2px solid #1d4ed8; background: #1d4ed8; color: #ffffff; font-size: 17px; font-family: inherit; cursor: pointer; text-decoration: none; white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+  .card { border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; margin: 16px 0; }
+  footer { padding: 20px; border-top: 1px solid #cbd5e1; color: #334155; }
+  a:focus-visible, button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f172a; color: #f1f5f9; }
+    header, footer, .card { border-color: #334155; }
+    nav a { color: #93c5fd; }
+    .btn { background: #2563eb; border-color: #2563eb; }
+    footer { color: #cbd5e1; }
+    a:focus-visible, button:focus-visible { outline-color: #93c5fd; }
+  }
+</style></head>
+<body>
+<header><span class="brand">ދިވެހި ބަސް</span>
+<nav><a href="#lessons">ސްކޫލު</a><a href="#about">ފޮތް</a></nav></header>
+<main>
+<h1>ދިވެހި ބަސް ސްކޫލު</h1>
+<p>އައްސަލާމު ޢަލައިކުމް! ދިވެހިރާއްޖެ މާލެ ދަރިވަރު މުދައްރިސް</p>
+<p>ކިޔެވުން އުނގެނުން ލިޔުން ފޮތް ދިވެހި</p>
+<div class="actions"><button class="btn" type="button">ސްކޫލު މަސައްކަތް</button></div>
+<section id="lessons">
+<article class="card"><h2>ފޮތް</h2><p>ސްކޫލު ފޮތް ކިޔެވުން</p></article>
+<article class="card"><h2>އުނގެނުން</h2><p>އުނގެނުން ސްކޫލު ޝުކުރިއްޔާ</p></article>
+</section>
+<p id="about">ދިވެހި ބަސް ދަރިވަރު ފޮތް</p>
+</main>
+<footer><p>ދިވެހި ބަސް ޝުކުރިއްޔާ</p></footer>
+</body>
+</html>

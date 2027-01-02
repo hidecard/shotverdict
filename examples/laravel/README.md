@@ -55,3 +55,19 @@ The form is NOT submitted, so no record is created — but the file
 really is sent to the app (Livewire stores it as a temporary
 upload), exactly as a user picking it would. Use a throwaway
 test file and point this at a dev/test app and database only.
+
+## Livewire interaction recipe (v3.8.0)
+
+`livewire-interaction.config.json` checks Livewire interaction
+states beyond first paint: a modal opened with `wire:click`
+(click `#open-modal`, wait for `[role=dialog]`, assert it is
+visible, close with Escape) and live-search results (fill the
+`wire:model.live` `#search` input, wait for `#search-results li`
+after the server round-trip, assert the results are visible) —
+each state is its own labelled render. Adjust the route and
+selectors to your component; if results render in a plain list
+without an id, point the wait at your results container. Livewire
+debounces `wire:model.live` (150ms by default) and the search is
+a real server request, so point this at a dev/test app and
+database. The recipe never submits a form, so no record is
+created; the modal button should only toggle component state.
