@@ -1,0 +1,75 @@
+name: Extract v3.4.0 (temporary)
+on:
+  push:
+    branches: [release-v3.4.0]
+    paths: ['.github/workflows/extract-v340.yml']
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release-v3.4.0
+          fetch-depth: 0
+      - name: Extract overlay preserving workflows and Contributors
+        run: |
+          set -euo pipefail
+          test -f shotverdict-v340.tgz
+          mkdir -p /tmp/pkg /tmp/keep
+          for f in ci publish dogfood; do cp ".github/workflows/$f.yml" "/tmp/keep/$f.yml"; done
+          cp README.md /tmp/keep/README.old.md
+          tar -tzf shotverdict-v340.tgz | head -50
+          tar -xzf shotverdict-v340.tgz -C /tmp/pkg
+          if [ ! -f /tmp/pkg/package.json ]; then echo 'package.json not at tgz root'; ls -la /tmp/pkg; exit 1; fi
+          node -e "const v=require('/tmp/pkg/package.json').version; console.log('version',v); if(v!=='3.4.0') process.exit(1)"
+          rsync -a --exclude='.git/' --exclude='shotverdict-v340.tgz' /tmp/pkg/ ./
+          mkdir -p .github/workflows
+          for f in ci publish dogfood; do cp "/tmp/keep/$f.yml" ".github/workflows/$f.yml"; done
+          python3 - <<'PY'
+          import re
+          old = open('/tmp/keep/README.old.md').read()
+          new = open('README.md').read()
+          m = re.search(r'^## Contributors\n.*?(?=^## |\Z)', old, re.M | re.S)
+          if m:
+              section = m.group(0).rstrip() + '\n\n'
+              missing = [ln for ln in section.splitlines() if '@' in ln and ln.strip() not in new]
+              if '## Contributors' not in new:
+                  if re.search(r'^## License\b', new, re.M):
+                      new = re.sub(r'^## License\b', section + '## License', new, count=1, flags=re.M)
+                  else:
+                      new = new.rstrip() + '\n\n' + section
+                  print('Restored full Contributors section')
+              elif missing:
+                  new = re.sub(r'(^## Contributors\n.*?)(?=^## |\Z)', lambda x: x.group(1).rstrip() + '\n' + '\n'.join(missing) + '\n\n', new, count=1, flags=re.M | re.S)
+                  print('Restored missing contributor lines:', missing)
+              else:
+                  print('Contributors already complete')
+              open('README.md', 'w').write(new)
+          PY
+          rm -f shotverdict-v340.tgz .github/workflows/extract-v340.yml
+          grep -n 'itshussainsprojects' README.md
+          grep -n 'simran611' README.md
+          ls .github/workflows/
+          head -80 CHANGELOG.md
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify tests (expect 293)
+        run: |
+          set -o pipefail
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          npm test 2>&1 | tee /tmp/test.log
+          grep -E '(tests|pass) 293' /tmp/test.log || { echo '293 count not found'; tail -30 /tmp/test.log; exit 1; }
+      - name: Commit extraction
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          git diff --cached --stat | tail -20
+          git commit -m 'release: v3.4.0'
+          git push origin HEAD:release-v3.4.0
