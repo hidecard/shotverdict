@@ -25,6 +25,20 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v3.7.0:** **Mongolian/Tibetan coverage + Livewire
+file-upload recipe** — `tofu-glyph` / `line-clipping` now
+cover **Mongolian** (U+1800–U+18AF) and **Tibetan**
+(U+0F00–U+0FFF, incl. stacked subjoined consonants) —
+twenty-four complex scripts — with clean Mongolian-only and
+Tibetan-only fixtures (embedded Noto subset fonts, zero
+findings across phone/desktop × light/dark; the Mongolian
+fixture renders horizontally with generous line-height —
+traditional Mongolian is vertical, see the fixture note), and
+a Laravel Livewire file-upload recipe
+(`examples/laravel/livewire-upload.config.json` — upload
+selected and progress states, form never submitted). 28
+built-in checks (unchanged). See [CHANGELOG.md](CHANGELOG.md).
+
 **New in v3.6.0:** **Cyrillic/Cherokee coverage + LiveView
 file-upload recipe** — `tofu-glyph` / `line-clipping` now
 cover **Cyrillic** (U+0400–U+04FF) and **Cherokee**
@@ -1578,7 +1592,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v3.6.0
+      - uses: hidecard/shotverdict@v3.7.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1619,7 +1633,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v3.6.0
+      - uses: hidecard/shotverdict@v3.7.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1648,7 +1662,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v3.6.0
+      - uses: hidecard/shotverdict@v3.7.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -2121,6 +2135,9 @@ evidence only.
 
 ## Roadmap
 
+- **V3.7** ✅ — Mongolian/Tibetan tofu/line-clipping
+  coverage and clean fixtures + Laravel Livewire
+  file-upload recipe.
 - **V3.6** ✅ — Cyrillic/Cherokee tofu/line-clipping
   coverage and clean fixtures + scenario `upload` action +
   Phoenix LiveView file-upload recipe.

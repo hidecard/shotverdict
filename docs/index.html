@@ -24,7 +24,7 @@ if(map[h]&&map[h].indexOf('index.html')!==0)location.replace(map[h]);})();
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v3.6.0</span>
+    <span class="ver">v3.7.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -84,11 +84,15 @@ npx shotverdict check http://localhost:3000</code></pre>
     <div class="tiles">
       <div class="tile"><div class="num">28</div><div class="lbl">checks: overflow, clipping, contrast, tap targets, focus indicator, reduced motion, images, tofu glyphs, bidi-overflow, security headers, mixed content, insecure forms, Flutter labels and blank goldens — each finding with a suggestedFix</div></div>
       <div class="tile"><div class="num">4</div><div class="lbl">renders of every route: phone + desktop, light + dark</div></div>
-      <div class="tile"><div class="num">22</div><div class="lbl">complex scripts checked for missing glyphs and clipped marks</div></div>
+      <div class="tile"><div class="num">24</div><div class="lbl">complex scripts checked for missing glyphs and clipped marks</div></div>
       <div class="tile"><div class="num">0</div><div class="lbl">cloud, API keys or accounts — screenshots never leave your machine</div></div>
     </div>
   </section>
 <section id="problem">
+    <div class="callout callout-tip">
+      <p class="callout-label">New in v3.7.0</p>
+      <p><strong>Mongolian/Tibetan coverage + Livewire file-upload recipe:</strong> <code>tofu-glyph</code>/<code>line-clipping</code> now cover <strong>Mongolian</strong> (U+1800–U+18AF) and <strong>Tibetan</strong> (U+0F00–U+0FFF, incl. stacked subjoined consonants) — twenty-four complex scripts — with clean Mongolian-only and Tibetan-only fixtures (embedded Noto subset fonts, zero findings across phone/desktop × light/dark; the Mongolian fixture renders horizontally with generous line-height — traditional Mongolian is vertical, noted in the fixture). New Laravel Livewire file-upload recipe (<code>examples/laravel/livewire-upload.config.json</code> — upload selected and progress states, form never submitted). 28 checks, unchanged.</p>
+    </div>
     <div class="callout callout-tip">
       <p class="callout-label">New in v3.6.0</p>
       <p><strong>Cyrillic/Cherokee coverage + LiveView file-upload recipe:</strong> <code>tofu-glyph</code>/<code>line-clipping</code> now cover <strong>Cyrillic</strong> (U+0400–U+04FF) and <strong>Cherokee</strong> (U+13A0–U+13FF) — twenty-two complex scripts — with clean Cyrillic-only and Cherokee-only fixtures (embedded Noto subset fonts, zero findings across phone/desktop × light/dark). New scenario <code>upload</code> action (sets a local test file on a file input) and a Phoenix LiveView file-upload recipe (<code>examples/phoenix/liveview-upload.config.json</code> — upload selected and progress states). 28 checks, unchanged.</p>
@@ -195,7 +199,7 @@ npx shotverdict check http://localhost:3000</code></pre>
 </div>
 <footer>
 <div class="footer-inner">
-    <p><strong>ShotVerdict v3.6.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v3.7.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>

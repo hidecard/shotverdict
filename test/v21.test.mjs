@@ -42,7 +42,7 @@ test('v2.1 examples: index, configs valid against schema keys, workflow pins cur
     if (file.endsWith('.yml')) {
       const yml = read(file);
       for (const m of yml.matchAll(/hidecard\/shotverdict@(v[\d.]+)/g)) {
-        assert.equal(m[1], 'v3.6.0', `${file} pin`);
+        assert.equal(m[1], 'v3.7.0', `${file} pin`);
       }
     }
   }
@@ -54,7 +54,7 @@ test('v2.1 examples: index, configs valid against schema keys, workflow pins cur
   );
   for (const recipe of ['basic.yml', 'changed-only.yml', 'sarif.yml']) {
     const yml = read(`examples/github-action/${recipe}`);
-    const block = yml.split('hidecard/shotverdict@v3.6.0')[1] || '';
+    const block = yml.split('hidecard/shotverdict@v3.7.0')[1] || '';
     for (const m of block.matchAll(/^          ([a-z][a-z-]*):/gm)) {
       assert.ok(inputs.has(m[1]), `${recipe}: undeclared input ${m[1]}`);
     }
@@ -63,7 +63,7 @@ test('v2.1 examples: index, configs valid against schema keys, workflow pins cur
   assert.match(read('examples/github-action/sarif.yml'), /security-events: write/);
   // MCP example is pinned and well-formed.
   const mcp = JSON.parse(read('examples/mcp/mcp.json'));
-  assert.deepEqual(mcp.mcpServers.shotverdict.args, ['shotverdict@3.6.0', 'mcp']);
+  assert.deepEqual(mcp.mcpServers.shotverdict.args, ['shotverdict@3.7.0', 'mcp']);
 });
 
 test('v2.1 plugin example loads and its check flags placeholder copy', async () => {
@@ -103,16 +103,16 @@ test('v2.1 community assets: honest, linked, shipped', () => {
 
 test('version 2.5.0 + community/examples documented on every surface', async () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '3.6.0');
+  assert.equal(pkg.version, '3.7.0');
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(lock.version, '3.6.0');
-  assert.equal(lock.packages[''].version, '3.6.0');
+  assert.equal(lock.version, '3.7.0');
+  assert.equal(lock.packages[''].version, '3.7.0');
   const { stdout } = await execFileAsync(
     process.execPath,
     [path.join(root, 'dist/cli.js'), '--version'],
     { timeout: 300000 }
   );
-  assert.equal(stdout.trim(), 'shotverdict 3.6.0');
+  assert.equal(stdout.trim(), 'shotverdict 3.7.0');
 
   const readme = read('README.md');
   const docs = fs.readdirSync(path.join(root, 'docs'), { recursive: true }).filter((f) => String(f).endsWith('.html')).map((f) => fs.readFileSync(path.join(root, 'docs', f), 'utf8')).join('\n');
@@ -134,8 +134,8 @@ test('version 2.5.0 + community/examples documented on every surface', async () 
   assert.match(docs, /href="community\.html"/);
   assert.match(docs, /New in v2\.3\.0/);
   assert.ok(docs.includes('v2.3.0 အသစ်များ'), 'MM v2.3.0 callout');
-  assert.match(docs, /<span class="ver">v3\.6\.0<\/span>/);
-  assert.match(docs, /ShotVerdict v3\.6\.0/);
+  assert.match(docs, /<span class="ver">v3\.7\.0<\/span>/);
+  assert.match(docs, /ShotVerdict v3\.7\.0/);
   // Historical v2.0.0 performance notes retained.
   assert.match(docs, /Performance \(v2\.0\.0\)/);
   assert.match(changelog, /## v2\.3\.0/);

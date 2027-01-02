@@ -1,0 +1,61 @@
+{
+  "$schema": "https://raw.githubusercontent.com/hidecard/shotverdict/main/shotverdict.config.schema.json",
+  "framework": "laravel",
+  "baseUrl": "http://127.0.0.1:8000",
+  "routes": [
+    "/",
+    "/uploads/new"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "scenarios": [
+    {
+      "name": "upload selected state",
+      "routes": [
+        "/uploads/new"
+      ],
+      "actions": [
+        {
+          "type": "upload",
+          "selector": "input[type=file]",
+          "value": "examples/laravel/upload-sample.txt"
+        },
+        {
+          "type": "waitForSelector",
+          "selector": ".upload-entry"
+        },
+        {
+          "type": "assertVisible",
+          "selector": ".upload-entry"
+        }
+      ]
+    },
+    {
+      "name": "upload progress state",
+      "routes": [
+        "/uploads/new"
+      ],
+      "actions": [
+        {
+          "type": "upload",
+          "selector": "input[type=file]",
+          "value": "examples/laravel/upload-sample.txt"
+        },
+        {
+          "type": "waitForSelector",
+          "selector": "progress, .upload-progress"
+        },
+        {
+          "type": "assertVisible",
+          "selector": ".upload-entry"
+        }
+      ]
+    }
+  ],
+  "security": {
+    "profile": "balanced"
+  },
+  "failOn": "error"
+}

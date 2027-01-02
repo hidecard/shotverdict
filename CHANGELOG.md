@@ -1,5 +1,46 @@
 # Changelog
 
+## v3.7.0
+
+Mongolian/Tibetan coverage + Laravel Livewire file-upload
+recipe. 28 checks (unchanged).
+
+- **Mongolian + Tibetan coverage**: `tofu-glyph` and
+  `line-clipping` now cover Mongolian (U+1800–U+18AF) and
+  Tibetan (U+0F00–U+0FFF, incl. stacked subjoined
+  consonants) alongside Myanmar, Thai, Khmer, Lao, Arabic,
+  Devanagari, Bengali, Tamil, Telugu, Malayalam, Kannada,
+  Gujarati, Gurmukhi, Odia, Sinhala, Hebrew, Armenian,
+  Georgian, Greek, Cyrillic, Cherokee and Ethiopic —
+  twenty-four complex scripts; the Flutter text-width
+  estimate counts Mongolian/Tibetan base glyphs at 0.65.
+- **Clean fixtures** (good-first seeds landed):
+  `clean-mongolian.html` (Mongolian only, incl. Mongolian
+  digits; rendered horizontally with generous line-height —
+  traditional Mongolian is vertical, noted in the fixture)
+  and `clean-tibetan.html` (Tibetan only, stacked subjoined
+  consonants, Tibetan digits) — both embed Noto subset
+  fonts (OFL; `scripts/make-fixture-fonts.py` now also
+  injects `mongolian-subset` and `tibetan-subset`, and the
+  tofu-box font maps Mongolian/Tibetan codepoints too).
+  Both: zero findings across phone/desktop x light/dark.
+- **Recipe**: Laravel Livewire file-upload states
+  (`examples/laravel/livewire-upload.config.json` — upload
+  selected and progress states as labelled renders, with a
+  bundled throwaway `upload-sample.txt`; the form is never
+  submitted, but the file is really sent as a temporary
+  upload — dev/test only).
+- Community good-first seeds refreshed (Mongolian/Tibetan
+  fixtures and Livewire file-upload recipe landed; new
+  Thaana/Syriac fixture and Livewire interaction seeds).
+  Dev.to/Reddit update drafts added under `community/`
+  (drafts only, nothing posted). Docs EN+MM (all pages:
+  version badge, footer, script lists, index callout),
+  README, skill and Product Hunt draft updated;
+  version/Action/MCP pins swept to 3.7.0. Showcase
+  screenshots remain the labelled v2.1.0 run; VS Code 0.4.0
+  pins CLI 3.0.0.
+
 ## v3.6.0
 
 Cyrillic/Cherokee coverage + scenario upload action + Phoenix
