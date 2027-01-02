@@ -1,0 +1,2 @@
+ShotVerdict LiveView upload recipe sample file.
+Throwaway test content — safe to upload to a dev/test app.

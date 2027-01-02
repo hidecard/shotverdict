@@ -1088,6 +1088,13 @@ export async function runChecks(options: RunOptions): Promise<RunResult> {
                       } else if (action.type === 'pressKey') {
                         if (locator) await locator.press(action.key as string, { timeout });
                         else await page.keyboard.press(action.key as string);
+                      } else if (action.type === 'upload') {
+                        // Set a local test file on the file input
+                        // (LiveView live_file_input etc.). The file
+                        // is sent to the target app by the browser,
+                        // exactly as a user picking it would — use a
+                        // throwaway test file against dev/test only.
+                        await locator!.setInputFiles(action.value as string, { timeout });
                       } else if (action.type === 'assertVisible') {
                         const assertLocator =
                           action.selector && action.text

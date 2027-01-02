@@ -262,7 +262,8 @@ open", "actions": [{ "type": "click", "selector": "#menu-button" },
 { "type": "waitForSelector", "selector": "#menu" },
 { "type": "waitForText", "text": "Welcome" },
 { "type": "pressKey", "key": "Escape" },
-{ "type": "assertVisible", "selector": "#menu" }], "routes": ["/"] }]
+{ "type": "assertVisible", "selector": "#menu" },
+{ "type": "upload", "selector": "input[type=file]", "value": "test-file.txt" }], "routes": ["/"] }]
 adds
 labelled renders per route/story (viewport x theme, normal text)
 with the actions applied before checks — open menus/modals, hover
@@ -300,7 +301,7 @@ running under prefers-reduced-motion: reduce (--reduced-motion
 renders, warn), tofu/missing
 glyphs, line-height clipping and bidi-overflow (RTL text overflowing
 its container, error) for complex scripts (Myanmar, Thai, Khmer, Lao,
-Arabic, Devanagari, Bengali, Tamil, Telugu, Malayalam, Kannada, Gujarati, Gurmukhi, Odia, Sinhala, Hebrew, Armenian, Georgian, Greek, Ethiopic), console errors, long unbroken strings (URL/email/unspaced phrase)
+Arabic, Devanagari, Bengali, Tamil, Telugu, Malayalam, Kannada, Gujarati, Gurmukhi, Odia, Sinhala, Hebrew, Armenian, Georgian, Greek, Cyrillic, Cherokee, Ethiopic), console errors, long unbroken strings (URL/email/unspaced phrase)
 clipped or spilling out of their container (unbroken-overflow, warn).
 Every finding carries
 suggestedFix {css?, diff?, note?}: a deterministic starting fix from

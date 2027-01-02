@@ -33,3 +33,18 @@ the form recipe: a modal open state (`#open-modal` ->
 `phx-change` round-trip, assert visible) — each state is its own
 labelled render. Adjust routes and selectors to your LiveView's
 ids. It never submits a form, so no record is created.
+
+## LiveView file-upload recipe (v3.6.0)
+
+`liveview-upload.config.json` checks LiveView upload states with
+the new scenario `upload` action (v3.6.0): it sets a local test
+file on the `live_file_input` (`input[type=file]`), then waits
+for the `.upload-entry` LiveView renders (and, in the second
+scenario, the `progress` / `.upload-progress` element) and
+asserts it is visible — each state is its own labelled render.
+`value` is the local file path, resolved from the directory you
+run ShotVerdict in; the bundled `upload-sample.txt` is throwaway
+content. Adjust the route, selectors and path to your LiveView.
+The file really is sent to the app, exactly as a user picking it
+would — point this at a dev/test database, and never submit the
+form unless creating the record is intended.

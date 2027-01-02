@@ -104,7 +104,7 @@ export const MCP_TOOLS = [
         storageState: { type: 'string', description: 'Path to a Playwright storageState JSON for authenticated checks. Contents never enter evidence/results.' },
         scenarios: {
           type: 'array',
-          description: 'Interactive-state scenarios: extra labelled renders per route/story with actions applied before checks. Each {name, actions:[{type:"click"|"hover"|"fill"|"waitForSelector"|"waitForText"|"pressKey"|"assertVisible", selector?, value?, text?, key?, timeoutMs?}], routes?}. A failed action makes that render incomplete, never silently clean. Overrides config scenarios.',
+          description: 'Interactive-state scenarios: extra labelled renders per route/story with actions applied before checks. Each {name, actions:[{type:"click"|"hover"|"fill"|"waitForSelector"|"waitForText"|"pressKey"|"assertVisible"|"upload", selector?, value?, text?, key?, timeoutMs?}], routes?}. A failed action makes that render incomplete, never silently clean. Overrides config scenarios.',
           items: {
             type: 'object',
             properties: {
@@ -115,7 +115,7 @@ export const MCP_TOOLS = [
                 items: {
                   type: 'object',
                   properties: {
-                    type: { type: 'string', enum: ['click', 'hover', 'fill', 'waitForSelector', 'waitForText', 'pressKey', 'assertVisible'] },
+                    type: { type: 'string', enum: ['click', 'hover', 'fill', 'waitForSelector', 'waitForText', 'pressKey', 'assertVisible', 'upload'] },
                     selector: { type: 'string' },
                     value: { type: 'string', description: 'Text to type (fill).' },
                     text: { type: 'string', description: 'Visible text (waitForText/assertVisible).' },

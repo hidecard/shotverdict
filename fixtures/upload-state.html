@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload state fixture</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; background: #ffffff; color: #111827; line-height: 1.6; }
+  main { max-width: 560px; margin: 0 auto; padding: 32px 20px; }
+  p { color: #334155; }
+  label { display: block; font-weight: 600; margin-bottom: 8px; }
+  input[type=file] { display: block; min-height: 48px; padding: 10px 0; font-size: 16px; max-width: 100%; }
+  .upload-entry { border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; margin-top: 16px; }
+  progress { width: 100%; height: 20px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f172a; color: #f1f5f9; }
+    p { color: #cbd5e1; }
+    .upload-entry { border-color: #334155; }
+  }
+</style></head>
+<body>
+<main>
+  <h1>Upload a file</h1>
+  <p>Choose a small test file. The selected-file entry and its progress bar appear below, like a LiveView upload entry after live_file_input changes.</p>
+  <label for="upload-input">Test file</label>
+  <input id="upload-input" type="file">
+  <div id="entries"></div>
+</main>
+<script>
+  document.getElementById('upload-input').addEventListener('change', (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const entry = document.createElement('div');
+    entry.className = 'upload-entry';
+    const name = document.createElement('p');
+    name.textContent = 'Selected: ' + file.name;
+    const bar = document.createElement('progress');
+    bar.className = 'upload-progress';
+    bar.max = 100;
+    bar.value = 100;
+    bar.setAttribute('aria-label', 'Upload progress');
+    entry.append(name, bar);
+    document.getElementById('entries').replaceChildren(entry);
+  });
+</script>
+</body>
+</html>

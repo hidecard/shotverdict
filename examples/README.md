@@ -20,7 +20,7 @@ release.
 | [`qwik/`](qwik/README.md) | Qwik City adapter: `src/routes` index-file discovery + form-state recipe |
 | [`angular/`](angular/README.md) | Angular adapter: Routes-array source discovery + form-state recipe |
 | [`ember/`](ember/README.md) | Ember adapter: `app/router` this.route discovery + form-state recipe |
-| [`phoenix/`](phoenix/README.md) | Phoenix adapter: `router.ex` source-only discovery + LiveView form-state and interaction-state recipes |
+| [`phoenix/`](phoenix/README.md) | Phoenix adapter: `router.ex` source-only discovery + LiveView form-state, interaction-state and file-upload recipes |
 | [`github-action/`](github-action/README.md) | Action recipes: basic gate, changed-only PRs, monorepo changed-only (one job per app), SARIF to code scanning, baseline-in-CI |
 | [`mcp/`](mcp/README.md) | MCP server config for coding agents (`.mcp.json` shape) |
 | [`plugin/`](plugin/README.md) | Custom-check plugin in a JavaScript config |

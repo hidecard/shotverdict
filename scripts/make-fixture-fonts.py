@@ -13,7 +13,7 @@ with no Myanmar/Thai/Arabic system fonts):
    fixtures/thai-khmer-clean.html (contributed in PR #5), so the
    clean Thai/Khmer page renders real glyphs everywhere.
 3. TofuBox — a DejaVu Sans subset (permissive license) whose cmap maps
-   Myanmar/Thai/Arabic/Devanagari/Bengali/Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Odia/Sinhala/Hebrew/Armenian/Georgian/Greek/Ethiopic/Khmer/Lao codepoints (and
+   Myanmar/Thai/Arabic/Devanagari/Bengali/Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Odia/Sinhala/Hebrew/Armenian/Georgian/Greek/Cyrillic/Cherokee/Ethiopic/Khmer/Lao codepoints (and
    U+FFFF) to the hollow-box glyph. On a machine with full system-font
    coverage a Latin-only stack does NOT produce tofu (the browser
    falls back per-glyph), so this synthetic font reproduces the
@@ -23,9 +23,9 @@ with no Myanmar/Thai/Arabic system fonts):
 Requires: pip install fonttools brotli, a Padauk-Regular.ttf and a
 DejaVuSans.ttf (paths below, override with PADAUK_TTF / DEJAVU_TTF),
 plus NotoSansThai/Khmer/Lao/Arabic/Devanagari/Ethiopic/Bengali/
-Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Oriya/Sinhala/Hebrew/Armenian/Georgian-Regular.ttf (Greek uses NotoSans-Regular.ttf) for those subsets (override with THAI_TTF /
+Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Oriya/Sinhala/Hebrew/Armenian/Georgian/Cherokee-Regular.ttf (Greek/Cyrillic use NotoSans-Regular.ttf) for those subsets (override with THAI_TTF /
 KHMER_TTF / LAO_TTF / ARABIC_TTF / DEVANAGARI_TTF / ETHIOPIC_TTF /
-BENGALI_TTF / TAMIL_TTF / TELUGU_TTF / MALAYALAM_TTF / KANNADA_TTF / GUJARATI_TTF / GURMUKHI_TTF / ORIYA_TTF / SINHALA_TTF / HEBREW_TTF / ARMENIAN_TTF / GEORGIAN_TTF / GREEK_TTF; skipped with a warning when missing).
+BENGALI_TTF / TAMIL_TTF / TELUGU_TTF / MALAYALAM_TTF / KANNADA_TTF / GUJARATI_TTF / GURMUKHI_TTF / ORIYA_TTF / SINHALA_TTF / HEBREW_TTF / ARMENIAN_TTF / GEORGIAN_TTF / GREEK_TTF / CYRILLIC_TTF / CHEROKEE_TTF; skipped with a warning when missing).
 
 Usage: python3 scripts/make-fixture-fonts.py
 """
@@ -89,6 +89,13 @@ GEORGIAN = os.environ.get(
 GREEK = os.environ.get(
     "GREEK_TTF", "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"
 )
+CYRILLIC = os.environ.get(
+    "CYRILLIC_TTF", "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"
+)
+CHEROKEE = os.environ.get(
+    "CHEROKEE_TTF",
+    "/usr/share/fonts/truetype/noto/NotoSansCherokee-Regular.ttf",
+)
 TELUGU = os.environ.get(
     "TELUGU_TTF", "/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf"
 )
@@ -136,6 +143,9 @@ SCRIPT_RANGES = [
     (0x0530, 0x058F), (0xFB13, 0xFB17),                    # Armenian
     (0x10A0, 0x10FF), (0x1C90, 0x1CBF), (0x2D00, 0x2D2F),  # Georgian
     (0x0370, 0x03FF), (0x1F00, 0x1FFF),                    # Greek
+    (0x0400, 0x04FF), (0x0500, 0x052F), (0x1C80, 0x1C8F),  # Cyrillic
+    (0x2DE0, 0x2DFF), (0xA640, 0xA69F),
+    (0x13A0, 0x13FF), (0xAB70, 0xABBF),                    # Cherokee
     (0x1200, 0x137F), (0x1380, 0x139F),                    # Ethiopic
     (0x2D80, 0x2DDF), (0xAB00, 0xAB2F),
 ]
@@ -303,6 +313,11 @@ def main() -> int:
          [(0x10A0, 0x10FF), (0x1C90, 0x1CBF), (0x2D00, 0x2D2F)]),
         ("greek-subset", GREEK, "Noto Sans (Greek)",
          [(0x0370, 0x03FF), (0x1F00, 0x1FFF)]),
+        ("cyrillic-subset", CYRILLIC, "Noto Sans (Cyrillic)",
+         [(0x0400, 0x04FF), (0x0500, 0x052F), (0x1C80, 0x1C8F),
+          (0x2DE0, 0x2DFF), (0xA640, 0xA69F)]),
+        ("cherokee-subset", CHEROKEE, "Noto Sans Cherokee",
+         [(0x13A0, 0x13FF), (0xAB70, 0xABBF)]),
     ]:
         if Path(font_path).exists():
             inject(marker, script_subset_b64(font_path, ranges))

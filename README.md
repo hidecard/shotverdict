@@ -25,6 +25,19 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v3.6.0:** **Cyrillic/Cherokee coverage + LiveView
+file-upload recipe** — `tofu-glyph` / `line-clipping` now
+cover **Cyrillic** (U+0400–U+04FF) and **Cherokee**
+(U+13A0–U+13FF) — twenty-two complex scripts — with clean
+Cyrillic-only and Cherokee-only fixtures (embedded Noto
+subset fonts, zero findings across phone/desktop ×
+light/dark), a new scenario `upload` action (sets a local
+test file on a file input), and a Phoenix LiveView
+file-upload recipe
+(`examples/phoenix/liveview-upload.config.json` — upload
+selected and progress states). 28 built-in checks
+(unchanged). See [CHANGELOG.md](CHANGELOG.md).
+
 **New in v3.5.0:** **Georgian/Greek coverage + Phoenix
 LiveView interaction recipe** — `tofu-glyph` / `line-clipping`
 now cover **Georgian** (U+10A0–U+10FF) and **Greek**
@@ -919,9 +932,11 @@ actions applied after load, before checks:
   `value`), `waitForSelector` (selector becomes visible),
   `waitForText` (`text` becomes visible, optional `selector` scope),
   `pressKey` (`key` in Playwright syntax — `Enter`, `Escape`, `Tab`,
-  `Control+k` — optionally on a `selector`), and `assertVisible`
+  `Control+k` — optionally on a `selector`), `assertVisible`
   (`selector` and/or `text` must be visible, else the render is
-  INCOMPLETE). Every action takes an optional `timeoutMs`
+  INCOMPLETE), and `upload` (sets the local test file at `value`
+  on the file-input `selector` — the file is sent to the app, so
+  use throwaway content against dev/test only). Every action takes an optional `timeoutMs`
   (100–30000, default 5000). Selectors are Playwright locators; the
   first match is used.
   Caps: 20 scenarios, 20 actions each; names must be unique (they
@@ -1563,7 +1578,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v3.5.0
+      - uses: hidecard/shotverdict@v3.6.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1604,7 +1619,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v3.5.0
+      - uses: hidecard/shotverdict@v3.6.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1633,7 +1648,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v3.5.0
+      - uses: hidecard/shotverdict@v3.6.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -1990,7 +2005,7 @@ explicit confirmation before executing workspace code (as does
 - **State is load-time plus configured scenarios.** Menus, modals, hover
   and filled states are exercised only when a config `scenarios` entry
   drives them (click/hover/fill/waitForSelector/waitForText/pressKey/
-  assertVisible, first selector match, 5s per action by default);
+  assertVisible/upload, first selector match, 5s per action by default);
   drag and multi-step auth flows are not covered (use
   `auth.storageState` for a logged-in session). Otherwise
   the page is auto-scrolled once to trigger lazy loading, then checked
@@ -2106,6 +2121,9 @@ evidence only.
 
 ## Roadmap
 
+- **V3.6** ✅ — Cyrillic/Cherokee tofu/line-clipping
+  coverage and clean fixtures + scenario `upload` action +
+  Phoenix LiveView file-upload recipe.
 - **V3.5** ✅ — Georgian/Greek tofu/line-clipping
   coverage and clean fixtures + Phoenix LiveView
   interaction-state recipe.

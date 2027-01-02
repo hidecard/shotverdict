@@ -462,14 +462,14 @@ test('MCP + Vite: performance options pass through, budget fails the gate', asyn
 
 test('version 2.0.0 + performance documented on every surface', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '3.5.0');
+  assert.equal(pkg.version, '3.6.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '3.5.0');
-  assert.equal(lock.packages[''].version, '3.5.0');
+  assert.equal(lock.version, '3.6.0');
+  assert.equal(lock.packages[''].version, '3.6.0');
   const { stdout } = await execFileAsync(process.execPath, [cli, '--version'], {
     timeout: 300000,
   });
-  assert.equal(stdout.trim(), 'shotverdict 3.5.0');
+  assert.equal(stdout.trim(), 'shotverdict 3.6.0');
 
   const surfaces = {
     'README.md': fs.readFileSync(path.join(root, 'README.md'), 'utf8'),

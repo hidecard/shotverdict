@@ -235,7 +235,7 @@ export function parseScenarios(value: unknown): Scenario[] {
   if (value === undefined) return [];
   if (!Array.isArray(value)) {
     throw new Error(
-      'Invalid "scenarios" in config: expected an array of { "name", "actions": [{ "type": "click"|"hover"|"fill"|"waitForSelector"|"waitForText"|"pressKey"|"assertVisible", "selector"?, "value"?, "text"?, "key"? }] }.'
+      'Invalid "scenarios" in config: expected an array of { "name", "actions": [{ "type": "click"|"hover"|"fill"|"waitForSelector"|"waitForText"|"pressKey"|"assertVisible"|"upload", "selector"?, "value"?, "text"?, "key"? }] }.'
     );
   }
   if (value.length > 20) {
@@ -270,12 +270,12 @@ export function parseScenarios(value: unknown): Scenario[] {
       const action = rawAction as Record<string, unknown>;
       const type = action.type;
       const ACTION_TYPES = [
-        'click', 'hover', 'fill', 'waitForSelector', 'waitForText', 'pressKey', 'assertVisible',
+        'click', 'hover', 'fill', 'waitForSelector', 'waitForText', 'pressKey', 'assertVisible', 'upload',
       ];
       if (typeof type !== 'string' || !ACTION_TYPES.includes(type)) {
         throw new Error(
           `Invalid ${awhere}: "type" must be "click", "hover", "fill", "waitForSelector", ` +
-            `"waitForText", "pressKey" or "assertVisible" (got ${JSON.stringify(type)}).`
+            `"waitForText", "pressKey", "assertVisible" or "upload" (got ${JSON.stringify(type)}).`
         );
       }
       const selector =
@@ -287,13 +287,18 @@ export function parseScenarios(value: unknown): Scenario[] {
       const key =
         typeof action.key === 'string' && action.key.trim() ? action.key.trim() : undefined;
       if (
-        (type === 'click' || type === 'hover' || type === 'fill' || type === 'waitForSelector') &&
+        (type === 'click' || type === 'hover' || type === 'fill' || type === 'waitForSelector' || type === 'upload') &&
         !selector
       ) {
         throw new Error(`Invalid ${awhere}: "${type}" actions need a non-empty CSS "selector".`);
       }
       if (type === 'fill' && typeof action.value !== 'string') {
         throw new Error(`Invalid ${awhere}: "fill" actions need a string "value" to type.`);
+      }
+      if (type === 'upload' && (typeof action.value !== 'string' || !action.value.trim())) {
+        throw new Error(
+          `Invalid ${awhere}: "upload" actions need a string "value" — the local test-file path to set on the file input.`
+        );
       }
       if (type === 'waitForText' && !text) {
         throw new Error(`Invalid ${awhere}: "waitForText" actions need a non-empty "text" to wait for.`);
@@ -319,7 +324,7 @@ export function parseScenarios(value: unknown): Scenario[] {
       return {
         type: type as ScenarioAction['type'],
         ...(selector ? { selector } : {}),
-        ...(type === 'fill' ? { value: action.value as string } : {}),
+        ...(type === 'fill' || type === 'upload' ? { value: action.value as string } : {}),
         ...(text ? { text } : {}),
         ...(key ? { key } : {}),
         ...(timeoutMs !== undefined ? { timeoutMs } : {}),
