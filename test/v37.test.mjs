@@ -1,4 +1,4 @@
-// v3.7.0: Mongolian/Tibetan coverage + clean fixtures,
+// v3.8.0: Mongolian/Tibetan coverage + clean fixtures,
 // Laravel Livewire file-upload recipe, docs/community sweep
 // (incl. dev.to/Reddit update drafts, not posted).
 import assert from 'node:assert/strict';
@@ -29,7 +29,7 @@ for (const fixture of ['clean-mongolian.html', 'clean-tibetan.html']) {
   });
 }
 
-test('v3.7.0 Mongolian/Tibetan coverage in probe + Flutter estimate', () => {
+test('v3.8.0 Mongolian/Tibetan coverage in probe + Flutter estimate', () => {
   const probe = fs.readFileSync(path.join(root, 'dist/probe.js'), 'utf8');
   assert.match(probe, /Mongolian/); assert.match(probe, /0x1800/);
   assert.match(probe, /Tibetan/); assert.match(probe, /0x0f00/);
@@ -43,7 +43,7 @@ test('v3.7.0 Mongolian/Tibetan coverage in probe + Flutter estimate', () => {
   assert.ok(tibetan.includes('༡') && tibetan.includes('༢') && tibetan.includes('༣'), 'Tibetan digits');
 });
 
-test('v3.7.0 recipe: Laravel Livewire file-upload config valid', () => {
+test('v3.8.0 recipe: Laravel Livewire file-upload config valid', () => {
   const schema = JSON.parse(fs.readFileSync(path.join(root, 'shotverdict.config.schema.json'), 'utf8'));
   const cfg = JSON.parse(fs.readFileSync(path.join(root, 'examples/laravel/livewire-upload.config.json'), 'utf8'));
   assert.equal(cfg.framework, 'laravel');
@@ -67,33 +67,33 @@ test('v3.7.0 recipe: Laravel Livewire file-upload config valid', () => {
   assert.match(fs.readFileSync(path.join(root, 'examples/README.md'), 'utf8'), /Laravel adapter:.*Livewire file-upload recipes/);
 });
 
-test('v3.7.0 surfaces: version, docs EN/MM all pages, community, drafts, embedded fonts', () => {
+test('v3.8.0 surfaces: version, docs EN/MM all pages, community, drafts, embedded fonts', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '3.7.0');
+  assert.equal(pkg.version, '3.8.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '3.7.0'); assert.equal(lock.packages[''].version, '3.7.0');
+  assert.equal(lock.version, '3.8.0'); assert.equal(lock.packages[''].version, '3.8.0');
   for (const f of ['README.md', 'CHANGELOG.md', 'skills/shotverdict/SKILL.md', 'community/PRODUCT-HUNT.md', 'community/DEVTO-UPDATE.md', 'community/REDDIT-UPDATE.md'])
-    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('3.7.0'), f);
+    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('3.8.0'), f);
   for (const f of ['community/DEVTO-UPDATE.md', 'community/REDDIT-UPDATE.md']) {
     const draft = fs.readFileSync(path.join(root, f), 'utf8');
     assert.match(draft, /maker here/, `${f} maker disclosure`);
-    assert.match(draft, /24 complex scripts/, `${f} script count`);
-    assert.ok(draft.includes('Mongolian') && draft.includes('Tibetan'), `${f} scripts`);
+    assert.match(draft, /26 complex scripts/, `${f} script count`);
+    assert.ok(draft.includes('Thaana') && draft.includes('Syriac'), `${f} scripts`);
     assert.match(draft, /Livewire/, `${f} recipe`);
     assert.ok(draft.includes('https://github.com/hidecard/shotverdict'), `${f} link`);
     assert.match(draft, /not posted/, `${f} draft label`);
   }
   const en = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
   const mm = fs.readFileSync(path.join(root, 'docs/mm/index.html'), 'utf8');
-  assert.match(en, /New in v3\.7\.0/); assert.match(mm, /v3\.7\.0 အသစ်များ/);
+  assert.match(en, /New in v3\.8\.0/); assert.match(mm, /v3\.8\.0 အသစ်များ/);
   assert.match(en, /Mongolian/); assert.match(mm, /Tibetan/);
-  assert.match(en, /<div class="tile"><div class="num">24<\/div>/);
-  assert.match(mm, /<div class="tile"><div class="num">24<\/div>/);
+  assert.match(en, /<div class="tile"><div class="num">26<\/div>/);
+  assert.match(mm, /<div class="tile"><div class="num">26<\/div>/);
   for (const lang of ['', 'mm/']) {
     for (const page of ['index', 'getting-started', 'checks', 'usage', 'complex-scripts', 'flutter', 'ci', 'integrations', 'community']) {
       const html = fs.readFileSync(path.join(root, 'docs', lang, `${page}.html`), 'utf8');
-      assert.ok(html.includes('<span class="ver">v3.7.0</span>'), `${lang}${page}`);
-      assert.ok(html.includes('ShotVerdict v3.7.0'), `${lang}${page} footer`);
+      assert.ok(html.includes('<span class="ver">v3.8.0</span>'), `${lang}${page}`);
+      assert.ok(html.includes('ShotVerdict v3.8.0'), `${lang}${page} footer`);
       assert.ok(!html.includes('v3.6.0</span>'), `${lang}${page} stale badge`);
     }
     for (const page of ['checks', 'complex-scripts', 'flutter']) {
@@ -102,14 +102,14 @@ test('v3.7.0 surfaces: version, docs EN/MM all pages, community, drafts, embedde
     }
   }
   const seeds = fs.readFileSync(path.join(root, 'community/GOOD-FIRST-ISSUES.md'), 'utf8');
-  assert.match(seeds, /landed in v3\.7\.0/);
+  assert.match(seeds, /landed in v3\.8\.0/);
   assert.match(seeds, /landed in v3\.6\.0/, 'older history kept');
   assert.ok(!/clean Mongolian page/.test(seeds), 'landed seed removed');
   assert.ok(!/clean Tibetan page/.test(seeds), 'landed seed removed');
   assert.ok(!/Laravel Livewire file-upload states/.test(seeds), 'landed seed removed');
-  assert.match(seeds, /clean Thaana page/, 'new seed');
-  assert.match(seeds, /clean Syriac page/, 'new seed');
-  assert.match(seeds, /Laravel Livewire interaction states/, 'new seed');
+  assert.match(seeds, /clean Nko page/, 'new seed');
+  assert.match(seeds, /clean Samaritan page/, 'new seed');
+  assert.match(seeds, /Laravel Inertia interaction states/, 'new seed');
   for (const [fixture, marker] of [['clean-mongolian.html', 'mongolian-subset'], ['clean-tibetan.html', 'tibetan-subset']]) {
     const html = fs.readFileSync(path.join(root, 'fixtures', fixture), 'utf8');
     const m = html.match(new RegExp(`/\\*${marker}\\*/url\\(data:font/woff2;base64,([A-Za-z0-9+/=]+)\\)`));

@@ -13,7 +13,7 @@ with no Myanmar/Thai/Arabic system fonts):
    fixtures/thai-khmer-clean.html (contributed in PR #5), so the
    clean Thai/Khmer page renders real glyphs everywhere.
 3. TofuBox — a DejaVu Sans subset (permissive license) whose cmap maps
-   Myanmar/Thai/Arabic/Devanagari/Bengali/Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Odia/Sinhala/Hebrew/Armenian/Georgian/Greek/Cyrillic/Cherokee/Mongolian/Tibetan/Ethiopic/Khmer/Lao codepoints (and
+   Myanmar/Thai/Arabic/Devanagari/Bengali/Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Odia/Sinhala/Hebrew/Armenian/Georgian/Greek/Cyrillic/Cherokee/Mongolian/Tibetan/Thaana/Syriac/Ethiopic/Khmer/Lao codepoints (and
    U+FFFF) to the hollow-box glyph. On a machine with full system-font
    coverage a Latin-only stack does NOT produce tofu (the browser
    falls back per-glyph), so this synthetic font reproduces the
@@ -24,9 +24,9 @@ Requires: pip install fonttools brotli, a Padauk-Regular.ttf and a
 DejaVuSans.ttf (paths below, override with PADAUK_TTF / DEJAVU_TTF),
 plus NotoSansThai/Khmer/Lao/Arabic/Devanagari/Ethiopic/Bengali/
 Tamil/Telugu/Malayalam/Kannada/Gujarati/Gurmukhi/Oriya/Sinhala/Hebrew/Armenian/Georgian/Cherokee/Mongolian-Regular.ttf and
-NotoSerifTibetan-Regular.ttf (Greek/Cyrillic use NotoSans-Regular.ttf) for those subsets (override with THAI_TTF /
+NotoSerifTibetan-Regular.ttf, NotoSansThaana/Syriac-Regular.ttf (Greek/Cyrillic use NotoSans-Regular.ttf) for those subsets (override with THAI_TTF /
 KHMER_TTF / LAO_TTF / ARABIC_TTF / DEVANAGARI_TTF / ETHIOPIC_TTF /
-BENGALI_TTF / TAMIL_TTF / TELUGU_TTF / MALAYALAM_TTF / KANNADA_TTF / GUJARATI_TTF / GURMUKHI_TTF / ORIYA_TTF / SINHALA_TTF / HEBREW_TTF / ARMENIAN_TTF / GEORGIAN_TTF / GREEK_TTF / CYRILLIC_TTF / CHEROKEE_TTF / MONGOLIAN_TTF / TIBETAN_TTF; skipped with a warning when missing).
+BENGALI_TTF / TAMIL_TTF / TELUGU_TTF / MALAYALAM_TTF / KANNADA_TTF / GUJARATI_TTF / GURMUKHI_TTF / ORIYA_TTF / SINHALA_TTF / HEBREW_TTF / ARMENIAN_TTF / GEORGIAN_TTF / GREEK_TTF / CYRILLIC_TTF / CHEROKEE_TTF / MONGOLIAN_TTF / TIBETAN_TTF / THAANA_TTF / SYRIAC_TTF; skipped with a warning when missing).
 
 Usage: python3 scripts/make-fixture-fonts.py
 """
@@ -105,6 +105,12 @@ TIBETAN = os.environ.get(
     "TIBETAN_TTF",
     "/usr/share/fonts/truetype/noto/NotoSerifTibetan-Regular.ttf",
 )
+THAANA = os.environ.get(
+    "THAANA_TTF", "/usr/share/fonts/truetype/noto/NotoSansThaana-Regular.ttf"
+)
+SYRIAC = os.environ.get(
+    "SYRIAC_TTF", "/usr/share/fonts/truetype/noto/NotoSansSyriac-Regular.ttf"
+)
 TELUGU = os.environ.get(
     "TELUGU_TTF", "/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf"
 )
@@ -157,6 +163,8 @@ SCRIPT_RANGES = [
     (0x13A0, 0x13FF), (0xAB70, 0xABBF),                    # Cherokee
     (0x1800, 0x18AF),                                      # Mongolian
     (0x0F00, 0x0FFF),                                      # Tibetan
+    (0x0780, 0x07BF),                                      # Thaana
+    (0x0700, 0x074F), (0x0860, 0x086F),                    # Syriac
     (0x1200, 0x137F), (0x1380, 0x139F),                    # Ethiopic
     (0x2D80, 0x2DDF), (0xAB00, 0xAB2F),
 ]
@@ -333,6 +341,10 @@ def main() -> int:
          [(0x1800, 0x18AF)]),
         ("tibetan-subset", TIBETAN, "Noto Serif Tibetan",
          [(0x0F00, 0x0FFF)]),
+        ("thaana-subset", THAANA, "Noto Sans Thaana",
+         [(0x0780, 0x07BF)]),
+        ("syriac-subset", SYRIAC, "Noto Sans Syriac",
+         [(0x0700, 0x074F), (0x0860, 0x086F)]),
     ]:
         if Path(font_path).exists():
             inject(marker, script_subset_b64(font_path, ranges))

@@ -178,6 +178,8 @@ export function probe(options: ProbeOptions): RawFinding[] {
     { name: 'Cherokee', ranges: [[0x13a0, 0x13ff], [0xab70, 0xabbf]] },
     { name: 'Mongolian', ranges: [[0x1800, 0x18af]] },
     { name: 'Tibetan', ranges: [[0x0f00, 0x0fff]] },
+    { name: 'Thaana', ranges: [[0x0780, 0x07bf]] },
+    { name: 'Syriac', ranges: [[0x0700, 0x074f], [0x0860, 0x086f]] },
     {
       name: 'Ethiopic',
       ranges: [[0x1200, 0x137f], [0x1380, 0x139f], [0x2d80, 0x2ddf], [0xab00, 0xab2f]],

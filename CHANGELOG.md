@@ -1,5 +1,44 @@
 # Changelog
 
+## v3.8.0
+
+Thaana/Syriac coverage + Laravel Livewire interaction
+recipe. 28 checks (unchanged).
+
+- **Thaana + Syriac coverage**: `tofu-glyph` and
+  `line-clipping` now cover Thaana (U+0780–U+07BF, Dhivehi
+  vowel marks) and Syriac (U+0700–U+074F plus supplement
+  U+0860–U+086F, vowel points) alongside Myanmar, Thai,
+  Khmer, Lao, Arabic, Devanagari, Bengali, Tamil, Telugu,
+  Malayalam, Kannada, Gujarati, Gurmukhi, Odia, Sinhala,
+  Hebrew, Armenian, Georgian, Greek, Cyrillic, Cherokee,
+  Mongolian, Tibetan and Ethiopic — twenty-six complex
+  scripts; the Flutter text-width estimate counts
+  Thaana/Syriac base glyphs at 0.65.
+- **Clean fixtures** (good-first seeds landed):
+  `clean-thaana.html` (Thaana only, RTL, Dhivehi vowel
+  marks) and `clean-syriac.html` (Syriac only, RTL, vowel
+  points) — both embed Noto subset fonts (OFL;
+  `scripts/make-fixture-fonts.py` now also injects
+  `thaana-subset` and `syriac-subset`, and the tofu-box
+  font maps Thaana/Syriac codepoints too). Both: zero
+  findings across phone/desktop x light/dark.
+- **Recipe**: Laravel Livewire interaction states
+  (`examples/laravel/livewire-interaction.config.json` —
+  modal open and live-search results states as labelled
+  renders; the form is never submitted, but live search is
+  a real server round-trip — dev/test only).
+- Community good-first seeds refreshed (Thaana/Syriac
+  fixtures and Livewire interaction recipe landed; new
+  Nko/Samaritan fixture and Inertia interaction seeds).
+  Dev.to/Reddit update drafts refreshed under `community/`
+  (drafts only, nothing posted). Docs EN+MM (all pages:
+  version badge, footer, script lists, index callout),
+  README, skill and Product Hunt draft updated;
+  version/Action/MCP pins swept to 3.8.0. Showcase
+  screenshots remain the labelled v2.1.0 run; VS Code 0.4.0
+  pins CLI 3.0.0.
+
 ## v3.7.0
 
 Mongolian/Tibetan coverage + Laravel Livewire file-upload

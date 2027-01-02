@@ -2,7 +2,7 @@
 # app that already has known findings without a red gate on day one.
 #
 # 1. Record the baseline locally against your running app and commit it:
-#      npx shotverdict@3.7.0 check http://localhost:3000 \
+#      npx shotverdict@3.8.0 check http://localhost:3000 \
 #        --write-baseline shotverdict-baseline.json
 # 2. This workflow then fails only on NEW findings; known ones are
 #    reported as baselined in the summary and evidence.
@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # - run: <install + build + start your app on :3000>
-      - uses: hidecard/shotverdict@v3.7.0
+      - uses: hidecard/shotverdict@v3.8.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json
