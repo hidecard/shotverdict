@@ -18,8 +18,9 @@ jobs:
           mkdir -p /tmp/keep/.github/workflows
           for f in ci.yml publish.yml dogfood.yml; do cp ".github/workflows/$f" "/tmp/keep/.github/workflows/$f"; done
           cp CONTRIBUTING.md /tmp/keep/CONTRIBUTING.md
-          tar -tzf shotverdict-v380.tgz | head -20
-          test "$(tar -tzf shotverdict-v380.tgz | grep -c '^package.json$')" = 1
+          tar -tzf shotverdict-v380.tgz > /tmp/list.txt
+          head -20 /tmp/list.txt
+          test "$(grep -c '^./package.json$' /tmp/list.txt)" = 1
           tar -xzf shotverdict-v380.tgz
           for f in ci.yml publish.yml dogfood.yml; do cp "/tmp/keep/.github/workflows/$f" ".github/workflows/$f"; done
           cp /tmp/keep/CONTRIBUTING.md CONTRIBUTING.md
