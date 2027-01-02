@@ -1,4 +1,4 @@
-# Product Hunt copy — ShotVerdict v3.4.0 (draft)
+# Product Hunt copy — ShotVerdict v3.5.0 (draft)
 
 Refresh draft for https://www.producthunt.com/products/shotverdict
 (previous copy described v1.6.0). Honest numbers only: 28 checks,
@@ -22,7 +22,7 @@ npx shotverdict@latest check http://localhost:3000
 
 ## Maker comment (pinned)
 
-Hi Product Hunt — maker here. ShotVerdict v3.4.0 is live.
+Hi Product Hunt — maker here. ShotVerdict v3.5.0 is live.
 
 AI coding tools ship pages that look fine in one screenshot and
 break on a real phone: horizontal overflow, Myanmar text clipped
@@ -49,7 +49,10 @@ What's in it now:
   plugin API, Storybook mode, Flutter golden + semantics checks
 - VS Code extension with Problems-panel diagnostics and quick
   fixes: https://marketplace.visualstudio.com/items?itemName=ArkarYan.shotverdict
-- New in v3.4.0: Hebrew + Armenian
+- New in v3.5.0: Georgian + Greek
+  tofu/line-clipping coverage with clean fixtures (twenty
+  complex scripts), Phoenix LiveView interaction-state recipe
+- Hebrew/Armenian (v3.4.0): Hebrew + Armenian
   tofu/line-clipping coverage with clean fixtures (eighteen
   complex scripts), Storybook interaction-state + Flutter
   semantics recipes

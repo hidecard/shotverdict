@@ -23,3 +23,13 @@ its own labelled render in the report. Adjust the route and the
 `#contact_*` selectors to your form's ids (Phoenix generates
 `#<form>_<field>`). The recipe never submits a valid form, so no
 record is created; point it at a dev/test database anyway.
+
+## LiveView interaction-state recipe (v3.5.0)
+
+`liveview-interaction.config.json` checks LiveView states beyond
+the form recipe: a modal open state (`#open-modal` ->
+`[role=dialog]`, Escape closes) and a live-search results state
+(fill `#search_query`, wait for `#search-results li` after the
+`phx-change` round-trip, assert visible) — each state is its own
+labelled render. Adjust routes and selectors to your LiveView's
+ids. It never submits a form, so no record is created.

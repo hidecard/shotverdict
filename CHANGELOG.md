@@ -1,5 +1,40 @@
 # Changelog
 
+## v3.5.0
+
+Georgian/Greek coverage + Phoenix LiveView interaction recipe.
+28 checks (unchanged).
+
+- **Georgian + Greek coverage**: `tofu-glyph` and
+  `line-clipping` now cover Georgian (U+10A0–U+10FF plus
+  Mtavruli and Nuskhuri) and Greek (U+0370–U+03FF plus
+  Greek Extended, incl. tonos stacked marks) alongside
+  Myanmar, Thai, Khmer, Lao, Arabic, Devanagari, Bengali,
+  Tamil, Telugu, Malayalam, Kannada, Gujarati, Gurmukhi,
+  Odia, Sinhala, Hebrew, Armenian and Ethiopic — twenty
+  complex scripts; the Flutter text-width estimate counts
+  Georgian/Greek base glyphs at 0.65.
+- **Clean fixtures** (good-first seeds landed):
+  `clean-georgian.html` (Georgian only) and
+  `clean-greek.html` (Greek only, tonos marks) — both embed
+  Noto subset fonts (OFL; `scripts/make-fixture-fonts.py`
+  now also injects `georgian-subset` and `greek-subset`,
+  and the tofu-box font maps Georgian/Greek codepoints
+  too). Both: zero findings across phone/desktop x
+  light/dark.
+- **Recipe**: Phoenix LiveView interaction states
+  (`examples/phoenix/liveview-interaction.config.json` —
+  modal open and live-search results states as labelled
+  renders, wait + assertVisible, Escape closes the modal;
+  never submits a form).
+- Community good-first seeds refreshed (Georgian/Greek
+  fixtures and Phoenix LiveView interaction recipe landed).
+  Docs EN+MM (all pages: version badge, footer, script
+  lists, index callout), README, skill and Product Hunt
+  draft updated; version/Action/MCP pins swept to 3.5.0.
+  Showcase screenshots remain the labelled v2.1.0 run;
+  VS Code 0.4.0 pins CLI 3.0.0.
+
 ## v3.4.0
 
 Hebrew/Armenian coverage + Storybook/Flutter recipes. 28
