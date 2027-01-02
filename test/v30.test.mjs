@@ -65,7 +65,7 @@ test('v3.0.0 docs: multi-page EN/MM, own nav, no mixed panels, links resolve', (
       const html = fs.readFileSync(path.join(root, file), 'utf8');
       assert.ok(html.includes(`<html lang="${lang === 'en' ? 'en' : 'my'}">`), file);
       assert.ok(!html.includes('data-lang-panel'), `${file}: no mixed panels`);
-      assert.ok(html.includes('<span class="ver">v3.4.0</span>'), file);
+      assert.ok(html.includes('<span class="ver">v3.5.0</span>'), file);
       assert.ok(html.includes('class="sidebar"') && html.includes('id="mobile-nav"'), file);
       assert.ok(html.includes('class="pager"'), file);
       // nav links to every page; language link to same page other language
@@ -104,11 +104,11 @@ test('v3.0.0 docs: multi-page EN/MM, own nav, no mixed panels, links resolve', (
 
 test('v3.0.0 surfaces: version, community, embedded fonts', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '3.4.0');
+  assert.equal(pkg.version, '3.5.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '3.4.0'); assert.equal(lock.packages[''].version, '3.4.0');
+  assert.equal(lock.version, '3.5.0'); assert.equal(lock.packages[''].version, '3.5.0');
   for (const f of ['README.md', 'CHANGELOG.md', 'skills/shotverdict/SKILL.md', 'community/PRODUCT-HUNT.md'])
-    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('3.4.0'), f);
+    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('3.5.0'), f);
   const seeds = fs.readFileSync(path.join(root, 'community/GOOD-FIRST-ISSUES.md'), 'utf8');
   assert.match(seeds, /landed in v3\.0\.0/);
   assert.ok(!/clean Tamil page/.test(seeds), 'landed seed removed');

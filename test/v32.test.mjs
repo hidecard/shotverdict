@@ -58,24 +58,24 @@ test('v3.2.0 recipes: SolidStart + Qwik form configs valid', () => {
   assert.match(index, /Qwik City adapter:.*form-state recipe/);
 });
 
-test('current surfaces (v3.2.0 fixtures, pins at 3.4.0): version, docs EN/MM, community, embedded fonts', () => {
+test('current surfaces (v3.2.0 fixtures, pins at 3.5.0): version, docs EN/MM, community, embedded fonts', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '3.4.0');
+  assert.equal(pkg.version, '3.5.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '3.4.0'); assert.equal(lock.packages[''].version, '3.4.0');
+  assert.equal(lock.version, '3.5.0'); assert.equal(lock.packages[''].version, '3.5.0');
   for (const f of ['README.md', 'CHANGELOG.md', 'skills/shotverdict/SKILL.md', 'community/PRODUCT-HUNT.md'])
-    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('3.4.0'), f);
+    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('3.5.0'), f);
   const en = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
   const mm = fs.readFileSync(path.join(root, 'docs/mm/index.html'), 'utf8');
   assert.match(en, /New in v3\.3\.0/); assert.match(mm, /v3\.3\.0 အသစ်များ/);
   assert.match(en, /Kannada/); assert.match(mm, /Gujarati/);
-  assert.match(en, /<div class="tile"><div class="num">18<\/div>/);
-  assert.match(mm, /<div class="tile"><div class="num">18<\/div>/);
+  assert.match(en, /<div class="tile"><div class="num">20<\/div>/);
+  assert.match(mm, /<div class="tile"><div class="num">20<\/div>/);
   for (const lang of ['', 'mm/']) {
     for (const page of ['index', 'getting-started', 'checks', 'usage', 'complex-scripts', 'flutter', 'ci', 'integrations', 'community']) {
       const html = fs.readFileSync(path.join(root, 'docs', lang, `${page}.html`), 'utf8');
-      assert.ok(html.includes('<span class="ver">v3.4.0</span>'), `${lang}${page}`);
-      assert.ok(html.includes('ShotVerdict v3.4.0'), `${lang}${page} footer`);
+      assert.ok(html.includes('<span class="ver">v3.5.0</span>'), `${lang}${page}`);
+      assert.ok(html.includes('ShotVerdict v3.5.0'), `${lang}${page} footer`);
     }
   }
   const seeds = fs.readFileSync(path.join(root, 'community/GOOD-FIRST-ISSUES.md'), 'utf8');

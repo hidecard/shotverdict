@@ -169,6 +169,8 @@ export function probe(options: ProbeOptions): RawFinding[] {
     { name: 'Sinhala', ranges: [[0x0d80, 0x0dff]] },
     { name: 'Hebrew', ranges: [[0x0590, 0x05ff], [0xfb1d, 0xfb4f]] },
     { name: 'Armenian', ranges: [[0x0530, 0x058f], [0xfb13, 0xfb17]] },
+    { name: 'Georgian', ranges: [[0x10a0, 0x10ff], [0x1c90, 0x1cbf], [0x2d00, 0x2d2f]] },
+    { name: 'Greek', ranges: [[0x0370, 0x03ff], [0x1f00, 0x1fff]] },
     {
       name: 'Ethiopic',
       ranges: [[0x1200, 0x137f], [0x1380, 0x139f], [0x2d80, 0x2ddf], [0xab00, 0xab2f]],

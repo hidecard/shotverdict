@@ -25,6 +25,17 @@ an **annotated screenshot crop** with the offending element boxed and labelled.
 
 No cloud, no API key, no account. Screenshots never leave your machine.
 
+**New in v3.5.0:** **Georgian/Greek coverage + Phoenix
+LiveView interaction recipe** — `tofu-glyph` / `line-clipping`
+now cover **Georgian** (U+10A0–U+10FF) and **Greek**
+(U+0370–U+03FF, incl. tonos marks) — twenty complex scripts —
+with clean Georgian-only and Greek-only fixtures (embedded
+Noto subset fonts, zero findings across phone/desktop ×
+light/dark), and a Phoenix LiveView interaction-state recipe
+(`examples/phoenix/liveview-interaction.config.json` — modal
+open and live-search results states). 28 built-in checks
+(unchanged). See [CHANGELOG.md](CHANGELOG.md).
+
 **New in v3.4.0:** **Hebrew/Armenian coverage +
 Storybook/Flutter recipes** — `tofu-glyph` / `line-clipping`
 now cover **Hebrew** (U+0590–U+05FF, incl. niqqud) and
@@ -1552,7 +1563,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v3.4.0
+      - uses: hidecard/shotverdict@v3.5.0
         with:
           url: http://localhost:3000
           baseline: shotverdict-baseline.json  # only new findings fail
@@ -1593,7 +1604,7 @@ Baselined findings are included with an external suppression rather than
 dropped. Upload it with GitHub's SARIF action:
 
 ```yaml
-      - uses: hidecard/shotverdict@v3.4.0
+      - uses: hidecard/shotverdict@v3.5.0
         with:
           url: http://localhost:3000
           sarif: shotverdict.sarif
@@ -1622,7 +1633,7 @@ jobs:
       - uses: actions/checkout@v4
       # Start your app however you normally do, e.g.:
       - run: npm ci && npm run build && (npm start &)
-      - uses: hidecard/shotverdict@v3.4.0
+      - uses: hidecard/shotverdict@v3.5.0
         with:
           url: http://localhost:3000
           expand: '40'        # optional: also check +40% text length
@@ -2095,6 +2106,9 @@ evidence only.
 
 ## Roadmap
 
+- **V3.5** ✅ — Georgian/Greek tofu/line-clipping
+  coverage and clean fixtures + Phoenix LiveView
+  interaction-state recipe.
 - **V3.4** ✅ — Hebrew/Armenian tofu/line-clipping
   coverage and clean fixtures + Storybook interaction-state
   and Flutter semantics recipes.

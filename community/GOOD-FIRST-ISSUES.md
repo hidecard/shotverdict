@@ -7,25 +7,27 @@ land with a test or a docs/example change the suite can verify.
 
 1. **Myanmar docs review** (already issue #12) — native-speaker pass
    over the Myanmar pages under `docs/mm/`.
-2. **Fixture: clean Georgian page** — like the Hebrew/Armenian
+2. **Fixture: clean Cyrillic page** — like the Georgian/Greek
    fixtures, embedded subset font, proving no false
-   tofu/clipping findings on correct Georgian text (needs
-   Georgian added to the probe script ranges first, like
-   Hebrew and Armenian were in v3.4.0).
-   (Hebrew/Armenian fixtures and the Storybook/Flutter
-   recipes landed in v3.4.0; Punjabi/Odia fixtures and the
-   Angular/Ember form recipes landed in v3.3.0;
-   Kannada/Gujarati fixtures and the SolidStart/Qwik form
-   recipes landed in v3.2.0; Malayalam/Telugu fixtures and
-   the Astro/Remix form recipes landed in v3.1.0; multi-page
-   docs, Tamil/Sinhala fixtures and the SvelteKit/Nuxt form
-   recipes landed in v3.0.0; monorepo changed-only docs,
-   Ethiopic/Bengali fixtures and the Laravel/Next.js form
-   recipes landed in v2.9.0.)
-3. **Fixture: clean Greek page** — embedded subset font,
+   tofu/clipping findings on correct Cyrillic text (needs
+   Cyrillic added to the probe script ranges first, like
+   Georgian and Greek were in v3.5.0).
+   (Georgian/Greek fixtures and the Phoenix LiveView
+   interaction recipe landed in v3.5.0; Hebrew/Armenian
+   fixtures and Storybook/Flutter recipes landed in v3.4.0;
+   Punjabi/Odia fixtures and Angular/Ember recipes
+   landed in v3.3.0; Kannada/Gujarati fixtures and
+   SolidStart/Qwik recipes landed in v3.2.0;
+   Malayalam/Telugu fixtures and Astro/Remix recipes
+   landed in v3.1.0; multi-page docs, Tamil/Sinhala
+   fixtures and SvelteKit/Nuxt recipes landed in v3.0.0;
+   monorepo changed-only docs, Ethiopic/Bengali fixtures
+   and Laravel/Next.js recipes landed in v2.9.0.)
+3. **Fixture: clean Cherokee page** — embedded subset font,
    zero findings.
-4. **Recipe: Phoenix LiveView interaction states** — scenario
-   example beyond the form recipe (modal open + assertVisible).
+4. **Recipe: Phoenix LiveView file-upload states** — scenario
+   example beyond the interaction recipe (upload progress +
+   assertVisible).
 5. **Flutter exporter on a real SDK** — run the README Dart snippet
    against a real Flutter project and report/fix what differs.
 6. **Windows path audit** — grep tests/docs for POSIX-only path

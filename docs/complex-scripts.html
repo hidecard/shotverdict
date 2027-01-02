@@ -19,7 +19,7 @@
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a6b4a"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       ShotVerdict
     </a>
-    <span class="ver">v3.4.0</span>
+    <span class="ver">v3.5.0</span>
     <nav class="top-links" aria-label="External">
       <a href="https://github.com/hidecard/shotverdict">GitHub</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm</a>
@@ -73,7 +73,7 @@
     </div>
 
     <h3>Missing glyphs: <code>tofu-glyph</code></h3>
-    <p><strong>What it does:</strong> finds characters that render as □ boxes. It covers <strong>Myanmar, Thai, Khmer, Lao, Arabic, Devanagari, Bengali, Tamil, Telugu, Malayalam, Kannada, Gujarati, Gurmukhi, Odia, Sinhala, Hebrew, Armenian and Ethiopic</strong>. Latin, digits and emoji are never tested.</p>
+    <p><strong>What it does:</strong> finds characters that render as □ boxes. It covers <strong>Myanmar, Thai, Khmer, Lao, Arabic, Devanagari, Bengali, Tamil, Telugu, Malayalam, Kannada, Gujarati, Gurmukhi, Odia, Sinhala, Hebrew, Armenian, Georgian, Greek and Ethiopic</strong>. Latin, digits and emoji are never tested.</p>
     <p><strong>How it works:</strong> for each distinct character, it draws the glyph on a canvas using the element's own font stack, and compares the pixels with U+FFFF — a character no font has, so it always draws the missing-glyph box. Identical pixels (or a blank) mean no font in the chain has that character, and users see □. If any fallback font supplies the glyph, the pixels differ and the character passes — exactly as it renders on the page.</p>
     <div class="callout callout-warning">
       <p class="callout-label">Warning — honest limit</p>
@@ -115,7 +115,7 @@ shotverdict check http://localhost:3000 --font-scale-sweep   # 130 + 150 + 200, 
 </div>
 <footer>
 <div class="footer-inner">
-    <p><strong>ShotVerdict v3.4.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
+    <p><strong>ShotVerdict v3.5.0</strong> — visual QA for AI-built apps. MIT license. No cloud, no API key; screenshots never leave your machine.</p>
     <nav class="footer-links" aria-label="Footer">
       <a href="https://github.com/hidecard/shotverdict">GitHub repository</a>
       <a href="https://www.npmjs.com/package/shotverdict">npm package</a>
