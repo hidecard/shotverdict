@@ -19,9 +19,10 @@ jobs:
           mkdir -p /tmp/preserve/.github/workflows
           for f in ci publish dogfood; do cp ".github/workflows/$f.yml" "/tmp/preserve/.github/workflows/$f.yml"; done
           cp CONTRIBUTING.md /tmp/preserve/CONTRIBUTING.md
+          tar -tzf shotverdict-v370.tgz > /tmp/entries.txt
           echo "Archive entries (first 50):"
-          tar -tzf shotverdict-v370.tgz | head -50
-          if tar -tzf shotverdict-v370.tgz | grep -qxE '(\./)?package.json'; then
+          sed -n '1,50p' /tmp/entries.txt
+          if grep -qxE '(\./)?package.json' /tmp/entries.txt; then
             tar -xzf shotverdict-v370.tgz
           else
             tar -xzf shotverdict-v370.tgz --strip-components=1
