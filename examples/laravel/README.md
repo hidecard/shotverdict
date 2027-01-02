@@ -35,3 +35,23 @@ built-in `type="email"` validation can block the submit before
 Laravel sees it — add `novalidate` to the form if the error state
 never appears. CSRF is handled by the real browser session, like
 a user.
+
+## Livewire file-upload recipe (v3.7.0)
+
+`livewire-upload.config.json` checks Livewire upload states with
+the scenario `upload` action: it sets a local test file on the
+`wire:model` file input (`input[type=file]`), then waits for the
+`.upload-entry` your component renders for the selected file
+(and, in the second scenario, the `progress` / `.upload-progress`
+element) and asserts it is visible — each state is its own
+labelled render. If your component shows a `[wire:loading]`
+indicator instead of a progress element, swap that selector in
+(escape the colon in CSS: `[wire\\:loading]`; it is only visible
+while the upload is in flight, so it can be transient). `value`
+is the local file path, resolved from the directory you run
+ShotVerdict in; the bundled `upload-sample.txt` is throwaway
+content. Adjust the route, selectors and path to your component.
+The form is NOT submitted, so no record is created — but the file
+really is sent to the app (Livewire stores it as a temporary
+upload), exactly as a user picking it would. Use a throwaway
+test file and point this at a dev/test app and database only.

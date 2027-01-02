@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="bo">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean fixture: Tibetan-only page with a real Tibetan font</title>
+<style>  /* Embedded subset of Noto Serif Tibetan (OFL) covering exactly the
+     text on this page, so the fixture renders real glyphs on
+     any machine. Regenerate with scripts/make-fixture-fonts.py. */
+  @font-face { font-family: 'NotoSub'; src: /*tibetan-subset*/url(data:font/woff2;base64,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) format('woff2'); }
+  body { font-family: 'NotoSub', sans-serif; line-height: 2.6; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ffffff; color: #111827; line-height: 2.6; font-size: 17px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 20px; border-bottom: 1px solid #cbd5e1; }
+  .brand { font-weight: 700; font-size: 20px; margin-inline-end: auto; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 14px; color: #1d4ed8; text-decoration: none; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 48px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; border-radius: 10px; border: 2px solid #1d4ed8; background: #1d4ed8; color: #ffffff; font-size: 17px; font-family: inherit; cursor: pointer; text-decoration: none; white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+  .card { border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; margin: 16px 0; }
+  footer { padding: 20px; border-top: 1px solid #cbd5e1; color: #334155; }
+  a:focus-visible, button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f172a; color: #f1f5f9; }
+    header, footer, .card { border-color: #334155; }
+    nav a { color: #93c5fd; }
+    .btn { background: #2563eb; border-color: #2563eb; }
+    footer { color: #cbd5e1; }
+    a:focus-visible, button:focus-visible { outline-color: #93c5fd; }
+  }
+</style></head>
+<body>
+<header><span class="brand">བོད་སྐད་</span>
+<nav><a href="#lessons">སློབ་གྲྭ་</a><a href="#about">དཔེ་ཆ་</a></nav></header>
+<main>
+<h1>བོད་སྐད་སློབ་གྲྭ་</h1>
+<p>བཀྲ་ཤིས་བདེ་ལེགས། བོད་སྐད་དང་སློབ་གྲྭ་དཔེ་ཆ་ ༡ ༢ ༣</p>
+<p>བསྒྲུབ་ སྒྲུབ་ བསྟན་ རྒྱལ་པོ་ ཤེས་ཡོན་ མི་རིགས་</p>
+<div class="actions"><button class="btn" type="button">སློབ་གྲྭ་ལས་ཀ་</button></div>
+<section id="lessons">
+<article class="card"><h2>དཔེ་ཆ་</h2><p>སློབ་གྲྭ་དཔེ་ཆ་ བསྒྲུབ་ བསྟན་</p></article>
+<article class="card"><h2>ཤེས་ཡོན་</h2><p>ཤེས་ཡོན་སློབ་གྲྭ་ ཐུགས་རྗེ་ཆེ་</p></article>
+</section>
+<p id="about">བོད་སྐད་མི་རིགས་དཔེ་ཆ་</p>
+</main>
+<footer><p>བོད་སྐད་ ཐུགས་རྗེ་ཆེ།</p></footer>
+</body>
+</html>

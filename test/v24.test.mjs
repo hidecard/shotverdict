@@ -106,7 +106,7 @@ test('CLI routes/init/doctor remix+solidstart+qwik',async()=>{
 });
 test('v2.5.0 surfaces: version, docs EN/MM, examples, schema',()=>{
  const pkgj=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
- assert.equal(pkgj.version,'3.6.0');
+ assert.equal(pkgj.version,'3.7.0');
  const schema=JSON.parse(fs.readFileSync(path.join(root,'shotverdict.config.schema.json'),'utf8'));
  for(const fw of ['remix','solidstart','qwik']) assert.ok(schema.properties.framework.enum.includes(fw),fw);
  const docs=fs.readdirSync(path.join(root, 'docs'), { recursive: true }).filter((f) => String(f).endsWith('.html')).map((f) => fs.readFileSync(path.join(root, 'docs', f), 'utf8')).join('\n');

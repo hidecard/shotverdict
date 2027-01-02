@@ -1,4 +1,4 @@
-// v3.6.0: Cyrillic/Cherokee coverage + clean fixtures,
+// v3.7.0: Cyrillic/Cherokee coverage + clean fixtures,
 // scenario upload action, Phoenix LiveView file-upload recipe,
 // docs/community sweep.
 import assert from 'node:assert/strict';
@@ -29,7 +29,7 @@ for (const fixture of ['clean-cyrillic.html', 'clean-cherokee.html']) {
   });
 }
 
-test('v3.6.0 Cyrillic/Cherokee coverage in probe + Flutter estimate', () => {
+test('v3.7.0 Cyrillic/Cherokee coverage in probe + Flutter estimate', () => {
   const probe = fs.readFileSync(path.join(root, 'dist/probe.js'), 'utf8');
   assert.match(probe, /Cyrillic/); assert.match(probe, /0x0400/);
   assert.match(probe, /Cherokee/); assert.match(probe, /0x13a0/);
@@ -37,7 +37,7 @@ test('v3.6.0 Cyrillic/Cherokee coverage in probe + Flutter estimate', () => {
   assert.equal(estimateTextWidthPx('Ꭰ', 100), 65);
 });
 
-test('v3.6.0 scenario upload action: parse + real file-input state', async () => {
+test('v3.7.0 scenario upload action: parse + real file-input state', async () => {
   const parsed = parseScenarios([
     { name: 'up', actions: [{ type: 'upload', selector: 'input[type=file]', value: 'x.txt' }] },
   ]);
@@ -73,7 +73,7 @@ test('v3.6.0 scenario upload action: parse + real file-input state', async () =>
   );
 });
 
-test('v3.6.0 recipe: Phoenix LiveView file-upload config valid', () => {
+test('v3.7.0 recipe: Phoenix LiveView file-upload config valid', () => {
   const schema = JSON.parse(fs.readFileSync(path.join(root, 'shotverdict.config.schema.json'), 'utf8'));
   const cfg = JSON.parse(fs.readFileSync(path.join(root, 'examples/phoenix/liveview-upload.config.json'), 'utf8'));
   assert.equal(cfg.framework, 'phoenix');
@@ -89,24 +89,24 @@ test('v3.6.0 recipe: Phoenix LiveView file-upload config valid', () => {
   assert.match(fs.readFileSync(path.join(root, 'examples/README.md'), 'utf8'), /Phoenix adapter:.*file-upload recipes/);
 });
 
-test('v3.6.0 surfaces: version, docs EN/MM all pages, community, embedded fonts', () => {
+test('v3.7.0 surfaces: version, docs EN/MM all pages, community, embedded fonts', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '3.6.0');
+  assert.equal(pkg.version, '3.7.0');
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  assert.equal(lock.version, '3.6.0'); assert.equal(lock.packages[''].version, '3.6.0');
+  assert.equal(lock.version, '3.7.0'); assert.equal(lock.packages[''].version, '3.7.0');
   for (const f of ['README.md', 'CHANGELOG.md', 'skills/shotverdict/SKILL.md', 'community/PRODUCT-HUNT.md'])
-    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('3.6.0'), f);
+    assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('3.7.0'), f);
   const en = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
   const mm = fs.readFileSync(path.join(root, 'docs/mm/index.html'), 'utf8');
   assert.match(en, /New in v3\.6\.0/); assert.match(mm, /v3\.6\.0 အသစ်များ/);
   assert.match(en, /Cyrillic/); assert.match(mm, /Cherokee/);
-  assert.match(en, /<div class="tile"><div class="num">22<\/div>/);
-  assert.match(mm, /<div class="tile"><div class="num">22<\/div>/);
+  assert.match(en, /<div class="tile"><div class="num">24<\/div>/);
+  assert.match(mm, /<div class="tile"><div class="num">24<\/div>/);
   for (const lang of ['', 'mm/']) {
     for (const page of ['index', 'getting-started', 'checks', 'usage', 'complex-scripts', 'flutter', 'ci', 'integrations', 'community']) {
       const html = fs.readFileSync(path.join(root, 'docs', lang, `${page}.html`), 'utf8');
-      assert.ok(html.includes('<span class="ver">v3.6.0</span>'), `${lang}${page}`);
-      assert.ok(html.includes('ShotVerdict v3.6.0'), `${lang}${page} footer`);
+      assert.ok(html.includes('<span class="ver">v3.7.0</span>'), `${lang}${page}`);
+      assert.ok(html.includes('ShotVerdict v3.7.0'), `${lang}${page} footer`);
       assert.ok(!html.includes('v3.5.0</span>'), `${lang}${page} stale badge`);
     }
     for (const page of ['checks', 'complex-scripts', 'flutter']) {
